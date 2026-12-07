@@ -1,7 +1,7 @@
 # Implementation Plan: identity-roles (Login, Mitglieder, Rollen)
 
 Spec: [docs/specs/SPEC-identity-roles.md](../docs/specs/SPEC-identity-roles.md) · Module map: [docs/specs/CAPABILITY-MAP.md](../docs/specs/CAPABILITY-MAP.md)
-Status: DRAFT, waiting for approval (2026-12-07). Tracker: `tasks/todo.md` (no external issue tracker).
+Status: APPROVED by Benji on 2026-12-08. Tracker: `tasks/todo.md` (no external issue tracker).
 
 ## Overview
 
@@ -172,7 +172,7 @@ T2 Android scaffold ───────────┴────────
 | Hobby plan terms don't fit a Verein | Medium | Benji checks before go-live; nothing in the design depends on Pro |
 | Lost last Vorstand access | High | LAST_VORSTAND rule + `seed:vorstand` can create a recovery invite |
 
-## Open Questions
+## Resolved Questions (2026-12-08)
 
-1. CI with GitHub Actions in T11: OK to add (the spec lists CI config as "ask first")?
-2. Can I push the initial project structure straight to `main` (repo is empty), with all later work on branches and PRs?
+1. GitHub Actions CI in T11: approved.
+2. Initial project skeleton may go straight to `main`; all later work goes through branches and PRs.
