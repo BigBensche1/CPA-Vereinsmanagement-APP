@@ -1,0 +1,21 @@
+# Backend (Hono on Vercel)
+
+## Local
+
+```
+docker compose up -d            # from repo root: Postgres on localhost:5432 (or use a local Postgres 16)
+cd backend && pnpm install
+cp .env.example .env            # DATABASE_URL=postgres://verein:verein@localhost:5432/verein_test
+pnpm dev                        # http://localhost:3000/api/v1/health
+pnpm test && pnpm lint && pnpm typecheck
+```
+
+Tests use `TEST_DATABASE_URL` (default `postgres://verein:verein@localhost:5432/verein_test`).
+
+## Vercel deployment (one-time setup)
+
+1. In Vercel: **Add New → Project**, import `BigBensche1/CPA-Vereinsmanagement-APP`, set **Root Directory** to `backend`. Framework is detected as Hono.
+2. In the project: **Storage → Marketplace → Neon (Postgres)**, region **Frankfurt (aws-eu-central-1)**, connect it to the project. This sets `DATABASE_URL`.
+3. Deploy. Functions run in `fra1` (see `vercel.json`). Check `https://<project>.vercel.app/api/v1/health`.
+
+TypeScript is pinned to 6.x because typescript-eslint does not support TS 7 yet.
