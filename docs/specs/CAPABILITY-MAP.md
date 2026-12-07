@@ -1,0 +1,56 @@
+# Capability Map: CPA Vereinsmanagement App (Android)
+
+Status: APPROVED by Benji on 2026-12-07 (answers below folded in)
+
+The request bundles several capabilities that each have their own data and could ship separately,
+so the app is split into modules first. Each module later gets its own `SPEC-<module-id>.md`.
+
+## Roles
+
+| Role | Rights |
+|---|---|
+| Mitglied (Member) | Log and see own volunteer hours, view calendar and announcements, submit requests to the Hilfebox |
+| Kassenwart | Everything a Mitglied can, plus record expenses (Ausgaben) and income (Einnahmen) |
+| Vorstand | Everything a Mitglied can, plus: see all data incl. finances, post announcements, maintain calendar, manage inventory, review Hilfebox requests, manage members and roles, Vorstand dashboard |
+
+Assumption: one person can hold several roles (e.g. Vorstand + Kassenwart); rights are the union.
+
+## Modules
+
+| Module id | Responsibility | Depends on |
+|---|---|---|
+| `identity-roles` | Login, member accounts (invite-only), role assignment, permission checks on app and backend | — |
+| `app-shell` | Tile home screen, role-dependent tiles, navigation, theming, shared table/list components | identity-roles |
+| `announcements` | Informationen: Vorstand posts, everyone reads, newest first | identity-roles, app-shell |
+| `calendar` | Vereinstermine: Vorstand creates/edits, everyone views (month + list) | identity-roles, app-shell |
+| `time-tracking` | Zeitbuchungen: members log hours (date, duration, activity) and see only their own; Vorstand sees all + totals; no approval step | identity-roles, app-shell |
+| `help-box` | Hilfebox: members submit requests; Vorstand reviews, sets status, replies | identity-roles, app-shell |
+| `inventory` | Inventar: Vorstand-only; manage items (name, qty, location, condition) | identity-roles, app-shell |
+| `finances` | Ausgaben + Einnahmen, each booked to the official account (Vereinskonto) or the unofficial cash box (Barkasse); optional receipt photo on expenses; Kassenwart records, Vorstand views all | identity-roles, app-shell |
+| `vorstand-dashboard` | Vorstand-only overview: expense/income charts, balance of Vereinskonto and Barkasse, open Hilfebox requests, hours summary | finances, time-tracking, help-box |
+| `cpa-tokens` | CPA Tokens: points earned from logged hours at **5 tokens per hour** (1 token per 12 minutes, whole tokens, rounded down); balance shown top right on every screen; recalculated when hours are edited or deleted | time-tracking, app-shell |
+| `notifications` | Push notifications via Firebase Cloud Messaging (new announcement, new calendar event, new Hilfebox request, request answered) | identity-roles; hooked into announcements, calendar, help-box |
+
+## Build order
+
+identity-roles → app-shell → (announcements, calendar, time-tracking, help-box, inventory in parallel) → cpa-tokens (right after time-tracking) → finances → vorstand-dashboard; notifications after help-box
+
+## Decisions (2026-12-07)
+
+1. Native Android: Kotlin + Jetpack Compose + Material 3, min SDK 26 (Android 8).
+2. Hosting on **Vercel** (Benji's choice). Vercel only hosts code, so the backend is: a TypeScript REST API (Hono) on Vercel Functions in region `fra1`, **Postgres from Neon** via the Vercel Marketplace (Frankfurt), and **Vercel Blob** for receipt photos. Roles are enforced in the API, not only in the UI.
+3. Push notifications in v1 via Firebase Cloud Messaging (needed for Android push; only FCM is used from Firebase, no Firebase database).
+4. One Verein (CPA) only, no multi-club support. UI language German.
+5. Members join by invite from the Vorstand; no open sign-up.
+6. Online first; read cache on the device, no full offline editing.
+7. DSGVO: data stays in EU regions; members can see their own data.
+8. "Receipts" = **Einnahmen** (income). "Official / unofficial resources" = **Vereinskonto vs. Barkasse**.
+9. Members see only their own hours. Inventory is Vorstand-only. Logged hours need no approval.
+
+10. CPA Tokens added 2026-12-07: 5 tokens per logged hour, visible top right of the app. Open: can tokens be spent, do they expire yearly, can the Vorstand grant bonus tokens?
+11. Invites and password resets use one-time codes (no email service). Kassenwart can read all bookings.
+12. Repo: https://github.com/BigBensche1/CPA-Vereinsmanagement-APP (one repo: `backend/`, `android/`, `docs/`, `tasks/`).
+
+## Answered questions
+
+1. Receipts: income. 2. Konto vs. Barkasse: yes. 3. Own hours only. 4. Hilfebox: sender + Vorstand (assumed, not objected). 5. Inventory: Vorstand only. 6. Backend: Vercel. 7. Push: yes. 8. Hour approval: no.
