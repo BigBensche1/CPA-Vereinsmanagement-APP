@@ -28,7 +28,7 @@ Assumption: one person can hold several roles (e.g. Vorstand + Kassenwart); righ
 | `inventory` | Inventar: Vorstand-only; manage items (name, qty, location, condition) | identity-roles, app-shell |
 | `finances` | Ausgaben + Einnahmen, each booked to the official account (Vereinskonto) or the unofficial cash box (Barkasse); optional receipt photo on expenses; Kassenwart records, Vorstand views all | identity-roles, app-shell |
 | `vorstand-dashboard` | Vorstand-only overview: expense/income charts, balance of Vereinskonto and Barkasse, open Hilfebox requests, hours summary | finances, time-tracking, help-box |
-| `cpa-tokens` | CPA Tokens: points earned from logged hours at **5 tokens per hour** (1 token per 12 minutes, whole tokens, rounded down); balance shown top right on every screen; recalculated when hours are edited or deleted | time-tracking, app-shell |
+| `cpa-tokens` | CPA Tokens: points earned from logged hours at **5 tokens per hour** (1 token per 12 minutes, whole tokens, rounded down) and spent (details open); balance = earned minus spent, shown top right on every screen; recalculated when hours are edited or deleted | time-tracking, app-shell |
 | `notifications` | Push notifications via Firebase Cloud Messaging (new announcement, new calendar event, new Hilfebox request, request answered) | identity-roles; hooked into announcements, calendar, help-box |
 
 ## Build order
@@ -47,7 +47,7 @@ identity-roles → app-shell → (announcements, calendar, time-tracking, help-b
 8. "Receipts" = **Einnahmen** (income). "Official / unofficial resources" = **Vereinskonto vs. Barkasse**.
 9. Members see only their own hours. Inventory is Vorstand-only. Logged hours need no approval.
 
-10. CPA Tokens added 2026-12-07: 5 tokens per logged hour, visible top right of the app. Open: can tokens be spent, do they expire yearly, can the Vorstand grant bonus tokens?
+10. CPA Tokens added 2026-12-07: 5 tokens per logged hour, visible top right of the app. Tokens **can be spent** (confirmed 2026-12-08). Open points for the cpa-tokens spec: what tokens are spent on (rewards catalogue? who manages it?), who books a spend (member self-service or Vorstand), can the balance go negative, do tokens expire yearly, can the Vorstand grant bonus tokens?
 11. Invites and password resets use one-time codes (no email service). Kassenwart can read all bookings.
 12. Repo: https://github.com/BigBensche1/CPA-Vereinsmanagement-APP (one repo: `backend/`, `android/`, `docs/`, `tasks/`).
 
