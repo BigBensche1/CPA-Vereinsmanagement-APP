@@ -5,4 +5,4 @@ import { requireEnv } from "./env.js";
 
 const { db } = createDb(requireEnv("DATABASE_URL"));
 
-export default createApp(db);
+export default createApp(db, { jwtSecret: requireEnv("JWT_SECRET") });

@@ -1,17 +1,39 @@
 import { Hono } from "hono";
 import { sql } from "drizzle-orm";
+import { authRoutes } from "./auth/routes.js";
 import type { Db } from "./db/client.js";
+import { handleError } from "./errors.js";
+import { meRoutes } from "./members/me.js";
+import type { findMemberWithRoles } from "./members/queries.js";
+import type { Permission } from "./permissions.js";
 
-export type AppEnv = { Variables: { db: Db } };
+export interface AppConfig {
+  jwtSecret: string;
+  /** Injectable clock for tests. */
+  now: () => Date;
+}
 
-export function createApp(db: Db) {
+export type AppEnv = {
+  Variables: {
+    db: Db;
+    config: AppConfig;
+    member: NonNullable<Awaited<ReturnType<typeof findMemberWithRoles>>>;
+    permissions: Permission[];
+  };
+};
+
+export function createApp(db: Db, config: Partial<AppConfig> & Pick<AppConfig, "jwtSecret">) {
+  const fullConfig: AppConfig = { now: () => new Date(), ...config };
   const app = new Hono<AppEnv>().basePath("/api/v1");
 
+  app.onError(handleError);
   app.use(async (c, next) => {
     c.set("db", db);
+    c.set("config", fullConfig);
     await next();
   });
 
+  // Public
   app.get("/health", async (c) => {
     try {
       await c.var.db.execute(sql`select 1`);
@@ -20,6 +42,10 @@ export function createApp(db: Db) {
       return c.json({ ok: false, db: "down" }, 503);
     }
   });
+  app.route("/auth", authRoutes);
+
+  // Logged in: every router below is built with securedRouter() (src/router.ts).
+  app.route("/me", meRoutes);
 
   return app;
 }
