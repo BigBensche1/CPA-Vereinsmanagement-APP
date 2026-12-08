@@ -12,7 +12,7 @@ val releaseApiUrl = providers.gradleProperty("cpaApiUrl").orElse("https://exampl
 
 android {
     namespace = "de.cpa.verein"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "de.cpa.verein"
