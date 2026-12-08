@@ -12,7 +12,13 @@ val releaseApiUrl = providers.gradleProperty("cpaApiUrl").orElse("https://exampl
 
 android {
     namespace = "de.cpa.verein"
-    compileSdk = 37
+    compileSdk {
+        // Current Compose and AndroidX Hilt need API 37.1+.
+        version =
+            release(37) {
+                minorApiLevel = 2
+            }
+    }
 
     defaultConfig {
         applicationId = "de.cpa.verein"
