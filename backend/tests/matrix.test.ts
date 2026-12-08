@@ -17,6 +17,12 @@ const ENDPOINTS: { method: string; path: string; access: Access }[] = [
   { method: "POST", path: "/api/v1/auth/refresh", access: "public" },
   { method: "POST", path: "/api/v1/auth/logout", access: "login" },
   { method: "GET", path: "/api/v1/me", access: "profile.own" },
+  { method: "PATCH", path: "/api/v1/me", access: "profile.own" },
+  { method: "GET", path: "/api/v1/members", access: "members.manage" },
+  { method: "POST", path: "/api/v1/members", access: "members.manage" },
+  { method: "PUT", path: "/api/v1/members/:id/roles", access: "members.manage" },
+  { method: "PUT", path: "/api/v1/members/:id/status", access: "members.manage" },
+  { method: "POST", path: "/api/v1/members/:id/reset-code", access: "members.manage" },
 ];
 
 const COMBINATIONS: Role[][] = [
@@ -27,6 +33,9 @@ const COMBINATIONS: Role[][] = [
 ];
 
 const db = useTestDb();
+
+/** Concrete URL for a route pattern (a random, non-existing id is fine: we only test 401/403). */
+const url = (path: string) => path.replace(":id", "00000000-0000-4000-8000-000000000000");
 
 describe("permission matrix", () => {
   it("covers every registered endpoint", () => {
@@ -41,7 +50,7 @@ describe("permission matrix", () => {
     const permission = endpoint.access as Permission;
 
     it(`${endpoint.method} ${endpoint.path} without login → 401`, async () => {
-      const res = await testApp(db).request(endpoint.path, { method: endpoint.method });
+      const res = await testApp(db).request(url(endpoint.path), { method: endpoint.method });
       expect(res.status).toBe(401);
     });
 
@@ -53,7 +62,7 @@ describe("permission matrix", () => {
           db,
           roles.filter((r) => r !== "MITGLIED"),
         );
-        const res = await testApp(db).request(endpoint.path, {
+        const res = await testApp(db).request(url(endpoint.path), {
           method: endpoint.method,
           headers: { ...auth, "Content-Type": "application/json" },
           ...(endpoint.method === "GET" ? {} : { body: "{}" }),
@@ -66,7 +75,7 @@ describe("permission matrix", () => {
 
   for (const endpoint of ENDPOINTS.filter((e) => e.access === "public")) {
     it(`${endpoint.method} ${endpoint.path} is reachable without login`, async () => {
-      const res = await testApp(db).request(endpoint.path, {
+      const res = await testApp(db).request(url(endpoint.path), {
         method: endpoint.method,
         headers: { "Content-Type": "application/json" },
         ...(endpoint.method === "GET" ? {} : { body: "{}" }),

@@ -92,3 +92,23 @@ describe("POST /api/v1/auth/logout", () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe("stale tokens after logout", () => {
+  it("presenting a logged-out token doesn't end the member's other sessions", async () => {
+    const first = await loggedIn();
+    const res = await testApp(db).request(
+      "/api/v1/auth/login",
+      json({ email: first.member.email, password: PASSWORD }),
+    );
+    const second = await res.json();
+    await testApp(db).request(
+      "/api/v1/auth/logout",
+      json(
+        { refreshToken: first.tokens.refreshToken },
+        { Authorization: `Bearer ${first.tokens.accessToken}` },
+      ),
+    );
+    expect((await refresh(first.tokens.refreshToken)).status).toBe(401);
+    expect((await refresh(second.refreshToken)).status).toBe(200);
+  });
+});

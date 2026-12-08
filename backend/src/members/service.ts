@@ -1,13 +1,13 @@
-import { eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import type { Db } from "../db/client.js";
-import { accessCodes, memberRoles, members } from "../db/schema.js";
+import { accessCodes, memberRoles, members, refreshTokens } from "../db/schema.js";
+import { ApiError } from "../errors.js";
 import type { Role } from "../permissions.js";
 import { CODE_VALIDITY_MS, generateCode, hashCode } from "../auth/codes.js";
 
-export class DuplicateEmailError extends Error {
-  readonly code = "EMAIL_TAKEN";
+export class DuplicateEmailError extends ApiError {
   constructor(email: string) {
-    super(`Ein Mitglied mit der E-Mail ${email} existiert bereits.`);
+    super(409, "EMAIL_TAKEN", `Ein Mitglied mit der E-Mail ${email} existiert bereits.`);
   }
 }
 
@@ -49,6 +49,128 @@ export async function inviteMember(db: Db, input: InviteInput) {
       createdBy: input.createdBy,
     });
 
-    return { memberId: member.id, code, roles };
+    return {
+      memberId: member.id,
+      code,
+      roles,
+      expiresAt: new Date(now.getTime() + CODE_VALIDITY_MS),
+    };
   });
+}
+
+const notFound = () => new ApiError(404, "NOT_FOUND", "Mitglied nicht gefunden.");
+const lastVorstand = () =>
+  new ApiError(
+    409,
+    "LAST_VORSTAND",
+    "Der Verein braucht mindestens einen aktiven Vorstand. Ernenne zuerst einen weiteren Vorstand.",
+  );
+
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+/**
+ * Throws LAST_VORSTAND if `memberId` is the only active Vorstand. Locks the Vorstand rows so two
+ * parallel changes can't both remove "the other" Vorstand.
+ */
+async function assertNotLastVorstand(tx: Tx, memberId: string) {
+  const vorstaende = await tx
+    .select({ id: members.id })
+    .from(members)
+    .innerJoin(memberRoles, eq(memberRoles.memberId, members.id))
+    .where(and(eq(memberRoles.role, "VORSTAND"), eq(members.status, "active")))
+    .for("update");
+  const isVorstand = vorstaende.some((v) => v.id === memberId);
+  if (isVorstand && vorstaende.length === 1) throw lastVorstand();
+}
+
+export async function listMembers(db: Db) {
+  const rows = await db
+    .select({
+      id: members.id,
+      email: members.email,
+      displayName: members.displayName,
+      status: members.status,
+      createdAt: members.createdAt,
+      role: memberRoles.role,
+    })
+    .from(members)
+    .leftJoin(memberRoles, eq(memberRoles.memberId, members.id))
+    .orderBy(asc(members.displayName));
+
+  const byId = new Map<string, Omit<(typeof rows)[number], "role"> & { roles: Role[] }>();
+  for (const { role, ...m } of rows) {
+    const entry = byId.get(m.id) ?? { ...m, roles: [] };
+    if (role) entry.roles.push(role);
+    byId.set(m.id, entry);
+  }
+  return [...byId.values()];
+}
+
+/** Replaces the extra roles (KASSENWART, VORSTAND); MITGLIED always stays. */
+export async function setRoles(db: Db, memberId: string, extraRoles: readonly Role[]) {
+  const roles = [...new Set<Role>(["MITGLIED", ...extraRoles])];
+  await db.transaction(async (tx) => {
+    const [member] = await tx.select().from(members).where(eq(members.id, memberId));
+    if (!member) throw notFound();
+    if (!roles.includes("VORSTAND")) await assertNotLastVorstand(tx, memberId);
+
+    await tx.delete(memberRoles).where(eq(memberRoles.memberId, memberId));
+    await tx.insert(memberRoles).values(roles.map((role) => ({ memberId, role })));
+  });
+  return roles;
+}
+
+/**
+ * Deactivate: blocks login immediately and ends all sessions; data stays.
+ * Activate: back to "active", or "invited" if the member never set a password.
+ */
+export async function setStatus(
+  db: Db,
+  memberId: string,
+  status: "active" | "deactivated",
+  now: Date,
+) {
+  return db.transaction(async (tx) => {
+    const [member] = await tx.select().from(members).where(eq(members.id, memberId));
+    if (!member) throw notFound();
+
+    if (status === "deactivated") {
+      await assertNotLastVorstand(tx, memberId);
+      await tx.update(members).set({ status: "deactivated" }).where(eq(members.id, memberId));
+      await tx
+        .update(refreshTokens)
+        .set({ revokedAt: now })
+        .where(and(eq(refreshTokens.memberId, memberId), isNull(refreshTokens.revokedAt)));
+      return "deactivated" as const;
+    }
+
+    const next = member.passwordHash ? ("active" as const) : ("invited" as const);
+    await tx.update(members).set({ status: next }).where(eq(members.id, memberId));
+    return next;
+  });
+}
+
+/** New one-time reset code; earlier unused codes of the member stop working. */
+export async function createResetCode(db: Db, memberId: string, createdBy: string, now: Date) {
+  const code = generateCode();
+  const expiresAt = new Date(now.getTime() + CODE_VALIDITY_MS);
+  await db.transaction(async (tx) => {
+    const [member] = await tx.select().from(members).where(eq(members.id, memberId));
+    if (!member) throw notFound();
+    if (member.status === "deactivated") {
+      throw new ApiError(409, "MEMBER_DEACTIVATED", "Das Mitglied ist deaktiviert.");
+    }
+    await tx
+      .update(accessCodes)
+      .set({ usedAt: now })
+      .where(and(eq(accessCodes.memberId, memberId), isNull(accessCodes.usedAt)));
+    await tx.insert(accessCodes).values({
+      memberId,
+      kind: "reset",
+      codeHash: hashCode(code),
+      expiresAt,
+      createdBy,
+    });
+  });
+  return { code, expiresAt };
 }
