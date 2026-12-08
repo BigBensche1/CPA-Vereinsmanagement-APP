@@ -1,7 +1,7 @@
 // One-time bootstrap of the first Vorstand: pnpm seed:vorstand -- --email a@b.de --name "Vorname Name"
 import { parseArgs } from "node:util";
 import { createDb } from "../src/db/client.js";
-import { requireEnv } from "../src/env.js";
+import { databaseUrl } from "../src/env.js";
 import { DuplicateEmailError, inviteMember } from "../src/members/service.js";
 
 // pnpm forwards the "--" separator, which would make parseArgs ignore every option after it.
@@ -18,7 +18,7 @@ if (!values.email || !values.name) {
   process.exit(1);
 }
 
-const { db, pool } = createDb(requireEnv("DATABASE_URL"));
+const { db, pool } = createDb(databaseUrl());
 try {
   const { code } = await inviteMember(db, {
     email: values.email,

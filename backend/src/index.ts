@@ -4,8 +4,8 @@
 import { Hono } from "hono";
 import { createApp } from "./create-app.js";
 import { createDb } from "./db/client.js";
-import { requireEnv } from "./env.js";
+import { databaseUrl, requireEnv } from "./env.js";
 
-const { db } = createDb(requireEnv("DATABASE_URL"));
+const { db } = createDb(databaseUrl());
 
 export default new Hono().route("/", createApp(db, { jwtSecret: requireEnv("JWT_SECRET") }));
