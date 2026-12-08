@@ -1,0 +1,78 @@
+package de.cpa.verein
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import dagger.hilt.android.lifecycle.HiltViewModel
+import de.cpa.verein.core.auth.AuthGateway
+import de.cpa.verein.core.auth.SessionManager
+import de.cpa.verein.core.auth.SessionState
+import de.cpa.verein.feature.auth.LoginScreen
+import de.cpa.verein.feature.auth.RedeemScreen
+import de.cpa.verein.feature.home.HomeContent
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import javax.inject.Inject
+
+@HiltViewModel
+class AppViewModel
+    @Inject
+    constructor(
+        session: SessionManager,
+        private val auth: AuthGateway,
+    ) : ViewModel() {
+        val session = session.state
+
+        init {
+            viewModelScope.launch { auth.restoreSession() }
+        }
+
+        fun logout() {
+            viewModelScope.launch { auth.logout() }
+        }
+    }
+
+@Serializable
+private object LoginRoute
+
+@Serializable
+private object RedeemRoute
+
+/** Switches between the login flow and the logged-in app based on the session. */
+@Composable
+fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
+    val session by viewModel.session.collectAsStateWithLifecycle()
+    when (val s = session) {
+        SessionState.Unknown -> {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        }
+
+        SessionState.LoggedOut -> {
+            AuthNavigation()
+        }
+
+        is SessionState.LoggedIn -> {
+            HomeContent(me = s.me, onLogout = viewModel::logout)
+        }
+    }
+}
+
+@Composable
+private fun AuthNavigation() {
+    val nav = rememberNavController()
+    NavHost(navController = nav, startDestination = LoginRoute) {
+        composable<LoginRoute> { LoginScreen(onRedeemCode = { nav.navigate(RedeemRoute) }) }
+        composable<RedeemRoute> { RedeemScreen(onBack = { nav.popBackStack() }) }
+    }
+}

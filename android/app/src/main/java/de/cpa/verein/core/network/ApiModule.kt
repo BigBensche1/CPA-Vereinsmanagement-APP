@@ -10,6 +10,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import de.cpa.verein.BuildConfig
+import de.cpa.verein.core.auth.AuthGateway
 import de.cpa.verein.core.auth.AuthInterceptor
 import de.cpa.verein.core.auth.AuthRepository
 import de.cpa.verein.core.auth.KeystoreTokenCipher
@@ -90,17 +91,13 @@ object ApiModule {
 
     @Provides
     @Singleton
-    fun vereinApi(client: OkHttpClient): VereinApi = retrofit(client).create(VereinApi::class.java)
-
-    @Provides
-    @Singleton
     fun authApi(client: OkHttpClient): AuthApi = retrofit(client).create(AuthApi::class.java)
 
     @Provides
     @Singleton
-    fun authRepository(
+    fun authGateway(
         api: AuthApi,
         tokenStore: TokenStore,
         session: SessionManager,
-    ) = AuthRepository(api, tokenStore, session)
+    ): AuthGateway = AuthRepository(api, tokenStore, session)
 }
