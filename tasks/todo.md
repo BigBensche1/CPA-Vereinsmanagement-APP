@@ -2,9 +2,9 @@
 
 Plan: [plan.md](plan.md)
 
-- [ ] T1 Backend scaffold deployed to Vercel (M)
+- [ ] T1 Backend scaffold deployed to Vercel (M) — scaffold on main, deploy waits on Vercel setup
 - [ ] T2 Android scaffold talking to the API (M)
-- [ ] T3 Schema, permission table and first-Vorstand seed (M)
+- [x] T3 Schema, permission table and first-Vorstand seed (M)
 - [ ] Checkpoint: Foundation
 - [ ] T4 Redeem code and GET /me (M)
 - [ ] T5 Login, refresh, logout, lockout (M)

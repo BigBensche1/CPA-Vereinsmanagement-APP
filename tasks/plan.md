@@ -176,3 +176,8 @@ T2 Android scaffold ───────────┴────────
 
 1. GitHub Actions CI in T11: approved.
 2. Initial project skeleton may go straight to `main`; all later work goes through branches and PRs.
+
+## Changes during implementation
+
+- 2026-12-08: Backend CI (`.github/workflows/backend.yml`) added with T3 instead of T11, so every PR is checked from the start. Android CI comes with T2, because this build environment has no Android SDK and GitHub Actions builds the app.
+- 2026-12-08: TypeScript pinned to 6.x (typescript-eslint doesn't support TS 7 yet). DB driver is `pg` (node-postgres) for both local Postgres and Neon's pooled connection string.

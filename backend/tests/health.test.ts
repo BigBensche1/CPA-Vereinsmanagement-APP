@@ -1,10 +1,9 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
 import { createDb } from "../src/db/client.js";
+import { TEST_DATABASE_URL } from "./helpers/db.js";
 
-const { db, pool } = createDb(
-  process.env.TEST_DATABASE_URL ?? "postgres://verein:verein@localhost:5432/verein_test",
-);
+const { db, pool } = createDb(TEST_DATABASE_URL);
 
 afterAll(() => pool.end());
 
