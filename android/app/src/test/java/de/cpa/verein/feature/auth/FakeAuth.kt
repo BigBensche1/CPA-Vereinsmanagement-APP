@@ -1,0 +1,32 @@
+package de.cpa.verein.feature.auth
+
+import de.cpa.verein.core.auth.AuthGateway
+import de.cpa.verein.core.auth.AuthResult
+
+class FakeAuth(
+    var result: AuthResult = AuthResult.Success,
+) : AuthGateway {
+    val logins = mutableListOf<Pair<String, String>>()
+    val redeems = mutableListOf<Triple<String, String, String>>()
+
+    override suspend fun restoreSession() = Unit
+
+    override suspend fun login(
+        email: String,
+        password: String,
+    ): AuthResult {
+        logins += email to password
+        return result
+    }
+
+    override suspend fun redeem(
+        code: String,
+        email: String,
+        password: String,
+    ): AuthResult {
+        redeems += Triple(code, email, password)
+        return result
+    }
+
+    override suspend fun logout() = Unit
+}

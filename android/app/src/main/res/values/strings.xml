@@ -1,8 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CPA Verein</string>
-    <string name="start_checking">Verbindung wird geprüft …</string>
-    <string name="start_connected">Verbunden</string>
-    <string name="start_error">Keine Verbindung zum Server</string>
-    <string name="start_retry">Erneut versuchen</string>
+
+    <!-- Login -->
+    <string name="login_title">Anmelden</string>
+    <string name="field_email">E-Mail</string>
+    <string name="field_password">Passwort</string>
+    <string name="field_password_repeat">Passwort wiederholen</string>
+    <string name="field_code">Einladungs- oder Reset-Code</string>
+    <string name="action_login">Anmelden</string>
+    <string name="action_to_redeem">Code einlösen</string>
+    <string name="action_to_login">Zurück zur Anmeldung</string>
+
+    <!-- Redeem -->
+    <string name="redeem_title">Code einlösen</string>
+    <string name="redeem_hint">Den Code bekommst du vom Vorstand. Er ist 7 Tage gültig.</string>
+    <string name="action_redeem">Passwort setzen und anmelden</string>
+
+    <!-- Home placeholder -->
+    <string name="home_greeting">Hallo, %1$s</string>
+    <string name="home_roles">Rollen: %1$s</string>
+    <string name="action_logout">Abmelden</string>
+    <string name="role_mitglied">Mitglied</string>
+    <string name="role_kassenwart">Kassenwart</string>
+    <string name="role_vorstand">Vorstand</string>
+
+    <!-- Errors -->
+    <string name="error_email_invalid">Bitte eine gültige E-Mail-Adresse eingeben.</string>
+    <string name="error_password_required">Bitte das Passwort eingeben.</string>
+    <string name="error_password_short">Das Passwort muss mindestens 10 Zeichen lang sein.</string>
+    <string name="error_password_mismatch">Die Passwörter stimmen nicht überein.</string>
+    <string name="error_code_required">Bitte den Code eingeben.</string>
+    <string name="error_invalid_credentials">E-Mail oder Passwort ist falsch.</string>
+    <string name="error_too_many_attempts">Zu viele Fehlversuche. Bitte in 15 Minuten erneut versuchen.</string>
+    <string name="error_invalid_code">Der Code ist ungültig, abgelaufen oder bereits benutzt.</string>
+    <string name="error_validation">Bitte die Eingaben prüfen.</string>
+    <string name="error_offline">Keine Verbindung zum Server. Bitte später erneut versuchen.</string>
+    <string name="error_unexpected">Unerwarteter Fehler. Bitte erneut versuchen.</string>
 </resources>
