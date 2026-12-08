@@ -26,12 +26,12 @@ sealed interface AuthResult {
 interface AuthGateway {
     suspend fun restoreSession()
 
-    override suspend fun login(
+    suspend fun login(
         email: String,
         password: String,
     ): AuthResult
 
-    override suspend fun redeem(
+    suspend fun redeem(
         code: String,
         email: String,
         password: String,
