@@ -12,7 +12,7 @@ Plan: [plan.md](plan.md)
 - [x] T7 Login and redeem screens (M) — manual phone check against Vercel still open
 - [ ] Checkpoint: Login
 - [x] T8 Member management API (M)
-- [ ] T9 Android member management (S/M)
-- [ ] T10 Own profile (S) — API done (PATCH /me), screen in progress
+- [x] T9 Android member management (S/M)
+- [x] T10 Own profile (S)
 - [ ] T11 CI and release check (S)
 - [ ] Checkpoint: identity-roles complete
