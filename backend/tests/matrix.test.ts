@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import type { Permission, Role } from "../src/permissions.js";
+import { ROLE_PERMISSIONS } from "../src/permissions.js";
+import { createMember, testApp } from "./helpers/app.js";
+import { useTestDb } from "./helpers/db.js";
+
+/**
+ * Permission matrix: every endpoint × every role combination.
+ * Adding an endpoint without an entry here fails "covers every registered endpoint".
+ */
+/** "public": no login; "login": any logged-in member; otherwise the permission required. */
+type Access = "public" | "login" | Permission;
+const ENDPOINTS: { method: string; path: string; access: Access }[] = [
+  { method: "GET", path: "/api/v1/health", access: "public" },
+  { method: "POST", path: "/api/v1/auth/redeem", access: "public" },
+  { method: "POST", path: "/api/v1/auth/login", access: "public" },
+  { method: "POST", path: "/api/v1/auth/refresh", access: "public" },
+  { method: "POST", path: "/api/v1/auth/logout", access: "login" },
+  { method: "GET", path: "/api/v1/me", access: "profile.own" },
+];
+
+const COMBINATIONS: Role[][] = [
+  ["MITGLIED"],
+  ["MITGLIED", "KASSENWART"],
+  ["MITGLIED", "VORSTAND"],
+  ["MITGLIED", "KASSENWART", "VORSTAND"],
+];
+
+const db = useTestDb();
+
+describe("permission matrix", () => {
+  it("covers every registered endpoint", () => {
+    const registered = testApp(db)
+      .routes.filter((r) => r.method !== "ALL")
+      .map((r) => `${r.method} ${r.path}`);
+    const listed = ENDPOINTS.map((e) => `${e.method} ${e.path}`);
+    expect([...new Set(registered)].sort()).toEqual(listed.sort());
+  });
+
+  for (const endpoint of ENDPOINTS.filter((e) => e.access !== "public")) {
+    const permission = endpoint.access as Permission;
+
+    it(`${endpoint.method} ${endpoint.path} without login → 401`, async () => {
+      const res = await testApp(db).request(endpoint.path, { method: endpoint.method });
+      expect(res.status).toBe(401);
+    });
+
+    for (const roles of COMBINATIONS) {
+      const allowed =
+        endpoint.access === "login" || roles.some((r) => ROLE_PERMISSIONS[r].includes(permission));
+      it(`${endpoint.method} ${endpoint.path} as ${roles.join("+")} → ${allowed ? "allowed" : "403"}`, async () => {
+        const { auth } = await createMember(
+          db,
+          roles.filter((r) => r !== "MITGLIED"),
+        );
+        const res = await testApp(db).request(endpoint.path, {
+          method: endpoint.method,
+          headers: { ...auth, "Content-Type": "application/json" },
+          ...(endpoint.method === "GET" ? {} : { body: "{}" }),
+        });
+        if (allowed) expect([401, 403]).not.toContain(res.status);
+        else expect(res.status).toBe(403);
+      });
+    }
+  }
+
+  for (const endpoint of ENDPOINTS.filter((e) => e.access === "public")) {
+    it(`${endpoint.method} ${endpoint.path} is reachable without login`, async () => {
+      const res = await testApp(db).request(endpoint.path, {
+        method: endpoint.method,
+        headers: { "Content-Type": "application/json" },
+        ...(endpoint.method === "GET" ? {} : { body: "{}" }),
+      });
+      expect([401, 403]).not.toContain(res.status);
+    });
+  }
+});

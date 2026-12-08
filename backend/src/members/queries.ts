@@ -1,0 +1,14 @@
+import { eq } from "drizzle-orm";
+import type { Db } from "../db/client.js";
+import { memberRoles, members } from "../db/schema.js";
+import type { Role } from "../permissions.js";
+
+export async function findMemberWithRoles(db: Db, memberId: string) {
+  const [member] = await db.select().from(members).where(eq(members.id, memberId));
+  if (!member) return null;
+  const roles = await db
+    .select({ role: memberRoles.role })
+    .from(memberRoles)
+    .where(eq(memberRoles.memberId, memberId));
+  return { ...member, roles: roles.map((r) => r.role as Role) };
+}
