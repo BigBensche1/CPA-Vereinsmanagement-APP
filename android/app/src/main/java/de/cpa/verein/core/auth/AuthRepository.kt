@@ -22,15 +22,33 @@ sealed interface AuthResult {
     data object Offline : AuthResult
 }
 
+/** What the screens need from authentication; lets ViewModels be tested with a fake. */
+interface AuthGateway {
+    suspend fun restoreSession()
+
+    override suspend fun login(
+        email: String,
+        password: String,
+    ): AuthResult
+
+    override suspend fun redeem(
+        code: String,
+        email: String,
+        password: String,
+    ): AuthResult
+
+    suspend fun logout()
+}
+
 class AuthRepository(
     private val api: AuthApi,
     private val tokenStore: TokenStore,
     private val session: SessionManager,
-) {
+) : AuthGateway {
     private val json = Json { ignoreUnknownKeys = true }
 
     /** On app start: logged in if stored tokens still work (refreshing them if needed). */
-    suspend fun restoreSession() {
+    override suspend fun restoreSession() {
         if (tokenStore.get() == null) return session.loggedOut()
         try {
             session.loggedIn(api.me())
@@ -45,18 +63,18 @@ class AuthRepository(
         }
     }
 
-    suspend fun login(
+    override suspend fun login(
         email: String,
         password: String,
-    ) = authenticate { api.login(LoginRequest(email.trim(), password)) }
+    ): AuthResult = authenticate { api.login(LoginRequest(email.trim(), password)) }
 
-    suspend fun redeem(
+    override suspend fun redeem(
         code: String,
         email: String,
         password: String,
-    ) = authenticate { api.redeem(RedeemRequest(code.trim(), email.trim(), password)) }
+    ): AuthResult = authenticate { api.redeem(RedeemRequest(code.trim(), email.trim(), password)) }
 
-    suspend fun logout() {
+    override suspend fun logout() {
         val tokens = tokenStore.get()
         if (tokens != null) runCatching { api.logout(RefreshRequest(tokens.refreshToken)) }
         tokenStore.clear()
