@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "vercel-build": "drizzle-kit migrate",
     "seed:vorstand": "tsx scripts/seed-vorstand.ts"
   },
   "dependencies": {

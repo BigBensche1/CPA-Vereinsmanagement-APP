@@ -16,6 +16,8 @@ const ENDPOINTS: { method: string; path: string; access: Access }[] = [
   { method: "POST", path: "/api/v1/auth/login", access: "public" },
   { method: "POST", path: "/api/v1/auth/refresh", access: "public" },
   { method: "POST", path: "/api/v1/auth/logout", access: "login" },
+  // No login; guarded by X-Setup-Secret instead (tests/setup-route).
+  { method: "POST", path: "/api/v1/setup/first-vorstand", access: "public" },
   { method: "GET", path: "/api/v1/me", access: "profile.own" },
   { method: "PATCH", path: "/api/v1/me", access: "profile.own" },
   { method: "GET", path: "/api/v1/members", access: "members.manage" },

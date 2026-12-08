@@ -5,6 +5,7 @@ import type { Db } from "./db/client.js";
 import { handleError } from "./errors.js";
 import { meRoutes } from "./members/me.js";
 import { memberRoutes } from "./members/routes.js";
+import { setupRoutes } from "./setup/routes.js";
 import type { findMemberWithRoles } from "./members/queries.js";
 import type { Permission } from "./permissions.js";
 
@@ -44,6 +45,7 @@ export function createApp(db: Db, config: Partial<AppConfig> & Pick<AppConfig, "
     }
   });
   app.route("/auth", authRoutes);
+  app.route("/setup", setupRoutes); // guarded by X-Setup-Secret, see src/setup/routes.ts
 
   // Logged in: every router below is built with securedRouter() (src/router.ts).
   app.route("/me", meRoutes);
