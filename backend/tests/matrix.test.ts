@@ -8,10 +8,14 @@ import { useTestDb } from "./helpers/db.js";
  * Permission matrix: every endpoint × every role combination.
  * Adding an endpoint without an entry here fails "covers every registered endpoint".
  */
-type Access = "public" | Permission;
+/** "public": no login; "login": any logged-in member; otherwise the permission required. */
+type Access = "public" | "login" | Permission;
 const ENDPOINTS: { method: string; path: string; access: Access }[] = [
   { method: "GET", path: "/api/v1/health", access: "public" },
   { method: "POST", path: "/api/v1/auth/redeem", access: "public" },
+  { method: "POST", path: "/api/v1/auth/login", access: "public" },
+  { method: "POST", path: "/api/v1/auth/refresh", access: "public" },
+  { method: "POST", path: "/api/v1/auth/logout", access: "login" },
   { method: "GET", path: "/api/v1/me", access: "profile.own" },
 ];
 
@@ -42,7 +46,8 @@ describe("permission matrix", () => {
     });
 
     for (const roles of COMBINATIONS) {
-      const allowed = roles.some((r) => ROLE_PERMISSIONS[r].includes(permission));
+      const allowed =
+        endpoint.access === "login" || roles.some((r) => ROLE_PERMISSIONS[r].includes(permission));
       it(`${endpoint.method} ${endpoint.path} as ${roles.join("+")} → ${allowed ? "allowed" : "403"}`, async () => {
         const { auth } = await createMember(
           db,
