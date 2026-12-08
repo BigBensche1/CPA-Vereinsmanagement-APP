@@ -1,0 +1,76 @@
+import { createMiddleware } from "hono/factory";
+
+export const ROLES = ["MITGLIED", "KASSENWART", "VORSTAND"] as const;
+export type Role = (typeof ROLES)[number];
+
+export const PERMISSIONS = [
+  "profile.own",
+  "time.own.read",
+  "time.own.write",
+  "time.all.read",
+  "tokens.own.read",
+  "calendar.read",
+  "calendar.write",
+  "announcements.read",
+  "announcements.write",
+  "helpbox.submit",
+  "helpbox.review",
+  "finance.read",
+  "finance.write",
+  "inventory.read",
+  "inventory.write",
+  "members.manage",
+  "dashboard.view",
+] as const;
+export type Permission = (typeof PERMISSIONS)[number];
+
+const MITGLIED: Permission[] = [
+  "profile.own",
+  "time.own.read",
+  "time.own.write",
+  "tokens.own.read",
+  "calendar.read",
+  "announcements.read",
+  "helpbox.submit",
+];
+
+/** Single source of truth for role → permission mapping (SPEC-identity-roles, "Roles and permissions"). */
+export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
+  MITGLIED,
+  KASSENWART: [...MITGLIED, "finance.read", "finance.write"],
+  VORSTAND: [
+    ...MITGLIED,
+    "time.all.read",
+    "calendar.write",
+    "announcements.write",
+    "helpbox.review",
+    "finance.read",
+    "inventory.read",
+    "inventory.write",
+    "members.manage",
+    "dashboard.view",
+  ],
+};
+
+/** Union of the permissions of all roles held, in the order of PERMISSIONS. */
+export function permissionsFor(roles: readonly Role[]): Permission[] {
+  const granted = new Set(roles.flatMap((role) => ROLE_PERMISSIONS[role]));
+  return PERMISSIONS.filter((p) => granted.has(p));
+}
+
+/**
+ * Route guard. Expects an auth middleware to have set `c.var.permissions` for the current member
+ * (loaded from the database per request). Without it the request is unauthenticated → 401.
+ */
+export function requirePermission(permission: Permission) {
+  return createMiddleware<{ Variables: { permissions?: Permission[] } }>(async (c, next) => {
+    const permissions = c.get("permissions");
+    if (!permissions) {
+      return c.json({ error: { code: "UNAUTHENTICATED", message: "Nicht angemeldet." } }, 401);
+    }
+    if (!permissions.includes(permission)) {
+      return c.json({ error: { code: "FORBIDDEN", message: "Keine Berechtigung." } }, 403);
+    }
+    await next();
+  });
+}
