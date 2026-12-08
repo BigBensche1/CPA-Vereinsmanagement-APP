@@ -4,6 +4,7 @@ import { authRoutes } from "./auth/routes.js";
 import type { Db } from "./db/client.js";
 import { handleError } from "./errors.js";
 import { meRoutes } from "./members/me.js";
+import { memberRoutes } from "./members/routes.js";
 import type { findMemberWithRoles } from "./members/queries.js";
 import type { Permission } from "./permissions.js";
 
@@ -46,6 +47,7 @@ export function createApp(db: Db, config: Partial<AppConfig> & Pick<AppConfig, "
 
   // Logged in: every router below is built with securedRouter() (src/router.ts).
   app.route("/me", meRoutes);
+  app.route("/members", memberRoutes);
 
   return app;
 }
