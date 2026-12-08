@@ -23,6 +23,7 @@ fun HomeContent(
     me: MeResponse,
     onLogout: () -> Unit,
     onOpenMembers: () -> Unit = {},
+    onOpenProfile: () -> Unit = {},
 ) {
     val roleNames =
         me.roles.map { role ->
@@ -45,6 +46,9 @@ fun HomeContent(
                 stringResource(R.string.home_roles, roleNames.joinToString(", ")),
                 modifier = Modifier.testTag("home_roles"),
             )
+            OutlinedButton(onClick = onOpenProfile, modifier = Modifier.testTag("home_profile")) {
+                Text(stringResource(R.string.profile_title))
+            }
             if ("members.manage" in me.permissions) {
                 Button(onClick = onOpenMembers, modifier = Modifier.testTag("home_members")) {
                     Text(stringResource(R.string.members_manage))

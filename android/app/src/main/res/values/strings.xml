@@ -55,6 +55,19 @@
     <string name="action_save">Speichern</string>
     <string name="action_done">Fertig</string>
 
+    <!-- Profile -->
+    <string name="profile_title">Mein Profil</string>
+    <string name="profile_name_section">Anzeigename</string>
+    <string name="profile_password_section">Passwort ändern</string>
+    <string name="profile_password_hint">Nach dem Ändern wirst du auf allen anderen Geräten abgemeldet.</string>
+    <string name="field_current_password">Aktuelles Passwort</string>
+    <string name="field_new_password">Neues Passwort</string>
+    <string name="action_change_password">Passwort ändern</string>
+    <string name="profile_saved">Gespeichert.</string>
+    <string name="profile_password_changed">Passwort geändert.</string>
+    <string name="error_name_required">Bitte einen Namen eingeben.</string>
+    <string name="error_wrong_password">Das aktuelle Passwort ist falsch.</string>
+
     <!-- Errors -->
     <string name="error_email_invalid">Bitte eine gültige E-Mail-Adresse eingeben.</string>
     <string name="error_password_required">Bitte das Passwort eingeben.</string>

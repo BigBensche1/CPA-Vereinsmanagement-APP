@@ -29,4 +29,20 @@ class FakeAuth(
     }
 
     override suspend fun logout() = Unit
+
+    val nameChanges = mutableListOf<String>()
+    val passwordChanges = mutableListOf<Pair<String, String>>()
+
+    override suspend fun updateDisplayName(name: String): AuthResult {
+        nameChanges += name
+        return result
+    }
+
+    override suspend fun changePassword(
+        current: String,
+        new: String,
+    ): AuthResult {
+        passwordChanges += current to new
+        return result
+    }
 }
