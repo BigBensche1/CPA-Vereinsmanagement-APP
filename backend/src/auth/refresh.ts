@@ -34,14 +34,16 @@ export async function refreshSession(
 
     if (!row) return null;
     if (row.token.revokedAt) {
-      await revokeAllSessions(tx, row.token.memberId, now);
+      // A rotated token showing up again was copied. Tokens ended by logout, deactivation or a
+      // password change are just stale (e.g. another device) and must not end the new sessions.
+      if (row.token.rotated) await revokeAllSessions(tx, row.token.memberId, now);
       return null;
     }
     if (row.token.expiresAt <= now || row.status !== "active") return null;
 
     await tx
       .update(refreshTokens)
-      .set({ revokedAt: now })
+      .set({ revokedAt: now, rotated: true })
       .where(eq(refreshTokens.id, row.token.id));
     return issueTokens(tx, row.token.memberId, secret, now);
   });

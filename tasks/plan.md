@@ -182,3 +182,5 @@ T2 Android scaffold ───────────┴────────
 - 2026-12-08: Backend CI (`.github/workflows/backend.yml`) added with T3 instead of T11, so every PR is checked from the start. Android CI comes with T2, because this build environment has no Android SDK and GitHub Actions builds the app.
 - 2026-12-08: TypeScript pinned to 6.x (typescript-eslint doesn't support TS 7 yet). DB driver is `pg` (node-postgres) for both local Postgres and Neon's pooled connection string.
 - 2026-12-08: Android compiles against API 37.2 (Compose 1.13 and AndroidX Hilt 1.4 require 37.1+) and uses Kotlin 2.4.21, because Hilt 2.61 can't read Kotlin 2.5 metadata yet. Revisit when Hilt supports 2.5.
+- 2026-12-08: `refresh_tokens.rotated` added (migration 0001). Only a reused *rotated* token counts as theft; a token ended by logout, deactivation or a password change is just stale, so another device presenting it no longer ends the member's fresh sessions. Found while testing the password change.
+- 2026-12-08: A password change (`PATCH /me`) ends all sessions and returns a new token pair for the current device.
