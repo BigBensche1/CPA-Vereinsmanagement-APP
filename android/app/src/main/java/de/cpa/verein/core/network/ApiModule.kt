@@ -95,6 +95,10 @@ object ApiModule {
 
     @Provides
     @Singleton
+    fun membersApi(client: OkHttpClient): MembersApi = retrofit(client).create(MembersApi::class.java)
+
+    @Provides
+    @Singleton
     fun authGateway(
         api: AuthApi,
         tokenStore: TokenStore,

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -21,6 +22,7 @@ import de.cpa.verein.core.network.MeResponse
 fun HomeContent(
     me: MeResponse,
     onLogout: () -> Unit,
+    onOpenMembers: () -> Unit = {},
 ) {
     val roleNames =
         me.roles.map { role ->
@@ -43,6 +45,11 @@ fun HomeContent(
                 stringResource(R.string.home_roles, roleNames.joinToString(", ")),
                 modifier = Modifier.testTag("home_roles"),
             )
+            if ("members.manage" in me.permissions) {
+                Button(onClick = onOpenMembers, modifier = Modifier.testTag("home_members")) {
+                    Text(stringResource(R.string.members_manage))
+                }
+            }
             OutlinedButton(onClick = onLogout, modifier = Modifier.testTag("home_logout")) {
                 Text(stringResource(R.string.action_logout))
             }

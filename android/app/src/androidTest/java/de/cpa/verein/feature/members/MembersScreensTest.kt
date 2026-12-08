@@ -1,0 +1,88 @@
+package de.cpa.verein.feature.members
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import de.cpa.verein.core.network.MeResponse
+import de.cpa.verein.core.network.MemberDto
+import de.cpa.verein.feature.home.HomeContent
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class MembersScreensTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private fun me(vararg roles: String) =
+        MeResponse(
+            "1",
+            "x@cpa.example",
+            "X",
+            listOf("MITGLIED") + roles,
+            if ("VORSTAND" in roles) listOf("profile.own", "members.manage") else listOf("profile.own"),
+        )
+
+    @Test
+    fun home_hidesMemberManagementForKassenwart() {
+        compose.setContent { HomeContent(me = me("KASSENWART"), onLogout = {}) }
+        compose.onNodeWithTag("home_members").assertDoesNotExist()
+    }
+
+    @Test
+    fun home_showsMemberManagementForVorstand() {
+        compose.setContent { HomeContent(me = me("VORSTAND"), onLogout = {}) }
+        compose.onNodeWithTag("home_members").assertIsDisplayed()
+    }
+
+    @Test
+    fun members_listShowsRolesAndStatus_andInviteSendsInput() {
+        val invites = mutableListOf<Triple<String, String, Set<String>>>()
+        val anna = MemberDto("1", "anna@cpa.example", "Anna", "invited", listOf("MITGLIED", "KASSENWART"))
+        compose.setContent {
+            MembersContent(
+                state = MembersUiState(members = listOf(anna), loading = false),
+                onBack = {},
+                onInvite = { e, n, r ->
+                    invites += Triple(e, n, r)
+                    true
+                },
+                onSetRoles = { _, _ -> },
+                onSetActive = { _, _ -> },
+                onResetCode = {},
+                onDismissCode = {},
+            )
+        }
+        compose.onNodeWithText("Mitglied, Kassenwart · eingeladen").assertIsDisplayed()
+        compose.onNodeWithTag("members_invite").performClick()
+        compose.onNodeWithTag("invite_name").performTextInput("Bob")
+        compose.onNodeWithTag("invite_email").performTextInput("bob@cpa.example")
+        compose.onNodeWithTag("role_VORSTAND").performClick()
+        compose.onNodeWithTag("invite_submit").performClick()
+        assertEquals(listOf(Triple("bob@cpa.example", "Bob", setOf("VORSTAND"))), invites)
+    }
+
+    @Test
+    fun members_showsTheCodeOnce() {
+        compose.setContent {
+            MembersContent(
+                state = MembersUiState(loading = false, shownCode = ShownCode("Bob", "ABCD2345", isReset = false)),
+                onBack = {},
+                onInvite = { _, _, _ -> true },
+                onSetRoles = { _, _ -> },
+                onSetActive = { _, _ -> },
+                onResetCode = {},
+                onDismissCode = {},
+            )
+        }
+        compose.onNodeWithTag("shown_code").assertTextEquals("ABCD2345")
+        compose.onNodeWithText("Einladung für Bob").assertIsDisplayed()
+    }
+}

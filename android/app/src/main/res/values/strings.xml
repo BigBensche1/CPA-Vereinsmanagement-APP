@@ -25,6 +25,36 @@
     <string name="role_kassenwart">Kassenwart</string>
     <string name="role_vorstand">Vorstand</string>
 
+    <!-- Members (Vorstand) -->
+    <string name="members_title">Mitglieder</string>
+    <string name="members_manage">Mitglieder verwalten</string>
+    <string name="members_invite">Mitglied einladen</string>
+    <string name="members_create_invite">Einladen</string>
+    <string name="members_extra_roles">Zusätzliche Rollen</string>
+    <string name="members_roles">Rollen</string>
+    <string name="members_roles_of">Rollen von %1$s</string>
+    <string name="members_reset_code">Reset-Code</string>
+    <string name="members_deactivate">Deaktivieren</string>
+    <string name="members_activate">Aktivieren</string>
+    <string name="members_invite_for">Einladung für %1$s</string>
+    <string name="members_reset_for">Reset-Code für %1$s</string>
+    <string name="members_code_once">Der Code wird nur jetzt angezeigt und ist 7 Tage gültig. Teile ihn direkt mit dem Mitglied.</string>
+    <string name="members_share">Teilen</string>
+    <string name="members_share_invite">Hallo! Dein Einladungscode für die CPA-Vereins-App: %1$s (7 Tage gültig). In der App auf „Code einlösen“ tippen.</string>
+    <string name="members_share_reset">Dein Code zum Zurücksetzen des Passworts in der CPA-Vereins-App: %1$s (7 Tage gültig). In der App auf „Code einlösen“ tippen.</string>
+    <string name="members_error_invite_input">Bitte Name und eine gültige E-Mail-Adresse eingeben.</string>
+    <string name="members_error_last_vorstand">Der Verein braucht mindestens einen aktiven Vorstand. Ernenne zuerst einen weiteren Vorstand.</string>
+    <string name="members_error_email_taken">Diese E-Mail-Adresse gehört schon zu einem Mitglied.</string>
+    <string name="members_error_deactivated">Das Mitglied ist deaktiviert.</string>
+    <string name="status_active">aktiv</string>
+    <string name="status_invited">eingeladen</string>
+    <string name="status_deactivated">deaktiviert</string>
+    <string name="field_name">Name</string>
+    <string name="action_back">Zurück</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_save">Speichern</string>
+    <string name="action_done">Fertig</string>
+
     <!-- Errors -->
     <string name="error_email_invalid">Bitte eine gültige E-Mail-Adresse eingeben.</string>
     <string name="error_password_required">Bitte das Passwort eingeben.</string>
