@@ -181,3 +181,4 @@ T2 Android scaffold ───────────┴────────
 
 - 2026-12-08: Backend CI (`.github/workflows/backend.yml`) added with T3 instead of T11, so every PR is checked from the start. Android CI comes with T2, because this build environment has no Android SDK and GitHub Actions builds the app.
 - 2026-12-08: TypeScript pinned to 6.x (typescript-eslint doesn't support TS 7 yet). DB driver is `pg` (node-postgres) for both local Postgres and Neon's pooled connection string.
+- 2026-12-08: Android compiles against API 37.2 (Compose 1.13 and AndroidX Hilt 1.4 require 37.1+) and uses Kotlin 2.4.21, because Hilt 2.61 can't read Kotlin 2.5 metadata yet. Revisit when Hilt supports 2.5.
