@@ -3,6 +3,7 @@ package de.cpa.verein.core.network
 import kotlinx.serialization.Serializable
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 
 /** Auth endpoints of the backend (`/api/v1/auth/...`, `/api/v1/me`). */
@@ -24,6 +25,11 @@ interface AuthApi {
 
     @GET("me")
     suspend fun me(): MeResponse
+
+    @PATCH("me")
+    suspend fun updateMe(
+        @Body body: UpdateMeRequest,
+    ): UpdateMeResponse
 }
 
 /** Called by the token refresher only, on a client without the auth interceptor. */
@@ -77,4 +83,17 @@ data class ApiErrorBody(
 data class ApiErrorDetail(
     val code: String,
     val message: String,
+)
+
+@Serializable
+data class UpdateMeRequest(
+    val displayName: String? = null,
+    val currentPassword: String? = null,
+    val newPassword: String? = null,
+)
+
+@Serializable
+data class UpdateMeResponse(
+    val displayName: String,
+    val tokens: TokenResponse? = null,
 )

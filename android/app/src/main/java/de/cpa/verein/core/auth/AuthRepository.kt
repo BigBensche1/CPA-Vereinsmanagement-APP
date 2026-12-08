@@ -6,6 +6,7 @@ import de.cpa.verein.core.network.LoginRequest
 import de.cpa.verein.core.network.RedeemRequest
 import de.cpa.verein.core.network.RefreshRequest
 import de.cpa.verein.core.network.TokenResponse
+import de.cpa.verein.core.network.UpdateMeRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import retrofit2.HttpException
@@ -38,6 +39,13 @@ interface AuthGateway {
     ): AuthResult
 
     suspend fun logout()
+
+    suspend fun updateDisplayName(name: String): AuthResult
+
+    suspend fun changePassword(
+        current: String,
+        new: String,
+    ): AuthResult
 }
 
 class AuthRepository(
@@ -80,6 +88,34 @@ class AuthRepository(
         tokenStore.clear()
         session.loggedOut()
     }
+
+    override suspend fun updateDisplayName(name: String): AuthResult =
+        call {
+            api.updateMe(UpdateMeRequest(displayName = name.trim()))
+            session.loggedIn(api.me())
+        }
+
+    /** The server ends all sessions and returns a new pair for this device. */
+    override suspend fun changePassword(
+        current: String,
+        new: String,
+    ): AuthResult =
+        call {
+            val response = api.updateMe(UpdateMeRequest(currentPassword = current, newPassword = new))
+            response.tokens?.let { tokenStore.save(Tokens(it.accessToken, it.refreshToken)) }
+        }
+
+    private suspend fun call(block: suspend () -> Unit): AuthResult =
+        try {
+            block()
+            AuthResult.Success
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: HttpException) {
+            AuthResult.Failure(errorCode(e))
+        } catch (_: IOException) {
+            AuthResult.Offline
+        }
 
     private suspend fun authenticate(call: suspend () -> TokenResponse): AuthResult =
         try {

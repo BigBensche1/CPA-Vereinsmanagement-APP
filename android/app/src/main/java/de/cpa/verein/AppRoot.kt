@@ -22,6 +22,7 @@ import de.cpa.verein.feature.auth.LoginScreen
 import de.cpa.verein.feature.auth.RedeemScreen
 import de.cpa.verein.feature.home.HomeContent
 import de.cpa.verein.feature.members.MembersScreen
+import de.cpa.verein.feature.profile.ProfileScreen
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import javax.inject.Inject
@@ -55,6 +56,9 @@ private object HomeRoute
 
 @Serializable
 private object MembersRoute
+
+@Serializable
+private object ProfileRoute
 
 /** Switches between the login flow and the logged-in app based on the session. */
 @Composable
@@ -92,11 +96,17 @@ private fun LoggedInNavigation(
     val nav = rememberNavController()
     NavHost(navController = nav, startDestination = HomeRoute) {
         composable<HomeRoute> {
-            HomeContent(me = session.me, onLogout = onLogout, onOpenMembers = { nav.navigate(MembersRoute) })
+            HomeContent(
+                me = session.me,
+                onLogout = onLogout,
+                onOpenMembers = { nav.navigate(MembersRoute) },
+                onOpenProfile = { nav.navigate(ProfileRoute) },
+            )
         }
         composable<MembersRoute> {
             // Guard for deep links / stale back stacks: the server checks again anyway.
             if (session.can("members.manage")) MembersScreen(onBack = { nav.popBackStack() })
         }
+        composable<ProfileRoute> { ProfileScreen(me = session.me, onBack = { nav.popBackStack() }) }
     }
 }
