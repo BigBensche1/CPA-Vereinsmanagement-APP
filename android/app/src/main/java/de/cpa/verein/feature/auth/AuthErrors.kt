@@ -28,6 +28,7 @@ fun AuthResult.messageRes(): Int? =
                 "TOO_MANY_ATTEMPTS" -> R.string.error_too_many_attempts
                 "INVALID_CODE" -> R.string.error_invalid_code
                 "VALIDATION" -> R.string.error_validation
+                "WRONG_PASSWORD" -> R.string.error_wrong_password
                 else -> R.string.error_unexpected
             }
         }

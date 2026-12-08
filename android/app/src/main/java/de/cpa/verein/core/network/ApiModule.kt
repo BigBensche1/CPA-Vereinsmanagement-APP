@@ -32,7 +32,11 @@ private val Context.authDataStore: DataStore<Preferences> by preferencesDataStor
 @Module
 @InstallIn(SingletonComponent::class)
 object ApiModule {
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json =
+        Json {
+            ignoreUnknownKeys = true
+            explicitNulls = false // the API treats a missing field and null differently
+        }
 
     private fun baseClient() =
         OkHttpClient
@@ -92,6 +96,10 @@ object ApiModule {
     @Provides
     @Singleton
     fun authApi(client: OkHttpClient): AuthApi = retrofit(client).create(AuthApi::class.java)
+
+    @Provides
+    @Singleton
+    fun membersApi(client: OkHttpClient): MembersApi = retrofit(client).create(MembersApi::class.java)
 
     @Provides
     @Singleton

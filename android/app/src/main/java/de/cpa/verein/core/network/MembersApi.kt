@@ -1,0 +1,78 @@
+package de.cpa.verein.core.network
+
+import kotlinx.serialization.Serializable
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
+
+/** Member management, Vorstand only (`members.manage`). */
+interface MembersApi {
+    @GET("members")
+    suspend fun list(): List<MemberDto>
+
+    @POST("members")
+    suspend fun invite(
+        @Body body: InviteRequest,
+    ): CodeResponse
+
+    @PUT("members/{id}/roles")
+    suspend fun setRoles(
+        @Path("id") id: String,
+        @Body body: RolesRequest,
+    ): RolesResponse
+
+    @PUT("members/{id}/status")
+    suspend fun setStatus(
+        @Path("id") id: String,
+        @Body body: StatusRequest,
+    ): StatusResponse
+
+    @POST("members/{id}/reset-code")
+    suspend fun resetCode(
+        @Path("id") id: String,
+    ): CodeResponse
+}
+
+@Serializable
+data class MemberDto(
+    val id: String,
+    val email: String,
+    val displayName: String,
+    val status: String,
+    val roles: List<String>,
+)
+
+@Serializable
+data class InviteRequest(
+    val email: String,
+    val displayName: String,
+    val roles: List<String>,
+)
+
+@Serializable
+data class CodeResponse(
+    val code: String,
+    val expiresAt: String,
+)
+
+@Serializable
+data class RolesRequest(
+    val roles: List<String>,
+)
+
+@Serializable
+data class RolesResponse(
+    val roles: List<String>,
+)
+
+@Serializable
+data class StatusRequest(
+    val status: String,
+)
+
+@Serializable
+data class StatusResponse(
+    val status: String,
+)
