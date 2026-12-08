@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CPA Verein</string>
+    <string name="start_checking">Verbindung wird geprüft …</string>
+    <string name="start_connected">Verbunden</string>
+    <string name="start_error">Keine Verbindung zum Server</string>
+    <string name="start_retry">Erneut versuchen</string>
+</resources>
