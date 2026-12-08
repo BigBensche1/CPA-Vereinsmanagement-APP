@@ -73,3 +73,79 @@ describe("GET /api/v1/me", () => {
     }
   });
 });
+
+describe("PATCH /api/v1/me", () => {
+  const PASSWORD = "altes-passwort-1";
+
+  async function withPassword() {
+    const { hash } = await import("@node-rs/argon2");
+    return createMember(db, [], { passwordHash: await hash(PASSWORD) });
+  }
+
+  function patch(auth: Record<string, string>, body: unknown) {
+    return testApp(db).request("/api/v1/me", {
+      method: "PATCH",
+      headers: { ...auth, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  }
+
+  it("changes the display name", async () => {
+    const { member, auth } = await withPassword();
+    const res = await patch(auth, { displayName: "  Neuer Name " });
+    expect(await res.json()).toEqual({ displayName: "Neuer Name" });
+    const [row] = await db.select().from(members).where(eq(members.id, member.id));
+    expect(row?.displayName).toBe("Neuer Name");
+  });
+
+  it("changes the password with the right current password, ends other sessions, keeps this one", async () => {
+    const { member, auth } = await withPassword();
+    const { refreshTokens } = await import("../src/db/schema.js");
+    const { hashToken } = await import("../src/auth/tokens.js");
+    await db.insert(refreshTokens).values({
+      memberId: member.id,
+      tokenHash: hashToken("other-device"),
+      expiresAt: new Date(Date.now() + 1e9),
+    });
+
+    const res = await patch(auth, { currentPassword: PASSWORD, newPassword: "neues-passwort-2" });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.tokens.accessToken).toBeTypeOf("string");
+
+    const app = testApp(db);
+    const other = await app.request("/api/v1/auth/refresh", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken: "other-device" }),
+    });
+    expect(other.status).toBe(401);
+    const mine = await app.request("/api/v1/auth/refresh", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken: body.tokens.refreshToken }),
+    });
+    expect(mine.status).toBe(200);
+
+    const login = await app.request("/api/v1/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: member.email, password: "neues-passwort-2" }),
+    });
+    expect(login.status).toBe(200);
+  });
+
+  it("refuses a wrong current password, a missing one and a short new one", async () => {
+    const { auth } = await withPassword();
+    const wrong = await patch(auth, {
+      currentPassword: "falsch-falsch",
+      newPassword: "neues-passwort-2",
+    });
+    expect(wrong.status).toBe(400);
+    expect(await wrong.json()).toMatchObject({ error: { code: "WRONG_PASSWORD" } });
+    expect((await patch(auth, { newPassword: "neues-passwort-2" })).status).toBe(400);
+    expect((await patch(auth, { currentPassword: PASSWORD, newPassword: "kurz" })).status).toBe(
+      400,
+    );
+  });
+});

@@ -13,6 +13,6 @@ Plan: [plan.md](plan.md)
 - [ ] Checkpoint: Login
 - [x] T8 Member management API (M)
 - [ ] T9 Android member management (S/M)
-- [ ] T10 Own profile (S)
+- [ ] T10 Own profile (S) — API done (PATCH /me), screen in progress
 - [ ] T11 CI and release check (S)
 - [ ] Checkpoint: identity-roles complete

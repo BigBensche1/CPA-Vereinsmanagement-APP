@@ -17,6 +17,7 @@ const ENDPOINTS: { method: string; path: string; access: Access }[] = [
   { method: "POST", path: "/api/v1/auth/refresh", access: "public" },
   { method: "POST", path: "/api/v1/auth/logout", access: "login" },
   { method: "GET", path: "/api/v1/me", access: "profile.own" },
+  { method: "PATCH", path: "/api/v1/me", access: "profile.own" },
   { method: "GET", path: "/api/v1/members", access: "members.manage" },
   { method: "POST", path: "/api/v1/members", access: "members.manage" },
   { method: "PUT", path: "/api/v1/members/:id/roles", access: "members.manage" },
