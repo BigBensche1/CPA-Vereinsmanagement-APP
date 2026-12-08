@@ -1,5 +1,5 @@
 import { createMiddleware } from "hono/factory";
-import type { AppEnv } from "../app.js";
+import type { AppEnv } from "../create-app.js";
 import { errorBody } from "../errors.js";
 import { findMemberWithRoles } from "../members/queries.js";
 import { permissionsFor } from "../permissions.js";

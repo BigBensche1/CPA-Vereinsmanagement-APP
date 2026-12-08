@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../app.js";
+import type { AppEnv } from "../create-app.js";
 import { authenticate } from "./middleware.js";
 import { PASSWORD_MIN_LENGTH, validate } from "../validation.js";
 import { login } from "./login.js";
