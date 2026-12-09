@@ -78,17 +78,17 @@ class ComponentsTest {
     fun tileGrid_uses8dpGapsAnd16dpPadding() {
         compose.setContent {
             CpaVereinTheme {
-                TileGrid(Modifier.width(360.dp)) {
+                TileGrid(Modifier.width(300.dp)) {
                     items(
                         4,
                     ) { i -> Tile("T$i", R.drawable.ic_arrow_back, onClick = {}, modifier = Modifier.testTag("t$i")) }
                 }
             }
         }
-        // 360 wide - 2 * 16 padding - 8 gap = 320 → two 160 dp tiles.
+        // 300 wide (fits the 320 dp CI emulator) - 2 * 16 padding - 8 gap = 260 → two 130 dp tiles.
         compose.onNodeWithTag("t0").assertLeftPositionInRootIsEqualTo(16.dp).assertTopPositionInRootIsEqualTo(16.dp)
-        compose.onNodeWithTag("t1").assertLeftPositionInRootIsEqualTo(184.dp)
-        compose.onNodeWithTag("t2").assertTopPositionInRootIsEqualTo(184.dp).assertHeightIsEqualTo(160.dp)
+        compose.onNodeWithTag("t1").assertLeftPositionInRootIsEqualTo(154.dp)
+        compose.onNodeWithTag("t2").assertTopPositionInRootIsEqualTo(154.dp).assertHeightIsEqualTo(130.dp)
     }
 
     @Test
