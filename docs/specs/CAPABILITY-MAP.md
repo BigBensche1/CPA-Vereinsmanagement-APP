@@ -73,6 +73,13 @@ identity-roles → app-shell → (announcements, calendar, time-tracking, help-b
     - The game day is ended with a **"Close event"** button, which only works once **every lending has been returned** (Returned + Repair required + Losses recorded for all hand-outs). Assumed: closing also ends the day PIN.
     - **Anyone with the day PIN** (and the Vorstand) may press "Close event".
 
+18. Style (2026-12-09): **everything in tile style.** Gap between tiles **8 dp** (Material 8 dp grid; chosen from Benji's 2/6/8 options), 16 dp screen padding, tiles with rounded corners on the dark flyer background.
+19. CPA Token look (2026-12-09): tokens are shown as **poker chips in black and red/white with the CPA logo** on them (badge top right and in the cpa-tokens screens).
+20. Game day screen (2026-12-09), part of decision 17:
+    - **Everyone** sees only a **header**: general information about the event (field, date/time, price, number signed up; exact fields in the calendar spec).
+    - **People with the day PIN and the Vorstand** additionally see **one tile per person who borrowed something** (members now, people registered on the web later), and on each tile what that person borrowed.
+    - Tapping a person's tile opens the **return** for their lendings (Returned / Repair required / Losses, see 17).
+
 ## Answered questions
 
 1. Receipts: income. 2. Konto vs. Barkasse: yes. 3. Own hours only. 4. Hilfebox: sender + Vorstand (assumed, not objected). 5. Inventory: Vorstand only (viewing the stock list opened to members on 2026-12-09, see 15). 6. Backend: Vercel. 7. Push: yes. 8. Hour approval: no.
