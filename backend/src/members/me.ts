@@ -31,6 +31,8 @@ export const meRoutes = securedRouter()
       displayName: m.displayName,
       roles: m.roles,
       permissions: c.var.permissions,
+      // CPA Tokens are earned from logged hours; until time-tracking and cpa-tokens exist nobody has any.
+      tokenBalance: 0,
     });
   })
   /**
