@@ -17,10 +17,8 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,12 +34,15 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.cpa.verein.R
 import de.cpa.verein.core.network.MemberDto
+import de.cpa.verein.ui.components.CpaScaffold
+import de.cpa.verein.ui.components.TokenChipState
 
 private val EXTRA_ROLES = listOf("KASSENWART" to R.string.role_kassenwart, "VORSTAND" to R.string.role_vorstand)
 
 @Composable
 fun MembersScreen(
     onBack: () -> Unit,
+    tokens: TokenChipState?,
     viewModel: MembersViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -66,17 +67,15 @@ fun MembersContent(
     onSetActive: (MemberDto, Boolean) -> Unit,
     onResetCode: (MemberDto) -> Unit,
     onDismissCode: () -> Unit,
+    tokens: TokenChipState? = null,
 ) {
     var inviting by remember { mutableStateOf(false) }
     var editingRoles by remember { mutableStateOf<MemberDto?>(null) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.members_title)) },
-                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(R.string.action_back)) } },
-            )
-        },
+    CpaScaffold(
+        title = stringResource(R.string.members_title),
+        tokens = tokens,
+        onBack = onBack,
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { inviting = true },

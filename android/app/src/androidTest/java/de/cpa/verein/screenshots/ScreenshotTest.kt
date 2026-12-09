@@ -27,6 +27,7 @@ import de.cpa.verein.feature.members.MembersUiState
 import de.cpa.verein.feature.members.ShownCode
 import de.cpa.verein.feature.profile.ProfileContent
 import de.cpa.verein.feature.profile.ProfileUiState
+import de.cpa.verein.feature.tokens.TokensContent
 import de.cpa.verein.ui.components.CpaListTile
 import de.cpa.verein.ui.components.CpaScaffold
 import de.cpa.verein.ui.components.PokerChip
@@ -102,7 +103,7 @@ class ScreenshotTest {
         }
 
     @Test
-    fun home() = shoot("03-start-vorstand") { HomeContent(me = me, onOpen = {}) }
+    fun home() = shoot("03-start-vorstand") { HomeContent(me = me, onOpen = {}, tokens = TokenChipState(25, {})) }
 
     @Test
     fun homeMitglied() =
@@ -153,7 +154,18 @@ class ScreenshotTest {
     @Test
     fun profile() =
         shoot("06-profil") {
-            ProfileContent(me, ProfileUiState(displayName = "Benji"), {}, {}, {}, {}, {}, {}, {})
+            ProfileContent(
+                me,
+                ProfileUiState(displayName = "Benji"),
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                tokens = TokenChipState(25, {}),
+            )
         }
 
     @Test
@@ -176,4 +188,7 @@ class ScreenshotTest {
                 }
             }
         }
+
+    @Test
+    fun tokens() = shoot("08-tokens") { TokensContent(balance = 0, onBack = {}) }
 }
