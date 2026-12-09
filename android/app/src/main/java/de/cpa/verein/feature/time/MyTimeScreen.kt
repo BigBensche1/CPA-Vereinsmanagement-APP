@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -25,6 +26,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.cpa.verein.R
 import de.cpa.verein.core.network.TimeEntryDto
@@ -34,6 +37,7 @@ import de.cpa.verein.ui.components.CpaScaffold
 import de.cpa.verein.ui.components.EmptyState
 import de.cpa.verein.ui.components.ErrorState
 import de.cpa.verein.ui.components.LoadingState
+import de.cpa.verein.ui.components.Tile
 import de.cpa.verein.ui.components.TokenChipState
 import de.cpa.verein.ui.theme.CpaDimens
 import java.util.Locale
@@ -41,16 +45,26 @@ import java.util.Locale
 @Composable
 fun MyTimeScreen(
     onBack: () -> Unit,
+    onAdd: () -> Unit,
+    onOpenEntry: (TimeEntryDto) -> Unit,
     tokens: TokenChipState?,
+    onOpenOverview: (() -> Unit)? = null,
+    onOpenActivities: (() -> Unit)? = null,
     viewModel: MyTimeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Also reloads after coming back from the entry form.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.reload() }
     MyTimeContent(
         state = state,
         onBack = onBack,
         onYear = viewModel::showYear,
         onRetry = viewModel::reload,
         tokens = tokens,
+        onAdd = onAdd,
+        onOpenEntry = onOpenEntry,
+        onOpenOverview = onOpenOverview,
+        onOpenActivities = onOpenActivities,
     )
 }
 
@@ -62,8 +76,26 @@ fun MyTimeContent(
     onYear: (Int) -> Unit,
     onRetry: () -> Unit,
     tokens: TokenChipState? = null,
+    onAdd: (() -> Unit)? = null,
+    onOpenEntry: ((TimeEntryDto) -> Unit)? = null,
+    onOpenOverview: (() -> Unit)? = null,
+    onOpenActivities: (() -> Unit)? = null,
 ) {
-    CpaScaffold(title = stringResource(R.string.tile_time), tokens = tokens, onBack = onBack) { padding ->
+    CpaScaffold(
+        title = stringResource(R.string.tile_time),
+        tokens = tokens,
+        onBack = onBack,
+        floatingActionButton = {
+            if (onAdd != null) {
+                ExtendedFloatingActionButton(
+                    onClick = onAdd,
+                    icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+                    text = { Text(stringResource(R.string.time_add)) },
+                    modifier = Modifier.testTag("time_add"),
+                )
+            }
+        },
+    ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (state.loading && state.summary != null) LinearProgressIndicator(Modifier.fillMaxWidth())
             when {
@@ -80,6 +112,9 @@ fun MyTimeContent(
                         contentPadding = PaddingValues(CpaDimens.ScreenPadding),
                         verticalArrangement = Arrangement.spacedBy(CpaDimens.TileGap),
                     ) {
+                        if (onOpenOverview != null) {
+                            item { VorstandTiles(onOpenOverview, onOpenActivities) }
+                        }
                         state.summary?.let { item { SummaryTile(it) } }
                         item { YearSwitch(state.year, state.currentYear, onYear) }
                         state.error?.let { error ->
@@ -87,11 +122,33 @@ fun MyTimeContent(
                                 Text(stringResource(error), color = MaterialTheme.colorScheme.error)
                             }
                         }
-                        entryList(state.entries, emptyText = R.string.time_empty)
+                        entryList(state.entries, emptyText = R.string.time_empty, onOpen = onOpenEntry)
                     }
                 }
             }
         }
+    }
+}
+
+/** Vorstand only: entry points to everyone's hours and the activity list. */
+@Composable
+private fun VorstandTiles(
+    onOpenOverview: () -> Unit,
+    onOpenActivities: (() -> Unit)?,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(CpaDimens.TileGap)) {
+        Tile(
+            title = stringResource(R.string.time_overview_title),
+            icon = R.drawable.ic_group,
+            onClick = onOpenOverview,
+            modifier = Modifier.weight(1f).testTag("time_open_overview"),
+        )
+        Tile(
+            title = stringResource(R.string.time_activities_title),
+            icon = R.drawable.ic_checklist,
+            onClick = onOpenActivities,
+            modifier = Modifier.weight(1f).testTag("time_open_activities"),
+        )
     }
 }
 
@@ -189,7 +246,7 @@ private fun EntryTile(
     CpaListTile(
         title = "${formatMinutes(entry.minutes)} · ${entry.activityName}",
         subtitle = listOfNotNull(formatDay(entry.workDate), entry.note).joinToString(" · "),
-        onClick = onOpen?.let { { it(entry) } },
+        onClick = if (entry.editable) onOpen?.let { { it(entry) } } else null,
         modifier = Modifier.testTag("time_entry_${entry.id}"),
         trailing = {
             if (!entry.editable) {

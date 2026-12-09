@@ -38,10 +38,6 @@ class MyTimeViewModel
         private val _state = MutableStateFlow(MyTimeUiState(year = today.year, currentYear = today.year))
         val state: StateFlow<MyTimeUiState> = _state.asStateFlow()
 
-        init {
-            reload()
-        }
-
         fun reload() {
             val year = _state.value.year
             _state.update { it.copy(loading = true, error = null) }
