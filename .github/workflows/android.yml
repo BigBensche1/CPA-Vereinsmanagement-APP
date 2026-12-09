@@ -20,13 +20,19 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew assembleDebug testDebugUnitTest lintDebug ktlintCheck
+      - run: ./gradlew assembleDebug assembleLive testDebugUnitTest lintDebug ktlintCheck
       - uses: actions/upload-artifact@v4
         if: success()
         with:
           name: app-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: app-live
+          path: android/app/build/outputs/apk/live/app-live.apk
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -56,7 +62,20 @@ jobs:
           target: google_apis
           disable-animations: true
           working-directory: android
-          script: ./gradlew connectedDebugAndroidTest
+          # Normal UI tests, then the screenshot run on its own (connectedDebugAndroidTest uninstalls
+          # the app afterwards, so screenshots are taken with an instrument call and pulled via run-as).
+          script: |
+            ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=de.cpa.verein.screenshots.ScreenshotTest
+            ./gradlew installDebug installDebugAndroidTest
+            adb shell am instrument -w -e class de.cpa.verein.screenshots.ScreenshotTest de.cpa.verein.test/androidx.test.runner.AndroidJUnitRunner
+            mkdir -p app/build/screenshots
+            adb exec-out run-as de.cpa.verein tar -cf - files/screenshots | tar -xf - -C app/build/screenshots
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: screenshots
+          path: android/app/build/screenshots/files/screenshots
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

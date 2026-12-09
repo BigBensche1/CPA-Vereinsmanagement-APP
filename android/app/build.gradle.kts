@@ -7,8 +7,9 @@ plugins {
     alias(libs.plugins.ktlint)
 }
 
-// Production API URL, e.g. ./gradlew assembleRelease -PcpaApiUrl=https://<project>.vercel.app/api/v1/
-val releaseApiUrl = providers.gradleProperty("cpaApiUrl").orElse("https://example.invalid/api/v1/")
+// Production API URL; override with -PcpaApiUrl=https://<host>/api/v1/
+val releaseApiUrl =
+    providers.gradleProperty("cpaApiUrl").orElse("https://cpa-vereinsmanagement-app.vercel.app/api/v1/")
 
 android {
     namespace = "de.cpa.verein"
@@ -37,6 +38,13 @@ android {
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            buildConfigField("String", "API_BASE_URL", "\"${releaseApiUrl.get()}\"")
+        }
+        // Debug build against the live API, for testing on real phones before there is a release
+        // keystore. Signed with the debug key, not minified; built by CI as app-live.apk.
+        create("live") {
+            initWith(getByName("debug"))
+            matchingFallbacks += "debug"
             buildConfigField("String", "API_BASE_URL", "\"${releaseApiUrl.get()}\"")
         }
     }

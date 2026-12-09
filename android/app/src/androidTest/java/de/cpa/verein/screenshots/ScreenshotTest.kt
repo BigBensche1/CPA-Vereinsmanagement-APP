@@ -1,0 +1,119 @@
+package de.cpa.verein.screenshots
+
+import android.graphics.Bitmap
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import de.cpa.verein.core.network.MeResponse
+import de.cpa.verein.core.network.MemberDto
+import de.cpa.verein.feature.auth.LoginContent
+import de.cpa.verein.feature.auth.LoginUiState
+import de.cpa.verein.feature.auth.RedeemContent
+import de.cpa.verein.feature.auth.RedeemUiState
+import de.cpa.verein.feature.home.HomeContent
+import de.cpa.verein.feature.members.MembersContent
+import de.cpa.verein.feature.members.MembersUiState
+import de.cpa.verein.feature.members.ShownCode
+import de.cpa.verein.feature.profile.ProfileContent
+import de.cpa.verein.feature.profile.ProfileUiState
+import de.cpa.verein.ui.theme.CpaVereinTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+/**
+ * Renders each screen with sample data and saves a PNG to the app's files/screenshots folder.
+ * Not part of the normal test run; CI starts it on its own and pulls the PNGs (see android.yml).
+ */
+@RunWith(AndroidJUnit4::class)
+class ScreenshotTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val me =
+        MeResponse(
+            "1",
+            "vorstand@cpa.example",
+            "Benji",
+            listOf("MITGLIED", "VORSTAND"),
+            listOf("profile.own", "members.manage"),
+        )
+
+    private val members =
+        listOf(
+            MemberDto("1", "vorstand@cpa.example", "Benji", "active", listOf("MITGLIED", "VORSTAND")),
+            MemberDto("2", "anna@cpa.example", "Anna Berger", "active", listOf("MITGLIED", "KASSENWART")),
+            MemberDto("3", "max@cpa.example", "Max Huber", "invited", listOf("MITGLIED")),
+            MemberDto("4", "lea@cpa.example", "Lea Gruber", "disabled", listOf("MITGLIED")),
+        )
+
+    private fun shoot(
+        name: String,
+        content: @Composable () -> Unit,
+    ) {
+        compose.setContent { CpaVereinTheme { content() } }
+        compose.waitForIdle()
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir, "screenshots")
+        dir.mkdirs()
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun login() =
+        shoot("01-login") {
+            LoginContent(LoginUiState(email = "vorstand@cpa.example"), {}, {}, {}, {})
+        }
+
+    @Test
+    fun redeem() =
+        shoot("02-code-einloesen") {
+            RedeemContent(RedeemUiState(code = "YE8UD92Y", email = "vorstand@cpa.example"), {}, {}, {}, {}, {}, {})
+        }
+
+    @Test
+    fun home() = shoot("03-start") { HomeContent(me = me, onLogout = {}) }
+
+    @Test
+    fun members() =
+        shoot("04-mitglieder") {
+            MembersContent(
+                MembersUiState(members = members, loading = false),
+                {},
+                { _, _, _ -> true },
+                { _, _ -> },
+                { _, _ -> },
+                {},
+                {},
+            )
+        }
+
+    @Test
+    fun membersCode() =
+        shoot("05-einladungscode") {
+            MembersContent(
+                MembersUiState(
+                    members = members,
+                    loading = false,
+                    shownCode = ShownCode("Max Huber", "K7M2QX9P", false),
+                ),
+                {},
+                { _, _, _ -> true },
+                { _, _ -> },
+                { _, _ -> },
+                {},
+                {},
+            )
+        }
+
+    @Test
+    fun profile() =
+        shoot("06-profil") {
+            ProfileContent(me, ProfileUiState(displayName = "Benji"), {}, {}, {}, {}, {}, {}, {})
+        }
+}
