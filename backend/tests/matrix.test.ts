@@ -25,6 +25,10 @@ const ENDPOINTS: { method: string; path: string; access: Access }[] = [
   { method: "PUT", path: "/api/v1/members/:id/roles", access: "members.manage" },
   { method: "PUT", path: "/api/v1/members/:id/status", access: "members.manage" },
   { method: "POST", path: "/api/v1/members/:id/reset-code", access: "members.manage" },
+  { method: "GET", path: "/api/v1/time/activities", access: "time.own.read" },
+  { method: "POST", path: "/api/v1/time/activities", access: "time.all.write" },
+  { method: "PATCH", path: "/api/v1/time/activities/:id", access: "time.all.write" },
+  { method: "DELETE", path: "/api/v1/time/activities/:id", access: "time.all.write" },
 ];
 
 const COMBINATIONS: Role[][] = [
