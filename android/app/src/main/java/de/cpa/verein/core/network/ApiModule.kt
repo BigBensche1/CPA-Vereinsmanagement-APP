@@ -103,6 +103,10 @@ object ApiModule {
 
     @Provides
     @Singleton
+    fun timeApi(client: OkHttpClient): TimeApi = retrofit(client).create(TimeApi::class.java)
+
+    @Provides
+    @Singleton
     fun authGateway(
         api: AuthApi,
         tokenStore: TokenStore,

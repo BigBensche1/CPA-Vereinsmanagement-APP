@@ -67,6 +67,15 @@ class HomeScreenTest {
     }
 
     @Test
+    fun mitglied_opensMeineStunden() {
+        val opened = mutableListOf<HomeDestination>()
+        show(listOf("MITGLIED"), mitglied) { opened += it }
+        scrollTo("tile_time")
+        compose.onNodeWithTag("tile_time").performClick()
+        assertEquals(listOf(HomeDestination.TIME), opened)
+    }
+
+    @Test
     fun dimmedTile_doesNothingOnTap() {
         val opened = mutableListOf<HomeDestination>()
         show(listOf("MITGLIED"), mitglied) { opened += it }
