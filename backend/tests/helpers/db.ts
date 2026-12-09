@@ -10,7 +10,7 @@ export function useTestDb() {
   const { db, pool } = createDb(TEST_DATABASE_URL);
   beforeEach(async () => {
     await db.execute(
-      sql`truncate members, member_roles, access_codes, refresh_tokens, login_attempts cascade`,
+      sql`truncate members, member_roles, access_codes, refresh_tokens, login_attempts, time_entries cascade`,
     );
   });
   afterAll(() => pool.end());
