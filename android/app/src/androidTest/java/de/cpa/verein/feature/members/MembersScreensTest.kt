@@ -32,14 +32,14 @@ class MembersScreensTest {
 
     @Test
     fun home_hidesMemberManagementForKassenwart() {
-        compose.setContent { HomeContent(me = me("KASSENWART"), onLogout = {}) }
-        compose.onNodeWithTag("home_members").assertDoesNotExist()
+        compose.setContent { HomeContent(me = me("KASSENWART"), onOpen = {}) }
+        compose.onNodeWithTag("tile_members").assertDoesNotExist()
     }
 
     @Test
     fun home_showsMemberManagementForVorstand() {
-        compose.setContent { HomeContent(me = me("VORSTAND"), onLogout = {}) }
-        compose.onNodeWithTag("home_members").assertIsDisplayed()
+        compose.setContent { HomeContent(me = me("VORSTAND"), onOpen = {}) }
+        compose.onNodeWithTag("tile_members").assertIsDisplayed()
     }
 
     @Test

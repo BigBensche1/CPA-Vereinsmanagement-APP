@@ -1,0 +1,76 @@
+package de.cpa.verein.feature.home
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import de.cpa.verein.core.network.MeResponse
+import de.cpa.verein.ui.theme.CpaVereinTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class HomeScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val mitglied =
+        listOf(
+            "profile.own",
+            "time.own.read",
+            "calendar.read",
+            "announcements.read",
+            "helpbox.submit",
+            "inventory.read",
+        )
+    private val vorstand = mitglied + listOf("dashboard.view", "finance.read", "members.manage")
+
+    private fun show(
+        roles: List<String>,
+        permissions: List<String>,
+        onOpen: (HomeDestination) -> Unit = {},
+    ) = compose.setContent {
+        CpaVereinTheme {
+            HomeContent(MeResponse("1", "anna@cpa.example", "Anna", roles, permissions), onOpen = onOpen)
+        }
+    }
+
+    private fun scrollTo(tag: String) = compose.onNodeWithTag("home_grid").performScrollToNode(hasTestTag(tag))
+
+    @Test
+    fun mitglied_seesNoVorstandOrKassenwartTiles() {
+        show(listOf("MITGLIED"), mitglied)
+        compose.onNodeWithText("Hallo, Anna").assertIsDisplayed()
+        compose.onNodeWithTag("home_roles").assertTextContains("Rollen: Mitglied")
+        compose.onNodeWithTag("tile_dashboard").assertDoesNotExist()
+        compose.onNodeWithTag("tile_finance").assertDoesNotExist()
+        compose.onNodeWithTag("tile_members").assertDoesNotExist()
+        scrollTo("tile_profile")
+        compose.onNodeWithTag("tile_profile").assertIsDisplayed()
+    }
+
+    @Test
+    fun vorstand_seesDashboardFirstAndOpensMembers() {
+        val opened = mutableListOf<HomeDestination>()
+        show(listOf("MITGLIED", "VORSTAND"), vorstand) { opened += it }
+        compose.onNodeWithTag("tile_dashboard").assertIsDisplayed().assertIsNotEnabled()
+        scrollTo("tile_members")
+        compose.onNodeWithTag("tile_members").performClick()
+        scrollTo("tile_profile")
+        compose.onNodeWithTag("tile_profile").performClick()
+        assertEquals(listOf(HomeDestination.MEMBERS, HomeDestination.PROFILE), opened)
+    }
+
+    @Test
+    fun dimmedTile_doesNothingOnTap() {
+        val opened = mutableListOf<HomeDestination>()
+        show(listOf("MITGLIED"), mitglied) { opened += it }
+        compose.onNodeWithTag("tile_calendar").performClick()
+        assertEquals(emptyList<HomeDestination>(), opened)
+    }
+}

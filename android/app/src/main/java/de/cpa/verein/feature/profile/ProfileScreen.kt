@@ -3,12 +3,14 @@ package de.cpa.verein.feature.profile
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,6 +33,7 @@ import de.cpa.verein.feature.auth.SubmitButton
 fun ProfileScreen(
     me: MeResponse,
     onBack: () -> Unit,
+    onLogout: () -> Unit,
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(Unit) { viewModel.init(me.displayName) }
@@ -45,6 +48,7 @@ fun ProfileScreen(
         onNewPasswordChange = viewModel::onNewPasswordChange,
         onNewPasswordRepeatChange = viewModel::onNewPasswordRepeatChange,
         onChangePassword = viewModel::changePassword,
+        onLogout = onLogout,
     )
 }
 
@@ -60,6 +64,7 @@ fun ProfileContent(
     onNewPasswordChange: (String) -> Unit,
     onNewPasswordRepeatChange: (String) -> Unit,
     onChangePassword: () -> Unit,
+    onLogout: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -122,6 +127,12 @@ fun ProfileContent(
                 password = true,
             )
             SubmitButton(R.string.action_change_password, state.busy, "profile_change_password", onChangePassword)
+
+            HorizontalDivider()
+            OutlinedButton(
+                onClick = onLogout,
+                modifier = Modifier.fillMaxWidth().testTag("profile_logout"),
+            ) { Text(stringResource(R.string.action_logout)) }
         }
     }
 }

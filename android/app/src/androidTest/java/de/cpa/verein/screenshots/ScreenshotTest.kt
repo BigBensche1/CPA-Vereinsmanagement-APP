@@ -54,8 +54,20 @@ class ScreenshotTest {
             "vorstand@cpa.example",
             "Benji",
             listOf("MITGLIED", "VORSTAND"),
-            listOf("profile.own", "members.manage"),
+            listOf(
+                "profile.own",
+                "time.own.read",
+                "calendar.read",
+                "announcements.read",
+                "helpbox.submit",
+                "inventory.read",
+                "finance.read",
+                "members.manage",
+                "dashboard.view",
+            ),
         )
+
+    private val vorstandOnly = setOf("finance.read", "members.manage", "dashboard.view")
 
     private val members =
         listOf(
@@ -90,7 +102,21 @@ class ScreenshotTest {
         }
 
     @Test
-    fun home() = shoot("03-start") { HomeContent(me = me, onLogout = {}) }
+    fun home() = shoot("03-start-vorstand") { HomeContent(me = me, onOpen = {}) }
+
+    @Test
+    fun homeMitglied() =
+        shoot("03b-start-mitglied") {
+            HomeContent(
+                me =
+                    me.copy(
+                        displayName = "Anna",
+                        roles = listOf("MITGLIED"),
+                        permissions = me.permissions.filter { it !in vorstandOnly },
+                    ),
+                onOpen = {},
+            )
+        }
 
     @Test
     fun members() =

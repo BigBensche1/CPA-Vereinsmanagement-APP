@@ -21,6 +21,7 @@ import de.cpa.verein.core.auth.SessionState
 import de.cpa.verein.feature.auth.LoginScreen
 import de.cpa.verein.feature.auth.RedeemScreen
 import de.cpa.verein.feature.home.HomeContent
+import de.cpa.verein.feature.home.HomeDestination
 import de.cpa.verein.feature.members.MembersScreen
 import de.cpa.verein.feature.profile.ProfileScreen
 import kotlinx.coroutines.launch
@@ -74,7 +75,7 @@ fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
         }
 
         is SessionState.LoggedIn -> {
-            HomeContent(me = s.me, onLogout = viewModel::logout)
+            LoggedInNavigation(session = s, onLogout = viewModel::logout)
         }
     }
 }
@@ -98,15 +99,20 @@ private fun LoggedInNavigation(
         composable<HomeRoute> {
             HomeContent(
                 me = session.me,
-                onLogout = onLogout,
-                onOpenMembers = { nav.navigate(MembersRoute) },
-                onOpenProfile = { nav.navigate(ProfileRoute) },
+                onOpen = { destination ->
+                    when (destination) {
+                        HomeDestination.MEMBERS -> nav.navigate(MembersRoute)
+                        HomeDestination.PROFILE -> nav.navigate(ProfileRoute)
+                    }
+                },
             )
         }
         composable<MembersRoute> {
             // Guard for deep links / stale back stacks: the server checks again anyway.
             if (session.can("members.manage")) MembersScreen(onBack = { nav.popBackStack() })
         }
-        composable<ProfileRoute> { ProfileScreen(me = session.me, onBack = { nav.popBackStack() }) }
+        composable<ProfileRoute> {
+            ProfileScreen(me = session.me, onBack = { nav.popBackStack() }, onLogout = onLogout)
+        }
     }
 }

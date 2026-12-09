@@ -1,29 +1,33 @@
 package de.cpa.verein.feature.home
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.cpa.verein.R
 import de.cpa.verein.core.network.MeResponse
+import de.cpa.verein.ui.components.CpaScaffold
+import de.cpa.verein.ui.components.Tile
+import de.cpa.verein.ui.components.TileGrid
+import de.cpa.verein.ui.components.TokenChipState
+import de.cpa.verein.ui.theme.CpaDimens
 
-/** Placeholder until the tile home screen (module app-shell). */
+/** Start page: logo, greeting and the tiles the member's permissions allow. */
 @Composable
 fun HomeContent(
     me: MeResponse,
-    onLogout: () -> Unit,
-    onOpenMembers: () -> Unit = {},
-    onOpenProfile: () -> Unit = {},
+    onOpen: (HomeDestination) -> Unit,
+    tokens: TokenChipState? = null,
 ) {
     val roleNames =
         me.roles.map { role ->
@@ -33,29 +37,39 @@ fun HomeContent(
                 else -> stringResource(R.string.role_mitglied)
             }
         }
-    Scaffold { padding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(
-                stringResource(R.string.home_greeting, me.displayName),
-                style = MaterialTheme.typography.headlineMedium,
+    CpaScaffold(
+        title = stringResource(R.string.app_name),
+        tokens = tokens,
+        navigationIcon = {
+            Image(
+                painter = painterResource(R.drawable.cpa_logo),
+                contentDescription = stringResource(R.string.cd_cpa_logo),
+                modifier = Modifier.padding(start = 12.dp).size(40.dp),
             )
-            Text(
-                stringResource(R.string.home_roles, roleNames.joinToString(", ")),
-                modifier = Modifier.testTag("home_roles"),
-            )
-            OutlinedButton(onClick = onOpenProfile, modifier = Modifier.testTag("home_profile")) {
-                Text(stringResource(R.string.profile_title))
-            }
-            if ("members.manage" in me.permissions) {
-                Button(onClick = onOpenMembers, modifier = Modifier.testTag("home_members")) {
-                    Text(stringResource(R.string.members_manage))
+        },
+    ) { padding ->
+        TileGrid(Modifier.padding(padding).testTag("home_grid")) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(Modifier.padding(bottom = CpaDimens.TileGap)) {
+                    Text(
+                        stringResource(R.string.home_greeting, me.displayName),
+                        style = MaterialTheme.typography.headlineMedium,
+                    )
+                    Text(
+                        stringResource(R.string.home_roles, roleNames.joinToString(", ")),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("home_roles"),
+                    )
                 }
             }
-            OutlinedButton(onClick = onLogout, modifier = Modifier.testTag("home_logout")) {
-                Text(stringResource(R.string.action_logout))
+            items(visibleTiles(me.permissions), key = { it.id }) { tile ->
+                Tile(
+                    title = stringResource(tile.title),
+                    icon = tile.icon,
+                    onClick = tile.destination?.let { destination -> { onOpen(destination) } },
+                    modifier = Modifier.testTag("tile_${tile.id}"),
+                )
             }
         }
     }
