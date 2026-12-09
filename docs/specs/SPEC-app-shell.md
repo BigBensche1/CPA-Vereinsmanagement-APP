@@ -1,6 +1,6 @@
 # Spec: app-shell (Kachel-Startseite, Design, CPA Token Badge)
 
-Status: DRAFT, waiting for Benji's approval
+Status: APPROVED by Benji 2026-12-09 (answers to the open questions are in "Decisions" below)
 Module map: [CAPABILITY-MAP.md](CAPABILITY-MAP.md), decisions 13, 18, 19. Depends on identity-roles (done).
 
 ## Objective
@@ -11,7 +11,7 @@ Turn the placeholder home screen into the CPA app's real start page: a tile grid
 
 1. As **any member**, after login I see the start page: CPA logo and my name at the top, my CPA Token balance as a poker chip top right, and below a grid of tiles for the areas I may use.
 2. As **any member**, I tap a tile and land in that area; the back button brings me back to the start page.
-3. As a **Mitglied**, I don't see tiles for areas only the Kassenwart or Vorstand may use (Finanzen, Dashboard, Mitglieder).
+3. As a **Mitglied**, I don't see tiles for areas only the Kassenwart or Vorstand may use (Dashboard, Finanzen, Mitglieder).
 4. As **any member**, I see the CPA Token chip with my balance top right on every screen, and tapping it opens my token overview (placeholder until the cpa-tokens module).
 5. As **any member**, the login and code screens also show the CPA logo and use the dark CPA design.
 6. As **any member**, the app icon on my phone is the CPA logo.
@@ -22,13 +22,13 @@ Which tiles a member sees comes from the permissions in `GET /me` (no role logic
 
 | Tile | Shown with permission | Module | In this module |
 |---|---|---|---|
+| Dashboard | `dashboard.view` | vorstand-dashboard | dimmed |
 | Spielkalender | `calendar.read` | calendar | dimmed |
 | Informationen | `announcements.read` | announcements | dimmed |
 | Meine Stunden | `time.own.read` | time-tracking | dimmed |
 | Hilfebox | `helpbox.submit` | help-box | dimmed |
 | Bestand | `inventory.read` | inventory | dimmed |
 | Finanzen | `finance.read` | finances | dimmed |
-| Dashboard | `dashboard.view` | vorstand-dashboard | dimmed |
 | Mitglieder | `members.manage` | identity-roles | **works** |
 | Profil | `profile.own` | identity-roles | **works** |
 
@@ -57,8 +57,8 @@ Logout moves from the home screen into the Profil screen.
 ## Tech Stack
 
 As in identity-roles (Kotlin 2.4, Compose BOM 2026.12, Material 3, Hilt; Hono + Drizzle backend). New:
-- A condensed display font bundled in the app (assumed **Oswald**, SIL Open Font License) for headings. *(new asset, needs approval)*
-- Material Icons Extended for tile icons, or our own vector icons. *(new dependency, needs approval; alternative: a handful of own vector icons)*
+- **Oswald** (SIL Open Font License) bundled as the heading font. *(approved)*
+- Standard **Material Symbols** icons, copied as vector drawables into `res/drawable` (Apache 2.0), so no extra library. *(approved: standard icons for now)*
 
 ## Commands
 
@@ -79,8 +79,9 @@ As identity-roles. Tile list is data, not hard-coded composables:
 
 ```kotlin
 val HOME_TILES = listOf(
-    HomeTile("calendar", R.string.tile_calendar, Icons.Calendar, permission = "calendar.read", route = null),
-    HomeTile("members", R.string.tile_members, Icons.Group, permission = "members.manage", route = Members),
+    HomeTile("dashboard", R.string.tile_dashboard, R.drawable.ic_dashboard, permission = "dashboard.view", route = null),
+    HomeTile("calendar", R.string.tile_calendar, R.drawable.ic_calendar, permission = "calendar.read", route = null),
+    HomeTile("members", R.string.tile_members, R.drawable.ic_group, permission = "members.manage", route = Members),
     // route = null → shown dimmed "Bald verfügbar"
 )
 fun visibleTiles(permissions: Set<String>) = HOME_TILES.filter { it.permission in permissions }
@@ -90,7 +91,7 @@ fun visibleTiles(permissions: Set<String>) = HOME_TILES.filter { it.permission i
 
 - **Unit**: `visibleTiles()` for all 4 role combinations (Mitglied, +Kassenwart, +Vorstand, all).
 - **Compose UI tests**: Mitglied sees no Finanzen/Dashboard/Mitglieder tile; Vorstand sees all 9; dimmed tile does nothing on tap; token chip visible with balance on home and on a sub-screen; Mitglieder tile opens member list.
-- **Backend**: `GET /me` returns `tokenBalance: 0`; matrix test unchanged.
+- **Backend**: `GET /me` returns `tokenBalance: 0`; permission table test updated so every role has `inventory.read` (`inventory.write` stays Vorstand).
 - **Screenshots** (CI artifact) of login, start page for Mitglied and Vorstand, members, profile, so Benji can check the look.
 
 ## Boundaries
@@ -102,17 +103,21 @@ fun visibleTiles(permissions: Set<String>) = HOME_TILES.filter { it.permission i
 ## Success Criteria
 
 1. After login the start page shows the logo, the member's name, the token chip (balance from the API) and the tiles for their permissions in a 2-column grid with 8 dp gaps.
-2. Mitglied sees 5 tiles (Spielkalender, Informationen, Meine Stunden, Hilfebox, Profil; plus Bestand once members get `inventory.read`, see question 2), Kassenwart additionally Finanzen, Vorstand all 9.
+2. Mitglied sees 6 tiles (Spielkalender, Informationen, Meine Stunden, Hilfebox, Bestand, Profil), Kassenwart additionally Finanzen, Vorstand all 9 with Dashboard first.
 3. Mitglieder and Profil tiles open the existing screens; not-yet-built tiles are dimmed and show "Bald verfügbar".
 4. The token chip appears top right on every logged-in screen.
 5. Login, code, start, members and profile screens use the dark CPA theme; screenshots in CI show it.
 6. The installed app shows the CPA logo as icon.
 7. All existing tests still pass; new unit/UI tests pass in CI.
 
+## Decisions (Benji, 2026-12-09)
+
+1. Tile order starts with **Dashboard**; the rest as listed above.
+2. **Every member gets `inventory.read`** (view stock incl. value); `inventory.write` stays Vorstand. This changes the identity-roles permission table.
+3. **Oswald** approved as heading font.
+4. No higher-resolution logo for now: use the 150×150 logo, upscaled for the launcher icon and chip; swap in a better file later.
+5. **Standard Material icons** for now.
+
 ## Open Questions
 
-1. Tile set and order above OK? Anything missing (e.g. a separate "Spieltag" tile, or "Meine Tokens" as its own tile in addition to the chip)?
-2. Members may view the stock list (decision 15), but the approved permission table gives `inventory.read` only to the Vorstand. OK to give `inventory.read` to every member now (view only; `inventory.write` stays Vorstand)?
-3. Font: OK to bundle **Oswald** (free, condensed, close to the flyer look)? Or do you have the flyer's font name?
-4. Higher-resolution logo (1024×1024 PNG or SVG) for the app icon and chip? Otherwise I upscale the 150 px version, which will look soft.
-5. Tile icons: Material icons (one extra library) or a few simple own icons?
+None.

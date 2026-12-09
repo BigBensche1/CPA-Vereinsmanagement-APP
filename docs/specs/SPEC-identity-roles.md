@@ -34,7 +34,8 @@ Every member always has `MITGLIED`. `KASSENWART` and `VORSTAND` are added on top
 | `helpbox.review` | | | ✓ |
 | `finance.write` (add Ausgaben/Einnahmen) | | ✓ | |
 | `finance.read` | | ✓ | ✓ |
-| `inventory.read` / `inventory.write` | | | ✓ |
+| `inventory.read` (view stock incl. value; changed by app-shell decision 2, 2026-12-09) | ✓ | ✓ | ✓ |
+| `inventory.write` | | | ✓ |
 | `members.manage` (invite, roles, deactivate, reset) | | | ✓ |
 | `dashboard.view` | | | ✓ |
 
