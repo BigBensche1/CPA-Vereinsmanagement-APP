@@ -20,6 +20,7 @@
     <!-- Home placeholder -->
     <string name="home_greeting">Hallo, %1$s</string>
     <string name="home_roles">Rollen: %1$s</string>
+    <string name="cd_cpa_logo">CPA Covert Phantoms Airsoft Logo</string>
     <string name="action_logout">Abmelden</string>
     <string name="role_mitglied">Mitglied</string>
     <string name="role_kassenwart">Kassenwart</string>
@@ -54,6 +55,11 @@
     <string name="action_cancel">Abbrechen</string>
     <string name="action_save">Speichern</string>
     <string name="action_done">Fertig</string>
+    <string name="action_retry">Erneut versuchen</string>
+
+    <!-- App shell -->
+    <string name="tile_coming_soon">Bald verfügbar</string>
+    <string name="cd_token_balance">CPA Tokens: %1$d</string>
 
     <!-- Profile -->
     <string name="profile_title">Mein Profil</string>
