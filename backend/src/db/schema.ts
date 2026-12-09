@@ -1,8 +1,11 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   customType,
+  date,
   index,
+  integer,
   pgEnum,
   pgTable,
   primaryKey,
@@ -90,4 +93,42 @@ export const loginAttempts = pgTable(
       .default(sql`now()`),
   },
   (t) => [index("login_attempts_email_time_idx").on(t.email, t.attemptedAt)],
+);
+
+/** Activities members can pick for a time entry; maintained by the Vorstand (SPEC-time-tracking). */
+export const timeActivities = pgTable("time_activities", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: citext("name").notNull().unique(),
+  noteRequired: boolean("note_required").notNull().default(false),
+  active: boolean("active").notNull().default(true),
+  sortOrder: integer("sort_order").notNull(),
+  ...timestamps,
+});
+
+export const timeEntries = pgTable(
+  "time_entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    /** Calendar day in Europe/Vienna, as "YYYY-MM-DD". */
+    workDate: date("work_date", { mode: "string" }).notNull(),
+    minutes: integer("minutes").notNull(),
+    activityId: uuid("activity_id")
+      .notNull()
+      .references(() => timeActivities.id, { onDelete: "restrict" }),
+    note: text("note"),
+    createdBy: uuid("created_by").references(() => members.id, { onDelete: "set null" }),
+    updatedBy: uuid("updated_by").references(() => members.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [
+    index("time_entries_member_date_idx").on(t.memberId, t.workDate),
+    check(
+      "time_entries_minutes_check",
+      sql`${t.minutes} between 15 and 1440 and ${t.minutes} % 15 = 0`,
+    ),
+    check("time_entries_note_length_check", sql`char_length(${t.note}) <= 500`),
+  ],
 );

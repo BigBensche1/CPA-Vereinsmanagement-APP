@@ -15,6 +15,7 @@ const SPEC_TABLE: Record<Permission, Role[]> = {
   "time.own.read": ["MITGLIED", "KASSENWART", "VORSTAND"],
   "time.own.write": ["MITGLIED", "KASSENWART", "VORSTAND"],
   "time.all.read": ["VORSTAND"],
+  "time.all.write": ["VORSTAND"],
   "tokens.own.read": ["MITGLIED", "KASSENWART", "VORSTAND"],
   "calendar.read": ["MITGLIED", "KASSENWART", "VORSTAND"],
   "calendar.write": ["VORSTAND"],
