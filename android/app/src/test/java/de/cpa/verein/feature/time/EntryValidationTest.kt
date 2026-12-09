@@ -63,3 +63,12 @@ class EntryValidationTest {
         assertEquals(R.string.error_unexpected, entryErrorMessage("HTTP_500"))
     }
 }
+
+class ActivityErrorsTest {
+    @Test
+    fun mapsActivityErrorCodes() {
+        assertEquals(R.string.activities_error_exists, activityErrorMessage("ACTIVITY_EXISTS"))
+        assertEquals(R.string.activities_error_in_use, activityErrorMessage("ACTIVITY_IN_USE"))
+        assertEquals(R.string.error_unexpected, activityErrorMessage(null))
+    }
+}

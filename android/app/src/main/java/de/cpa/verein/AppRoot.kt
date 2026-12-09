@@ -24,6 +24,8 @@ import de.cpa.verein.feature.home.HomeContent
 import de.cpa.verein.feature.home.HomeDestination
 import de.cpa.verein.feature.members.MembersScreen
 import de.cpa.verein.feature.profile.ProfileScreen
+import de.cpa.verein.feature.time.ActivitiesRoute
+import de.cpa.verein.feature.time.ActivitiesScreen
 import de.cpa.verein.feature.time.EntryFormRoute
 import de.cpa.verein.feature.time.MemberTimeRoute
 import de.cpa.verein.feature.time.MemberTimeScreen
@@ -141,7 +143,11 @@ private fun LoggedInNavigation(
                 onOpenEntry = { nav.navigate(it.toFormRoute(canWriteAll)) },
                 tokens = tokens,
                 onOpenOverview = if (session.can("time.all.read")) ({ nav.navigate(TimeOverviewRoute) }) else null,
+                onOpenActivities = if (canWriteAll) ({ nav.navigate(ActivitiesRoute) }) else null,
             )
+        }
+        composable<ActivitiesRoute> {
+            if (session.can("time.all.write")) ActivitiesScreen(onBack = { nav.popBackStack() }, tokens = tokens)
         }
         composable<TimeOverviewRoute> {
             if (session.can("time.all.read")) {

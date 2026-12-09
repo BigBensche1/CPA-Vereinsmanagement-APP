@@ -11,5 +11,5 @@ Plan: [plan-time-tracking.md](plan-time-tracking.md)
 - [x] T6 App: entry form add/edit/delete (M)
 - [ ] Checkpoint: Member flow
 - [x] T7 App: Alle Mitglieder + corrections (M)
-- [ ] T8 App: Tätigkeiten verwalten (M)
+- [x] T8 App: Tätigkeiten verwalten (M)
 - [ ] Checkpoint: time-tracking complete

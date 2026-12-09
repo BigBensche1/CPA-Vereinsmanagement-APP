@@ -32,6 +32,8 @@ import de.cpa.verein.feature.members.MembersUiState
 import de.cpa.verein.feature.members.ShownCode
 import de.cpa.verein.feature.profile.ProfileContent
 import de.cpa.verein.feature.profile.ProfileUiState
+import de.cpa.verein.feature.time.ActivitiesContent
+import de.cpa.verein.feature.time.ActivitiesUiState
 import de.cpa.verein.feature.time.EntryFormUiState
 import de.cpa.verein.feature.time.MemberTimeContent
 import de.cpa.verein.feature.time.MyTimeContent
@@ -312,6 +314,29 @@ class ScreenshotTest {
                 onActivity = {},
                 onNote = {},
                 onSave = {},
+                onDelete = {},
+                tokens = TokenChipState(51, {}),
+            )
+        }
+
+    @Test
+    fun activities() =
+        shoot("13-taetigkeiten") {
+            ActivitiesContent(
+                ActivitiesUiState(
+                    listOf(
+                        ActivityDto("1", "Platzpflege", noteRequired = false, sortOrder = 1, inUse = true),
+                        ActivityDto("2", "Aufbau/Abbau Spieltag", noteRequired = false, sortOrder = 2, inUse = true),
+                        ActivityDto("3", "Grillen", noteRequired = false, active = false, sortOrder = 3),
+                        ActivityDto("4", "Sonstiges", noteRequired = true, sortOrder = 4, inUse = true),
+                    ),
+                    loading = false,
+                ),
+                onBack = {},
+                onAdd = { _, _ -> true },
+                onEdit = { _, _, _ -> true },
+                onSetActive = { _, _ -> },
+                onMove = { _, _ -> },
                 onDelete = {},
                 tokens = TokenChipState(51, {}),
             )
