@@ -65,7 +65,10 @@ identity-roles → app-shell → (announcements, calendar, time-tracking, help-b
     - **Deducted** – taken out of stock (handed out for a game)
     Belongs to `inventory`; maintained by the Vorstand. **Members may view the stock list including value** (decided 2026-12-09; this replaces "inventory is Vorstand-only" for viewing, editing stays Vorstand-only).
 16. To do (2026-12-09): **Equipment reservation**: members reserve equipment (e.g. rental guns) for a game by looking it up in the stock list, browsing by category and seeing item no. and picture. Only items with status In Stock can be picked; reserving sets them to Reserved. **A reservation is always tied to a game.** Not shown on the game calendar. Open: who approves, and is the lending price paid via `finances`?
-17. To do (2026-12-09): **Hand-out tracking** ("Ausgabe"): a page to track which items were handed out at the start of a game day and until they are returned. Hand-out sets the status to Deducted, return sets it back to In Stock. Open: who records hand-out/return (Vorstand only?), and how damage or loss is noted.
+17. To do (2026-12-09): **Hand-out tracking** ("Ausgabe"): a page to track which items were handed out at the start of a game day and until they are returned. Hand-out sets the status to Deducted, return sets it back to In Stock.
+    - Opened from the game day via a **"Manage Hand-Outs"** button.
+    - **Any member** can record hand-outs and returns, but needs the **day PIN** that the Vorstand sets for that game day. The **Vorstand needs no PIN**.
+    - Open: how damage or loss is noted, and whether the PIN expires at the end of the day.
 
 ## Answered questions
 
