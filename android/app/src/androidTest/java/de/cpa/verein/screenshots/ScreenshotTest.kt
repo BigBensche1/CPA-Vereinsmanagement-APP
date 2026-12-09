@@ -130,6 +130,7 @@ class ScreenshotTest {
                 { _, _ -> },
                 {},
                 {},
+                tokens = TokenChipState(25, {}),
             )
         }
 
@@ -148,6 +149,7 @@ class ScreenshotTest {
                 { _, _ -> },
                 {},
                 {},
+                tokens = TokenChipState(25, {}),
             )
         }
 
