@@ -32,6 +32,7 @@ const MITGLIED: Permission[] = [
   "calendar.read",
   "announcements.read",
   "helpbox.submit",
+  "inventory.read",
 ];
 
 /** Single source of truth for role → permission mapping (SPEC-identity-roles, "Roles and permissions"). */
@@ -45,7 +46,6 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "announcements.write",
     "helpbox.review",
     "finance.read",
-    "inventory.read",
     "inventory.write",
     "members.manage",
     "dashboard.view",

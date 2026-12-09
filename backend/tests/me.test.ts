@@ -25,6 +25,7 @@ describe("GET /api/v1/me", () => {
       });
       expect([...body.roles].sort()).toEqual(["MITGLIED", ...extra].sort());
       expect(body.permissions).toEqual(permissionsFor(["MITGLIED", ...extra]));
+      expect(body.tokenBalance).toBe(0);
     });
   }
 
