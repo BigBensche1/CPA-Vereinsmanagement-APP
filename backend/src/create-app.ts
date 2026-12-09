@@ -6,6 +6,9 @@ import { handleError } from "./errors.js";
 import { meRoutes } from "./members/me.js";
 import { memberRoutes } from "./members/routes.js";
 import { setupRoutes } from "./setup/routes.js";
+import { activityRoutes } from "./time/activities.js";
+import { entryRoutes, summaryRoutes } from "./time/entries.js";
+import { overviewRoutes } from "./time/overview.js";
 import type { findMemberWithRoles } from "./members/queries.js";
 import type { Permission } from "./permissions.js";
 
@@ -50,6 +53,10 @@ export function createApp(db: Db, config: Partial<AppConfig> & Pick<AppConfig, "
   // Logged in: every router below is built with securedRouter() (src/router.ts).
   app.route("/me", meRoutes);
   app.route("/members", memberRoutes);
+  app.route("/time/activities", activityRoutes);
+  app.route("/time/entries", entryRoutes);
+  app.route("/time/summary", summaryRoutes);
+  app.route("/time", overviewRoutes); // /time/overview, /time/members/:id/entries
 
   return app;
 }

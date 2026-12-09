@@ -15,8 +15,13 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import de.cpa.verein.R
+import de.cpa.verein.core.network.ActivityDto
 import de.cpa.verein.core.network.MeResponse
 import de.cpa.verein.core.network.MemberDto
+import de.cpa.verein.core.network.MemberHoursDto
+import de.cpa.verein.core.network.TimeEntryDto
+import de.cpa.verein.core.network.TimeOverviewDto
+import de.cpa.verein.core.network.TimeSummaryDto
 import de.cpa.verein.feature.auth.LoginContent
 import de.cpa.verein.feature.auth.LoginUiState
 import de.cpa.verein.feature.auth.RedeemContent
@@ -27,6 +32,15 @@ import de.cpa.verein.feature.members.MembersUiState
 import de.cpa.verein.feature.members.ShownCode
 import de.cpa.verein.feature.profile.ProfileContent
 import de.cpa.verein.feature.profile.ProfileUiState
+import de.cpa.verein.feature.time.ActivitiesContent
+import de.cpa.verein.feature.time.ActivitiesUiState
+import de.cpa.verein.feature.time.EntryFormUiState
+import de.cpa.verein.feature.time.MemberTimeContent
+import de.cpa.verein.feature.time.MyTimeContent
+import de.cpa.verein.feature.time.MyTimeUiState
+import de.cpa.verein.feature.time.TimeEntryFormContent
+import de.cpa.verein.feature.time.TimeOverviewContent
+import de.cpa.verein.feature.time.YearUiState
 import de.cpa.verein.feature.tokens.TokensContent
 import de.cpa.verein.ui.components.CpaListTile
 import de.cpa.verein.ui.components.CpaScaffold
@@ -193,4 +207,138 @@ class ScreenshotTest {
 
     @Test
     fun tokens() = shoot("08-tokens") { TokensContent(balance = 0, onBack = {}) }
+
+    private val timeEntries =
+        listOf(
+            TimeEntryDto("e1", "1", "2026-12-06", 180, "a", "Aufbau/Abbau Spieltag", editable = true),
+            TimeEntryDto("e2", "1", "2026-12-01", 135, "a", "Platzpflege", note = "Hecke geschnitten", editable = true),
+            TimeEntryDto("e3", "1", "2026-11-15", 60, "a", "Material/Reparatur", editable = true),
+            TimeEntryDto(
+                "e4",
+                "1",
+                "2026-09-20",
+                240,
+                "a",
+                "Spieltag-Orga",
+                editable = false,
+                createdByName = "Benji",
+            ),
+        )
+
+    @Test
+    fun myTime() =
+        shoot("09-meine-stunden") {
+            MyTimeContent(
+                MyTimeUiState(2026, 2026, TimeSummaryDto(315, 615, 615), timeEntries, loading = false),
+                onBack = {},
+                onYear = {},
+                onRetry = {},
+                tokens = TokenChipState(51, {}),
+                onAdd = {},
+                onOpenOverview = {},
+            )
+        }
+
+    @Test
+    fun timeOverview() =
+        shoot("11-alle-mitglieder") {
+            TimeOverviewContent(
+                YearUiState(
+                    2026,
+                    2026,
+                    TimeOverviewDto(
+                        2026,
+                        2235,
+                        listOf(
+                            MemberHoursDto("1", "Benji", "active", 1020, 315),
+                            MemberHoursDto("2", "Anna Berger", "active", 615, 120),
+                            MemberHoursDto("3", "Max Huber", "active", 360, 0),
+                            MemberHoursDto("4", "Lea Gruber", "deactivated", 240, 0),
+                        ),
+                    ),
+                    loading = false,
+                ),
+                onBack = {},
+                onYear = {},
+                onRetry = {},
+                onOpenMember = {},
+                tokens = TokenChipState(51, {}),
+            )
+        }
+
+    @Test
+    fun memberTime() =
+        shoot("12-mitglied-stunden") {
+            MemberTimeContent(
+                memberName = "Anna Berger",
+                state = YearUiState(2026, 2026, timeEntries, loading = false),
+                onBack = {},
+                onYear = {},
+                onRetry = {},
+                onAdd = {},
+                onOpenEntry = {},
+                tokens = TokenChipState(51, {}),
+            )
+        }
+
+    @Test
+    fun myTimeEmpty() =
+        shoot("09b-meine-stunden-leer") {
+            MyTimeContent(
+                MyTimeUiState(2026, 2026, TimeSummaryDto(0, 0, 0), emptyList(), loading = false),
+                onBack = {},
+                onYear = {},
+                onRetry = {},
+                tokens = TokenChipState(0, {}),
+            )
+        }
+
+    @Test
+    fun timeEntryForm() =
+        shoot("10-stunden-eintragen") {
+            TimeEntryFormContent(
+                EntryFormUiState(
+                    isEdit = false,
+                    canWriteAll = false,
+                    today = java.time.LocalDate.of(2026, 12, 9),
+                    date = java.time.LocalDate.of(2026, 12, 6),
+                    minutes = 195,
+                    activityId = "a",
+                    note = "Barrikaden aufgebaut",
+                    activities = listOf(ActivityDto("a", "Aufbau/Abbau Spieltag", noteRequired = false)),
+                    loading = false,
+                ),
+                onBack = {},
+                onDate = {},
+                onMinutes = {},
+                onActivity = {},
+                onNote = {},
+                onSave = {},
+                onDelete = {},
+                tokens = TokenChipState(51, {}),
+            )
+        }
+
+    @Test
+    fun activities() =
+        shoot("13-taetigkeiten") {
+            ActivitiesContent(
+                ActivitiesUiState(
+                    listOf(
+                        ActivityDto("1", "Platzpflege", noteRequired = false, sortOrder = 1, inUse = true),
+                        ActivityDto("2", "Aufbau/Abbau Spieltag", noteRequired = false, sortOrder = 2, inUse = true),
+                        ActivityDto("3", "Grillen", noteRequired = false, active = false, sortOrder = 3),
+                        ActivityDto("4", "Sonstiges", noteRequired = true, sortOrder = 4, inUse = true),
+                    ),
+                    loading = false,
+                ),
+                onBack = {},
+                onAdd = { _, _ -> true },
+                onEdit = { _, _, _ -> true },
+                onSetActive = { _, _ -> },
+                onMove = { _, _ -> },
+                onDelete = {},
+                tokens = TokenChipState(51, {}),
+            )
+        }
 }

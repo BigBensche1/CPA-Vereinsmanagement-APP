@@ -24,6 +24,16 @@ import de.cpa.verein.feature.home.HomeContent
 import de.cpa.verein.feature.home.HomeDestination
 import de.cpa.verein.feature.members.MembersScreen
 import de.cpa.verein.feature.profile.ProfileScreen
+import de.cpa.verein.feature.time.ActivitiesRoute
+import de.cpa.verein.feature.time.ActivitiesScreen
+import de.cpa.verein.feature.time.EntryFormRoute
+import de.cpa.verein.feature.time.MemberTimeRoute
+import de.cpa.verein.feature.time.MemberTimeScreen
+import de.cpa.verein.feature.time.MyTimeScreen
+import de.cpa.verein.feature.time.TimeEntryFormScreen
+import de.cpa.verein.feature.time.TimeOverviewRoute
+import de.cpa.verein.feature.time.TimeOverviewScreen
+import de.cpa.verein.feature.time.toFormRoute
 import de.cpa.verein.feature.tokens.TokensContent
 import de.cpa.verein.ui.components.TokenChipState
 import kotlinx.coroutines.launch
@@ -65,6 +75,9 @@ private object ProfileRoute
 
 @Serializable
 private object TokensRoute
+
+@Serializable
+private object TimeRoute
 
 /** Switches between the login flow and the logged-in app based on the session. */
 @Composable
@@ -108,6 +121,7 @@ private fun LoggedInNavigation(
                 tokens = tokens,
                 onOpen = { destination ->
                     when (destination) {
+                        HomeDestination.TIME -> nav.navigate(TimeRoute)
                         HomeDestination.MEMBERS -> nav.navigate(MembersRoute)
                         HomeDestination.PROFILE -> nav.navigate(ProfileRoute)
                     }
@@ -121,6 +135,45 @@ private fun LoggedInNavigation(
         composable<ProfileRoute> {
             ProfileScreen(me = session.me, onBack = { nav.popBackStack() }, onLogout = onLogout, tokens = tokens)
         }
+        composable<TimeRoute> {
+            val canWriteAll = session.can("time.all.write")
+            MyTimeScreen(
+                onBack = { nav.popBackStack() },
+                onAdd = { nav.navigate(EntryFormRoute(canWriteAll = canWriteAll)) },
+                onOpenEntry = { nav.navigate(it.toFormRoute(canWriteAll)) },
+                tokens = tokens,
+                onOpenOverview = if (session.can("time.all.read")) ({ nav.navigate(TimeOverviewRoute) }) else null,
+                onOpenActivities = if (canWriteAll) ({ nav.navigate(ActivitiesRoute) }) else null,
+            )
+        }
+        composable<ActivitiesRoute> {
+            if (session.can("time.all.write")) ActivitiesScreen(onBack = { nav.popBackStack() }, tokens = tokens)
+        }
+        composable<TimeOverviewRoute> {
+            if (session.can("time.all.read")) {
+                TimeOverviewScreen(
+                    onBack = { nav.popBackStack() },
+                    onOpenMember = { nav.navigate(MemberTimeRoute(it.memberId, it.displayName)) },
+                    tokens = tokens,
+                )
+            }
+        }
+        composable<MemberTimeRoute> {
+            if (session.can("time.all.read")) {
+                val canWriteAll = session.can("time.all.write")
+                MemberTimeScreen(
+                    onBack = { nav.popBackStack() },
+                    onAdd = { member ->
+                        nav.navigate(
+                            EntryFormRoute(canWriteAll, memberId = member.memberId, memberName = member.memberName),
+                        )
+                    },
+                    onOpenEntry = { entry, member -> nav.navigate(entry.toFormRoute(canWriteAll, member.memberName)) },
+                    tokens = tokens,
+                )
+            }
+        }
+        composable<EntryFormRoute> { TimeEntryFormScreen(onDone = { nav.popBackStack() }, tokens = tokens) }
         composable<TokensRoute> { TokensContent(balance = session.me.tokenBalance, onBack = { nav.popBackStack() }) }
     }
 }
