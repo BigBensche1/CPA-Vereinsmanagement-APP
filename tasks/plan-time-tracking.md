@@ -1,7 +1,7 @@
 # Implementation Plan: time-tracking (Meine Stunden)
 
 Spec: [docs/specs/SPEC-time-tracking.md](../docs/specs/SPEC-time-tracking.md) · Module map: [docs/specs/CAPABILITY-MAP.md](../docs/specs/CAPABILITY-MAP.md)
-Status: DRAFT, waiting for Benji's approval. Tracker: `tasks/todo-time-tracking.md`.
+Status: APPROVED by Benji on 2026-12-09. Tracker: `tasks/todo-time-tracking.md`.
 (`tasks/plan.md` still has identity-roles T1/T11 open, so this module gets its own files, like app-shell.)
 
 ## Overview
