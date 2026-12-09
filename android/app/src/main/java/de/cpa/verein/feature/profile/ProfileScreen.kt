@@ -26,6 +26,7 @@ import de.cpa.verein.feature.auth.AuthTextField
 import de.cpa.verein.feature.auth.SubmitButton
 import de.cpa.verein.ui.components.CpaScaffold
 import de.cpa.verein.ui.components.TokenChipState
+import de.cpa.verein.ui.theme.CpaDimens
 
 @Composable
 fun ProfileScreen(
@@ -72,7 +73,7 @@ fun ProfileContent(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+                .padding(CpaDimens.ScreenPadding),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(me.email, style = MaterialTheme.typography.bodyLarge)
