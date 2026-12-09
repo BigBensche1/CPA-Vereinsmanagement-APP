@@ -138,4 +138,18 @@
     <string name="time_this_month_value">Dieser Monat: %1$s</string>
     <string name="time_year_total">Summe %1$d</string>
     <string name="time_member_empty">Keine Stunden in diesem Jahr.</string>
+    <string name="activities_new">Neue Tätigkeit</string>
+    <string name="activities_edit">Bearbeiten</string>
+    <string name="activities_name">Name</string>
+    <string name="activities_note_required">Notiz Pflicht</string>
+    <string name="activities_inactive">deaktiviert</string>
+    <string name="activities_activate">Aktivieren</string>
+    <string name="activities_deactivate">Deaktivieren</string>
+    <string name="activities_up">Nach oben</string>
+    <string name="activities_down">Nach unten</string>
+    <string name="activities_delete_title">„%1$s“ löschen?</string>
+    <string name="activities_hint">Mitglieder wählen aus den aktiven Tätigkeiten in dieser Reihenfolge. Verwendete Tätigkeiten können nur deaktiviert werden.</string>
+    <string name="activities_error_name">Bitte einen Namen eingeben.</string>
+    <string name="activities_error_exists">Diese Tätigkeit gibt es bereits.</string>
+    <string name="activities_error_in_use">Wird verwendet – bitte deaktivieren statt löschen.</string>
 </resources>
