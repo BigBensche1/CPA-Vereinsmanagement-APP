@@ -20,6 +20,7 @@
     <!-- Home placeholder -->
     <string name="home_greeting">Hallo, %1$s</string>
     <string name="home_roles">Rollen: %1$s</string>
+    <string name="cd_cpa_logo">CPA Covert Phantoms Airsoft Logo</string>
     <string name="action_logout">Abmelden</string>
     <string name="role_mitglied">Mitglied</string>
     <string name="role_kassenwart">Kassenwart</string>

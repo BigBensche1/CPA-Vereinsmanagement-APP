@@ -1,6 +1,7 @@
 package de.cpa.verein.feature.auth
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -18,8 +19,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -28,6 +31,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import de.cpa.verein.R
 
 @Composable
 fun AuthForm(
@@ -45,6 +49,11 @@ fun AuthForm(
                     .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            Image(
+                painter = painterResource(R.drawable.cpa_logo),
+                contentDescription = stringResource(R.string.cd_cpa_logo),
+                modifier = Modifier.size(160.dp).align(Alignment.CenterHorizontally).testTag("cpa_logo"),
+            )
             Text(stringResource(title), style = MaterialTheme.typography.headlineMedium)
             if (error != null) {
                 Text(

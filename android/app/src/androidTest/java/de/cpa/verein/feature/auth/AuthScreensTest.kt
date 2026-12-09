@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -41,6 +42,12 @@ class AuthScreensTest {
         compose.onNodeWithTag("login_submit").performClick()
         assertEquals(listOf("anna@cpa.example"), typed)
         assertTrue(submitted)
+    }
+
+    @Test
+    fun login_showsTheCpaLogo() {
+        compose.setContent { LoginContent(LoginUiState(), {}, {}, {}, {}) }
+        compose.onNodeWithContentDescription("CPA Covert Phantoms Airsoft Logo").assertIsDisplayed()
     }
 
     @Test
