@@ -22,7 +22,7 @@ Assumption: one person can hold several roles (e.g. Vorstand + Kassenwart); righ
 | `identity-roles` | Login, member accounts (invite-only), role assignment, permission checks on app and backend | — |
 | `app-shell` | Tile home screen, role-dependent tiles, navigation, theming, shared table/list components | identity-roles |
 | `announcements` | Informationen: Vorstand posts, everyone reads, newest first | identity-roles, app-shell |
-| `calendar` | Vereinstermine: Vorstand creates/edits, everyone views (month + list) | identity-roles, app-shell |
+| `calendar` | Vereinstermine and **Spieltermine** (planned Airsoft games): Vorstand creates/edits, everyone views (month + list). Game dates also get a flyer-style view (see decision 14) | identity-roles, app-shell |
 | `time-tracking` | Zeitbuchungen: members log hours (date, duration, activity) and see only their own; Vorstand sees all + totals; no approval step | identity-roles, app-shell |
 | `help-box` | Hilfebox: members submit requests; Vorstand reviews, sets status, replies | identity-roles, app-shell |
 | `inventory` | Inventar: Vorstand-only; manage items (name, qty, location, condition) | identity-roles, app-shell |
@@ -50,6 +50,8 @@ identity-roles → app-shell → (announcements, calendar, time-tracking, help-b
 10. CPA Tokens added 2026-12-07: 5 tokens per logged hour, visible top right of the app. Tokens **can be spent** (confirmed 2026-12-08). Open points for the cpa-tokens spec: what tokens are spent on (rewards catalogue? who manages it?), who books a spend (member self-service or Vorstand), can the balance go negative, do tokens expire yearly, can the Vorstand grant bonus tokens?
 11. Invites and password resets use one-time codes (no email service). Kassenwart can read all bookings.
 12. Repo: https://github.com/BigBensche1/CPA-Vereinsmanagement-APP (one repo: `backend/`, `android/`, `docs/`, `tasks/`).
+13. Design (2026-12-09): the Verein is CPA "Covert Phantoms Airsoft". Logo `docs/design/cpa-logo.jpg`; colour scheme from the event flyer `docs/design/flyer-airsoft-event.jpg`: smoky near-black/charcoal background (#0A0908 to #211B18, brown-grey smoke #41251E/#5B483E), signal red accent (~#F20611, dark red #8A090E), off-white text (#AEA49D to white), condensed bold uppercase headings. Dark theme only. Used from app-shell on (theme, login, app icon). A higher-resolution logo was requested from Benji.
+14. To do for the `calendar` spec (2026-12-09): **Game calendar** ("Spielkalender") for planned Airsoft games, styled like the event flyer: flyer background and headline ("AIRSOFT EVENT" look), but instead of one event's text it shows a list of the next game dates with place (and probably meeting/start time and price). Open for the spec: which fields a game has (date, place, Treffpunkt/Start time, price, what's included?), whether members sign up for games, and whether the view can be shared as an image.
 
 ## Answered questions
 
