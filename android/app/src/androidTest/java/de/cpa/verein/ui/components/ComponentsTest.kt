@@ -1,0 +1,101 @@
+package de.cpa.verein.ui.components
+
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
+import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import de.cpa.verein.R
+import de.cpa.verein.ui.theme.CpaVereinTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+class ComponentsTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Test
+    fun dimmedTile_showsComingSoonAndCannotBeOpened() {
+        compose.setContent {
+            CpaVereinTheme { Tile("Spielkalender", R.drawable.ic_arrow_back, onClick = null) }
+        }
+        compose.onNodeWithText("SPIELKALENDER").assertIsDisplayed()
+        compose.onNodeWithText("Bald verfügbar").assertIsDisplayed()
+        compose.onNodeWithText("Bald verfügbar").assertIsNotEnabled()
+    }
+
+    @Test
+    fun enabledTile_opensOnTap() {
+        var clicks = 0
+        compose.setContent {
+            CpaVereinTheme { Tile("Mitglieder", R.drawable.ic_arrow_back, onClick = { clicks++ }) }
+        }
+        compose
+            .onNodeWithText("MITGLIEDER")
+            .assertIsEnabled()
+            .assertHasClickAction()
+            .performClick()
+        assertEquals(1, clicks)
+        compose.onNodeWithText("Bald verfügbar").assertDoesNotExist()
+    }
+
+    @Test
+    fun tokenChip_showsBalanceAndOpensOverview() {
+        var opened = false
+        compose.setContent { CpaVereinTheme { TokenChip(balance = 25, onClick = { opened = true }) } }
+        compose.onNodeWithContentDescription("CPA Tokens: 25").assertIsDisplayed().performClick()
+        assertTrue(opened)
+    }
+
+    @Test
+    fun scaffold_showsUppercaseTitleBackAndTokenChip() {
+        var back = false
+        compose.setContent {
+            CpaVereinTheme {
+                CpaScaffold(title = "Mein Profil", tokens = TokenChipState(0, null), onBack = { back = true }) {}
+            }
+        }
+        compose.onNodeWithText("MEIN PROFIL").assertIsDisplayed()
+        compose.onNodeWithContentDescription("CPA Tokens: 0").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Zurück").performClick()
+        assertTrue(back)
+    }
+
+    @Test
+    fun tileGrid_uses8dpGapsAnd16dpPadding() {
+        compose.setContent {
+            CpaVereinTheme {
+                TileGrid(Modifier.width(360.dp)) {
+                    items(
+                        4,
+                    ) { i -> Tile("T$i", R.drawable.ic_arrow_back, onClick = {}, modifier = Modifier.testTag("t$i")) }
+                }
+            }
+        }
+        // 360 wide - 2 * 16 padding - 8 gap = 320 → two 160 dp tiles.
+        compose.onNodeWithTag("t0").assertLeftPositionInRootIsEqualTo(16.dp).assertTopPositionInRootIsEqualTo(16.dp)
+        compose.onNodeWithTag("t1").assertLeftPositionInRootIsEqualTo(184.dp)
+        compose.onNodeWithTag("t2").assertTopPositionInRootIsEqualTo(184.dp).assertHeightIsEqualTo(160.dp)
+    }
+
+    @Test
+    fun errorState_offersRetry() {
+        var retried = false
+        compose.setContent { CpaVereinTheme { ErrorState("Keine Verbindung", onRetry = { retried = true }) } }
+        compose.onNodeWithText("Erneut versuchen").performClick()
+        assertTrue(retried)
+    }
+}
