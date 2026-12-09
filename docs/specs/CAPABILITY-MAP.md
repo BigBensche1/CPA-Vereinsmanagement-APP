@@ -68,7 +68,9 @@ identity-roles → app-shell → (announcements, calendar, time-tracking, help-b
 17. To do (2026-12-09): **Hand-out tracking** ("Ausgabe"): a page to track which items were handed out at the start of a game day and until they are returned. Hand-out sets the status to Deducted, return sets it back to In Stock.
     - Opened from the game day via a **"Manage Hand-Outs"** button.
     - **Any member** can record hand-outs and returns, but needs the **day PIN** that the Vorstand sets for that game day. The **Vorstand needs no PIN**.
-    - Open: how damage or loss is noted, and whether the PIN expires at the end of the day.
+    - **Return** has three quantity fields per handed-out item: **Returned** (pre-filled with the lent quantity, back to In Stock), **Repair required** (that quantity goes to Internal) and **Losses** (that quantity is removed from stock completely). The three together must equal the lent quantity, never more.
+    - This means stock items carry a **quantity** (e.g. BBs, masks), not only single numbered guns.
+    - Open: whether the day PIN expires at the end of the day.
 
 ## Answered questions
 
