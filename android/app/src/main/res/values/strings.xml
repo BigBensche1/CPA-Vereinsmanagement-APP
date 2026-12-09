@@ -132,4 +132,10 @@
     <string name="time_error_activity">Bitte eine Tätigkeit wählen.</string>
     <string name="time_error_note">Für diese Tätigkeit bitte eine Notiz angeben.</string>
     <string name="time_error_not_found">Der Eintrag existiert nicht mehr.</string>
+    <string name="time_overview_title">Alle Mitglieder</string>
+    <string name="time_activities_title">Tätigkeiten</string>
+    <string name="time_club_total">Verein gesamt</string>
+    <string name="time_this_month_value">Dieser Monat: %1$s</string>
+    <string name="time_year_total">Summe %1$d</string>
+    <string name="time_member_empty">Keine Stunden in diesem Jahr.</string>
 </resources>

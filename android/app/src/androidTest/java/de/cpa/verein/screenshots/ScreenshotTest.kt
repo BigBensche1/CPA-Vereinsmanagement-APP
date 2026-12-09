@@ -18,7 +18,9 @@ import de.cpa.verein.R
 import de.cpa.verein.core.network.ActivityDto
 import de.cpa.verein.core.network.MeResponse
 import de.cpa.verein.core.network.MemberDto
+import de.cpa.verein.core.network.MemberHoursDto
 import de.cpa.verein.core.network.TimeEntryDto
+import de.cpa.verein.core.network.TimeOverviewDto
 import de.cpa.verein.core.network.TimeSummaryDto
 import de.cpa.verein.feature.auth.LoginContent
 import de.cpa.verein.feature.auth.LoginUiState
@@ -31,9 +33,12 @@ import de.cpa.verein.feature.members.ShownCode
 import de.cpa.verein.feature.profile.ProfileContent
 import de.cpa.verein.feature.profile.ProfileUiState
 import de.cpa.verein.feature.time.EntryFormUiState
+import de.cpa.verein.feature.time.MemberTimeContent
 import de.cpa.verein.feature.time.MyTimeContent
 import de.cpa.verein.feature.time.MyTimeUiState
 import de.cpa.verein.feature.time.TimeEntryFormContent
+import de.cpa.verein.feature.time.TimeOverviewContent
+import de.cpa.verein.feature.time.YearUiState
 import de.cpa.verein.feature.tokens.TokensContent
 import de.cpa.verein.ui.components.CpaListTile
 import de.cpa.verein.ui.components.CpaScaffold
@@ -226,6 +231,50 @@ class ScreenshotTest {
                 onBack = {},
                 onYear = {},
                 onRetry = {},
+                tokens = TokenChipState(51, {}),
+                onAdd = {},
+                onOpenOverview = {},
+            )
+        }
+
+    @Test
+    fun timeOverview() =
+        shoot("11-alle-mitglieder") {
+            TimeOverviewContent(
+                YearUiState(
+                    2026,
+                    2026,
+                    TimeOverviewDto(
+                        2026,
+                        2235,
+                        listOf(
+                            MemberHoursDto("1", "Benji", "active", 1020, 315),
+                            MemberHoursDto("2", "Anna Berger", "active", 615, 120),
+                            MemberHoursDto("3", "Max Huber", "active", 360, 0),
+                            MemberHoursDto("4", "Lea Gruber", "deactivated", 240, 0),
+                        ),
+                    ),
+                    loading = false,
+                ),
+                onBack = {},
+                onYear = {},
+                onRetry = {},
+                onOpenMember = {},
+                tokens = TokenChipState(51, {}),
+            )
+        }
+
+    @Test
+    fun memberTime() =
+        shoot("12-mitglied-stunden") {
+            MemberTimeContent(
+                memberName = "Anna Berger",
+                state = YearUiState(2026, 2026, timeEntries, loading = false),
+                onBack = {},
+                onYear = {},
+                onRetry = {},
+                onAdd = {},
+                onOpenEntry = {},
                 tokens = TokenChipState(51, {}),
             )
         }

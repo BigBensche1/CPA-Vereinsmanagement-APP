@@ -25,8 +25,12 @@ import de.cpa.verein.feature.home.HomeDestination
 import de.cpa.verein.feature.members.MembersScreen
 import de.cpa.verein.feature.profile.ProfileScreen
 import de.cpa.verein.feature.time.EntryFormRoute
+import de.cpa.verein.feature.time.MemberTimeRoute
+import de.cpa.verein.feature.time.MemberTimeScreen
 import de.cpa.verein.feature.time.MyTimeScreen
 import de.cpa.verein.feature.time.TimeEntryFormScreen
+import de.cpa.verein.feature.time.TimeOverviewRoute
+import de.cpa.verein.feature.time.TimeOverviewScreen
 import de.cpa.verein.feature.time.toFormRoute
 import de.cpa.verein.feature.tokens.TokensContent
 import de.cpa.verein.ui.components.TokenChipState
@@ -136,7 +140,32 @@ private fun LoggedInNavigation(
                 onAdd = { nav.navigate(EntryFormRoute(canWriteAll = canWriteAll)) },
                 onOpenEntry = { nav.navigate(it.toFormRoute(canWriteAll)) },
                 tokens = tokens,
+                onOpenOverview = if (session.can("time.all.read")) ({ nav.navigate(TimeOverviewRoute) }) else null,
             )
+        }
+        composable<TimeOverviewRoute> {
+            if (session.can("time.all.read")) {
+                TimeOverviewScreen(
+                    onBack = { nav.popBackStack() },
+                    onOpenMember = { nav.navigate(MemberTimeRoute(it.memberId, it.displayName)) },
+                    tokens = tokens,
+                )
+            }
+        }
+        composable<MemberTimeRoute> {
+            if (session.can("time.all.read")) {
+                val canWriteAll = session.can("time.all.write")
+                MemberTimeScreen(
+                    onBack = { nav.popBackStack() },
+                    onAdd = { member ->
+                        nav.navigate(
+                            EntryFormRoute(canWriteAll, memberId = member.memberId, memberName = member.memberName),
+                        )
+                    },
+                    onOpenEntry = { entry, member -> nav.navigate(entry.toFormRoute(canWriteAll, member.memberName)) },
+                    tokens = tokens,
+                )
+            }
         }
         composable<EntryFormRoute> { TimeEntryFormScreen(onDone = { nav.popBackStack() }, tokens = tokens) }
         composable<TokensRoute> { TokensContent(balance = session.me.tokenBalance, onBack = { nav.popBackStack() }) }

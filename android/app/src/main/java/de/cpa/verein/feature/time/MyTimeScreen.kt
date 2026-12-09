@@ -37,6 +37,7 @@ import de.cpa.verein.ui.components.CpaScaffold
 import de.cpa.verein.ui.components.EmptyState
 import de.cpa.verein.ui.components.ErrorState
 import de.cpa.verein.ui.components.LoadingState
+import de.cpa.verein.ui.components.Tile
 import de.cpa.verein.ui.components.TokenChipState
 import de.cpa.verein.ui.theme.CpaDimens
 import java.util.Locale
@@ -47,6 +48,8 @@ fun MyTimeScreen(
     onAdd: () -> Unit,
     onOpenEntry: (TimeEntryDto) -> Unit,
     tokens: TokenChipState?,
+    onOpenOverview: (() -> Unit)? = null,
+    onOpenActivities: (() -> Unit)? = null,
     viewModel: MyTimeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -60,6 +63,8 @@ fun MyTimeScreen(
         tokens = tokens,
         onAdd = onAdd,
         onOpenEntry = onOpenEntry,
+        onOpenOverview = onOpenOverview,
+        onOpenActivities = onOpenActivities,
     )
 }
 
@@ -73,6 +78,8 @@ fun MyTimeContent(
     tokens: TokenChipState? = null,
     onAdd: (() -> Unit)? = null,
     onOpenEntry: ((TimeEntryDto) -> Unit)? = null,
+    onOpenOverview: (() -> Unit)? = null,
+    onOpenActivities: (() -> Unit)? = null,
 ) {
     CpaScaffold(
         title = stringResource(R.string.tile_time),
@@ -105,6 +112,9 @@ fun MyTimeContent(
                         contentPadding = PaddingValues(CpaDimens.ScreenPadding),
                         verticalArrangement = Arrangement.spacedBy(CpaDimens.TileGap),
                     ) {
+                        if (onOpenOverview != null) {
+                            item { VorstandTiles(onOpenOverview, onOpenActivities) }
+                        }
                         state.summary?.let { item { SummaryTile(it) } }
                         item { YearSwitch(state.year, state.currentYear, onYear) }
                         state.error?.let { error ->
@@ -117,6 +127,28 @@ fun MyTimeContent(
                 }
             }
         }
+    }
+}
+
+/** Vorstand only: entry points to everyone's hours and the activity list. */
+@Composable
+private fun VorstandTiles(
+    onOpenOverview: () -> Unit,
+    onOpenActivities: (() -> Unit)?,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(CpaDimens.TileGap)) {
+        Tile(
+            title = stringResource(R.string.time_overview_title),
+            icon = R.drawable.ic_group,
+            onClick = onOpenOverview,
+            modifier = Modifier.weight(1f).testTag("time_open_overview"),
+        )
+        Tile(
+            title = stringResource(R.string.time_activities_title),
+            icon = R.drawable.ic_checklist,
+            onClick = onOpenActivities,
+            modifier = Modifier.weight(1f).testTag("time_open_activities"),
+        )
     }
 }
 
