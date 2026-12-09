@@ -72,6 +72,8 @@ data class MeResponse(
     val displayName: String,
     val roles: List<String>,
     val permissions: List<String>,
+    /** CPA Tokens; older backends without the field count as 0. */
+    val tokenBalance: Int = 0,
 )
 
 @Serializable

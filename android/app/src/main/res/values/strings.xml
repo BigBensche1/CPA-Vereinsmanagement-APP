@@ -17,7 +17,18 @@
     <string name="redeem_hint">Den Code bekommst du vom Vorstand. Er ist 7 Tage gültig.</string>
     <string name="action_redeem">Passwort setzen und anmelden</string>
 
-    <!-- Home placeholder -->
+    <!-- Start page tiles -->
+    <string name="tile_dashboard">Dashboard</string>
+    <string name="tile_calendar">Spielkalender</string>
+    <string name="tile_announcements">Informationen</string>
+    <string name="tile_time">Meine Stunden</string>
+    <string name="tile_helpbox">Hilfebox</string>
+    <string name="tile_inventory">Bestand</string>
+    <string name="tile_finance">Finanzen</string>
+    <string name="tile_members">Mitglieder</string>
+    <string name="tile_profile">Profil</string>
+
+    <!-- Home -->
     <string name="home_greeting">Hallo, %1$s</string>
     <string name="home_roles">Rollen: %1$s</string>
     <string name="cd_cpa_logo">CPA Covert Phantoms Airsoft Logo</string>
@@ -28,7 +39,6 @@
 
     <!-- Members (Vorstand) -->
     <string name="members_title">Mitglieder</string>
-    <string name="members_manage">Mitglieder verwalten</string>
     <string name="members_invite">Mitglied einladen</string>
     <string name="members_create_invite">Einladen</string>
     <string name="members_extra_roles">Zusätzliche Rollen</string>
@@ -60,6 +70,9 @@
     <!-- App shell -->
     <string name="tile_coming_soon">Bald verfügbar</string>
     <string name="cd_token_balance">CPA Tokens: %1$d</string>
+    <string name="tokens_title">Meine CPA Tokens</string>
+    <string name="tokens_unit">CPA Tokens</string>
+    <string name="tokens_coming">Für jede Stunde, die du für den Verein einträgst, bekommst du 5 Tokens. Die Stundenerfassung kommt mit einem der nächsten Updates.</string>
 
     <!-- Profile -->
     <string name="profile_title">Mein Profil</string>

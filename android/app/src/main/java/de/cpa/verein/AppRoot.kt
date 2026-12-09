@@ -21,8 +21,11 @@ import de.cpa.verein.core.auth.SessionState
 import de.cpa.verein.feature.auth.LoginScreen
 import de.cpa.verein.feature.auth.RedeemScreen
 import de.cpa.verein.feature.home.HomeContent
+import de.cpa.verein.feature.home.HomeDestination
 import de.cpa.verein.feature.members.MembersScreen
 import de.cpa.verein.feature.profile.ProfileScreen
+import de.cpa.verein.feature.tokens.TokensContent
+import de.cpa.verein.ui.components.TokenChipState
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import javax.inject.Inject
@@ -60,6 +63,9 @@ private object MembersRoute
 @Serializable
 private object ProfileRoute
 
+@Serializable
+private object TokensRoute
+
 /** Switches between the login flow and the logged-in app based on the session. */
 @Composable
 fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
@@ -74,7 +80,7 @@ fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
         }
 
         is SessionState.LoggedIn -> {
-            HomeContent(me = s.me, onLogout = viewModel::logout)
+            LoggedInNavigation(session = s, onLogout = viewModel::logout)
         }
     }
 }
@@ -94,19 +100,27 @@ private fun LoggedInNavigation(
     onLogout: () -> Unit,
 ) {
     val nav = rememberNavController()
+    val tokens = TokenChipState(session.me.tokenBalance) { nav.navigate(TokensRoute) { launchSingleTop = true } }
     NavHost(navController = nav, startDestination = HomeRoute) {
         composable<HomeRoute> {
             HomeContent(
                 me = session.me,
-                onLogout = onLogout,
-                onOpenMembers = { nav.navigate(MembersRoute) },
-                onOpenProfile = { nav.navigate(ProfileRoute) },
+                tokens = tokens,
+                onOpen = { destination ->
+                    when (destination) {
+                        HomeDestination.MEMBERS -> nav.navigate(MembersRoute)
+                        HomeDestination.PROFILE -> nav.navigate(ProfileRoute)
+                    }
+                },
             )
         }
         composable<MembersRoute> {
             // Guard for deep links / stale back stacks: the server checks again anyway.
-            if (session.can("members.manage")) MembersScreen(onBack = { nav.popBackStack() })
+            if (session.can("members.manage")) MembersScreen(onBack = { nav.popBackStack() }, tokens = tokens)
         }
-        composable<ProfileRoute> { ProfileScreen(me = session.me, onBack = { nav.popBackStack() }) }
+        composable<ProfileRoute> {
+            ProfileScreen(me = session.me, onBack = { nav.popBackStack() }, onLogout = onLogout, tokens = tokens)
+        }
+        composable<TokensRoute> { TokensContent(balance = session.me.tokenBalance, onBack = { nav.popBackStack() }) }
     }
 }

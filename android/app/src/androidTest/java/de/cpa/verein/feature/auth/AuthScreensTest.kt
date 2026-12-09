@@ -11,8 +11,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.cpa.verein.R
-import de.cpa.verein.core.network.MeResponse
-import de.cpa.verein.feature.home.HomeContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -73,20 +71,5 @@ class AuthScreensTest {
         }
         compose.onNodeWithText("Der Code ist ungültig, abgelaufen oder bereits benutzt.").assertIsDisplayed()
         compose.onNodeWithText("Den Code bekommst du vom Vorstand. Er ist 7 Tage gültig.").assertIsDisplayed()
-    }
-
-    @Test
-    fun home_showsNameAndRolesAndLogsOut() {
-        var loggedOut = false
-        compose.setContent {
-            HomeContent(
-                me = MeResponse("1", "anna@cpa.example", "Anna", listOf("MITGLIED", "VORSTAND"), emptyList()),
-                onLogout = { loggedOut = true },
-            )
-        }
-        compose.onNodeWithText("Hallo, Anna").assertIsDisplayed()
-        compose.onNodeWithTag("home_roles").assertTextContains("Rollen: Mitglied, Vorstand")
-        compose.onNodeWithTag("home_logout").performClick()
-        assertTrue(loggedOut)
     }
 }

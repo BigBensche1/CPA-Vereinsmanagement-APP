@@ -2,8 +2,10 @@ package de.cpa.verein.core.auth
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -36,7 +38,8 @@ class TokenStoreTest {
             assertFalse(onDisk.contains("access-SECRET-123"))
             assertFalse(onDisk.contains("refresh-SECRET-456"))
 
-            scopes.first().cancel()
+            // DataStore allows one active instance per file: wait until the first one is fully shut down.
+            scopes.first().coroutineContext[Job]!!.cancelAndJoin()
             assertEquals(tokens, testTokenStore(dir, newScope()).get())
         }
 

@@ -27,6 +27,7 @@ import de.cpa.verein.feature.members.MembersUiState
 import de.cpa.verein.feature.members.ShownCode
 import de.cpa.verein.feature.profile.ProfileContent
 import de.cpa.verein.feature.profile.ProfileUiState
+import de.cpa.verein.feature.tokens.TokensContent
 import de.cpa.verein.ui.components.CpaListTile
 import de.cpa.verein.ui.components.CpaScaffold
 import de.cpa.verein.ui.components.PokerChip
@@ -54,8 +55,20 @@ class ScreenshotTest {
             "vorstand@cpa.example",
             "Benji",
             listOf("MITGLIED", "VORSTAND"),
-            listOf("profile.own", "members.manage"),
+            listOf(
+                "profile.own",
+                "time.own.read",
+                "calendar.read",
+                "announcements.read",
+                "helpbox.submit",
+                "inventory.read",
+                "finance.read",
+                "members.manage",
+                "dashboard.view",
+            ),
         )
+
+    private val vorstandOnly = setOf("finance.read", "members.manage", "dashboard.view")
 
     private val members =
         listOf(
@@ -90,7 +103,21 @@ class ScreenshotTest {
         }
 
     @Test
-    fun home() = shoot("03-start") { HomeContent(me = me, onLogout = {}) }
+    fun home() = shoot("03-start-vorstand") { HomeContent(me = me, onOpen = {}, tokens = TokenChipState(25, {})) }
+
+    @Test
+    fun homeMitglied() =
+        shoot("03b-start-mitglied") {
+            HomeContent(
+                me =
+                    me.copy(
+                        displayName = "Anna",
+                        roles = listOf("MITGLIED"),
+                        permissions = me.permissions.filter { it !in vorstandOnly },
+                    ),
+                onOpen = {},
+            )
+        }
 
     @Test
     fun members() =
@@ -103,6 +130,7 @@ class ScreenshotTest {
                 { _, _ -> },
                 {},
                 {},
+                tokens = TokenChipState(25, {}),
             )
         }
 
@@ -121,13 +149,25 @@ class ScreenshotTest {
                 { _, _ -> },
                 {},
                 {},
+                tokens = TokenChipState(25, {}),
             )
         }
 
     @Test
     fun profile() =
         shoot("06-profil") {
-            ProfileContent(me, ProfileUiState(displayName = "Benji"), {}, {}, {}, {}, {}, {}, {})
+            ProfileContent(
+                me,
+                ProfileUiState(displayName = "Benji"),
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                tokens = TokenChipState(25, {}),
+            )
         }
 
     @Test
@@ -150,4 +190,7 @@ class ScreenshotTest {
                 }
             }
         }
+
+    @Test
+    fun tokens() = shoot("08-tokens") { TokensContent(balance = 0, onBack = {}) }
 }
