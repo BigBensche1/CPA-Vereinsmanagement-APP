@@ -22,7 +22,7 @@ Assumption: one person can hold several roles (e.g. Vorstand + Kassenwart); righ
 | `identity-roles` | Login, member accounts (invite-only), role assignment, permission checks on app and backend | — |
 | `app-shell` | Tile home screen, role-dependent tiles, navigation, theming, shared table/list components | identity-roles |
 | `announcements` | Informationen: Vorstand posts, everyone reads, newest first | identity-roles, app-shell |
-| `calendar` | Vereinstermine and **Spieltermine** (planned Airsoft games): Vorstand creates/edits, everyone views (month + list). Game dates also get a flyer-style view (see decision 14) | identity-roles, app-shell |
+| `calendar` | Vereinstermine and **Spieltermine** (planned Airsoft games): Vorstand creates/edits, everyone views (month + list). Game dates (field from a Vorstand-maintained list, price, sign-ups with guests, reserved equipment) get a flyer-style view, see decision 14 | identity-roles, app-shell |
 | `time-tracking` | Zeitbuchungen: members log hours (date, duration, activity) and see only their own; Vorstand sees all + totals; no approval step | identity-roles, app-shell |
 | `help-box` | Hilfebox: members submit requests; Vorstand reviews, sets status, replies | identity-roles, app-shell |
 | `inventory` | Inventar: Vorstand-only; manage items (name, qty, location, condition) | identity-roles, app-shell |
@@ -51,7 +51,13 @@ identity-roles → app-shell → (announcements, calendar, time-tracking, help-b
 11. Invites and password resets use one-time codes (no email service). Kassenwart can read all bookings.
 12. Repo: https://github.com/BigBensche1/CPA-Vereinsmanagement-APP (one repo: `backend/`, `android/`, `docs/`, `tasks/`).
 13. Design (2026-12-09): the Verein is CPA "Covert Phantoms Airsoft". Logo `docs/design/cpa-logo.jpg`; colour scheme from the event flyer `docs/design/flyer-airsoft-event.jpg`: smoky near-black/charcoal background (#0A0908 to #211B18, brown-grey smoke #41251E/#5B483E), signal red accent (~#F20611, dark red #8A090E), off-white text (#AEA49D to white), condensed bold uppercase headings. Dark theme only. Used from app-shell on (theme, login, app icon). A higher-resolution logo was requested from Benji.
-14. To do for the `calendar` spec (2026-12-09): **Game calendar** ("Spielkalender") for planned Airsoft games, styled like the event flyer: flyer background and headline ("AIRSOFT EVENT" look), but instead of one event's text it shows a list of the next game dates with place (and probably meeting/start time and price). Open for the spec: which fields a game has (date, place, Treffpunkt/Start time, price, what's included?), whether members sign up for games, and whether the view can be shared as an image.
+14. To do for the `calendar` spec (2026-12-09): **Game calendar** ("Spielkalender") for planned Airsoft games, styled like the event flyer (flyer background and "AIRSOFT EVENT" headline), but listing the next games instead of one event's text. Benji's requirements:
+    - Each game shows **field, date and time, price (only if entered), number of people signed up**, and the **equipment reserved** by the people signed up.
+    - **Fields** are a separate table maintained by the Vorstand (name, address, …); on the game form the field is picked from a dropdown.
+    - **Only the Vorstand** creates and edits games and fields.
+    - **Members sign up** themselves and can add **additional people** (guests, counted in the total). At sign-up a member can reserve equipment for themselves/their guests.
+    - Open for the spec: where reservable equipment comes from (rental items from `inventory`, which is otherwise Vorstand-only?) and whether an item can only be reserved once per game; sign-up deadline / max. players; can members cancel; can the list be shared as an image.
+    - **Future add-on (to do, not v1):** public web page showing the games and the number/names of people registered (external visibility, needs a privacy decision).
 
 ## Answered questions
 
