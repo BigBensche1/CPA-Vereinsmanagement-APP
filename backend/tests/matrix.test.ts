@@ -29,6 +29,11 @@ const ENDPOINTS: { method: string; path: string; access: Access }[] = [
   { method: "POST", path: "/api/v1/time/activities", access: "time.all.write" },
   { method: "PATCH", path: "/api/v1/time/activities/:id", access: "time.all.write" },
   { method: "DELETE", path: "/api/v1/time/activities/:id", access: "time.all.write" },
+  { method: "GET", path: "/api/v1/time/entries", access: "time.own.read" },
+  { method: "POST", path: "/api/v1/time/entries", access: "time.own.write" },
+  { method: "PATCH", path: "/api/v1/time/entries/:id", access: "time.own.write" },
+  { method: "DELETE", path: "/api/v1/time/entries/:id", access: "time.own.write" },
+  { method: "GET", path: "/api/v1/time/summary", access: "time.own.read" },
 ];
 
 const COMBINATIONS: Role[][] = [

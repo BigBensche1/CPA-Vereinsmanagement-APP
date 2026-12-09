@@ -7,6 +7,7 @@ import { meRoutes } from "./members/me.js";
 import { memberRoutes } from "./members/routes.js";
 import { setupRoutes } from "./setup/routes.js";
 import { activityRoutes } from "./time/activities.js";
+import { entryRoutes, summaryRoutes } from "./time/entries.js";
 import type { findMemberWithRoles } from "./members/queries.js";
 import type { Permission } from "./permissions.js";
 
@@ -52,6 +53,8 @@ export function createApp(db: Db, config: Partial<AppConfig> & Pick<AppConfig, "
   app.route("/me", meRoutes);
   app.route("/members", memberRoutes);
   app.route("/time/activities", activityRoutes);
+  app.route("/time/entries", entryRoutes);
+  app.route("/time/summary", summaryRoutes);
 
   return app;
 }
