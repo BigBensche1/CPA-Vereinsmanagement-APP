@@ -70,7 +70,8 @@ identity-roles → app-shell → (announcements, calendar, time-tracking, help-b
     - **Any member** can record hand-outs and returns, but needs the **day PIN** that the Vorstand sets for that game day. The **Vorstand needs no PIN**.
     - **Return** has three quantity fields per handed-out item: **Returned** (pre-filled with the lent quantity, back to In Stock), **Repair required** (that quantity goes to Internal) and **Losses** (that quantity is removed from stock completely). The three together must equal the lent quantity, never more.
     - This means stock items carry a **quantity** (e.g. BBs, masks), not only single numbered guns.
-    - Open: whether the day PIN expires at the end of the day.
+    - The game day is ended with a **"Close event"** button, which only works once **every lending has been returned** (Returned + Repair required + Losses recorded for all hand-outs). Assumed: closing also ends the day PIN.
+    - Open: who may press "Close event" (Vorstand only, or anyone with the day PIN).
 
 ## Answered questions
 
