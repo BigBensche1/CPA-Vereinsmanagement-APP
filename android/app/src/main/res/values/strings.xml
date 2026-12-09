@@ -70,6 +70,9 @@
     <!-- App shell -->
     <string name="tile_coming_soon">Bald verfügbar</string>
     <string name="cd_token_balance">CPA Tokens: %1$d</string>
+    <string name="tokens_title">Meine CPA Tokens</string>
+    <string name="tokens_unit">CPA Tokens</string>
+    <string name="tokens_coming">Für jede Stunde, die du für den Verein einträgst, bekommst du 5 Tokens. Die Stundenerfassung kommt mit einem der nächsten Updates.</string>
 
     <!-- Profile -->
     <string name="profile_title">Mein Profil</string>

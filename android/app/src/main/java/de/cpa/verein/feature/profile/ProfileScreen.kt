@@ -7,14 +7,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,12 +24,16 @@ import de.cpa.verein.R
 import de.cpa.verein.core.network.MeResponse
 import de.cpa.verein.feature.auth.AuthTextField
 import de.cpa.verein.feature.auth.SubmitButton
+import de.cpa.verein.ui.components.CpaScaffold
+import de.cpa.verein.ui.components.TokenChipState
+import de.cpa.verein.ui.theme.CpaDimens
 
 @Composable
 fun ProfileScreen(
     me: MeResponse,
     onBack: () -> Unit,
     onLogout: () -> Unit,
+    tokens: TokenChipState?,
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(Unit) { viewModel.init(me.displayName) }
@@ -49,10 +49,10 @@ fun ProfileScreen(
         onNewPasswordRepeatChange = viewModel::onNewPasswordRepeatChange,
         onChangePassword = viewModel::changePassword,
         onLogout = onLogout,
+        tokens = tokens,
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileContent(
     me: MeResponse,
@@ -65,21 +65,15 @@ fun ProfileContent(
     onNewPasswordRepeatChange: (String) -> Unit,
     onChangePassword: () -> Unit,
     onLogout: () -> Unit = {},
+    tokens: TokenChipState? = null,
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.profile_title)) },
-                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(R.string.action_back)) } },
-            )
-        },
-    ) { padding ->
+    CpaScaffold(title = stringResource(R.string.profile_title), tokens = tokens, onBack = onBack) { padding ->
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+                .padding(CpaDimens.ScreenPadding),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(me.email, style = MaterialTheme.typography.bodyLarge)

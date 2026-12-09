@@ -8,6 +8,6 @@ Plan: [plan-app-shell.md](plan-app-shell.md)
 - [x] T4 Shared components (M)
 - [x] Checkpoint: Look and components
 - [x] T5 Tile start page from permissions (M)
-- [ ] T6 Token chip everywhere + token screen (S/M)
-- [ ] T7 Screens on new components, screenshots (M)
+- [x] T6 Token chip everywhere + token screen (S/M)
+- [x] T7 Screens on new components, screenshots (M)
 - [ ] Checkpoint: app-shell complete
