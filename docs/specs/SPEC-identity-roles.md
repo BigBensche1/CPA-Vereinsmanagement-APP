@@ -27,6 +27,7 @@ Every member always has `MITGLIED`. `KASSENWART` and `VORSTAND` are added on top
 | `profile.own` (view/edit own profile) | ✓ | ✓ | ✓ |
 | `time.own.write` / `time.own.read` | ✓ | ✓ | ✓ |
 | `time.all.read` | | | ✓ |
+| `time.all.write` (manage activities, entries of others; added by SPEC-time-tracking) | | | ✓ |
 | `tokens.own.read` (own CPA Token balance) | ✓ | ✓ | ✓ |
 | `calendar.read`, `announcements.read` | ✓ | ✓ | ✓ |
 | `calendar.write`, `announcements.write` | | | ✓ |
