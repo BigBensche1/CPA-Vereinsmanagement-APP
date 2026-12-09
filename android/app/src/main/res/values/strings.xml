@@ -109,4 +109,27 @@
     <string name="time_empty">Noch keine Stunden in diesem Jahr.</string>
     <string name="time_locked">Älter als 2 Monate, nicht mehr änderbar</string>
     <string name="time_entered_by">eingetragen von %1$s</string>
+    <string name="time_add">Eintragen</string>
+    <string name="time_form_new">Stunden eintragen</string>
+    <string name="time_form_edit">Eintrag ändern</string>
+    <string name="time_field_date">Datum</string>
+    <string name="time_field_duration">Dauer</string>
+    <string name="time_field_activity">Tätigkeit</string>
+    <string name="time_activity_choose">Tätigkeit wählen</string>
+    <string name="time_hours_value">%1$d Std</string>
+    <string name="time_minutes_value">%1$d Min</string>
+    <string name="time_hours_plus">Eine Stunde mehr</string>
+    <string name="time_note_optional">Notiz (optional)</string>
+    <string name="time_note_required">Notiz (Pflicht)</string>
+    <string name="time_delete">Löschen</string>
+    <string name="time_delete_title">Eintrag löschen?</string>
+    <string name="time_delete_text">Der Eintrag wird endgültig gelöscht.</string>
+    <string name="time_error_future">Das Datum liegt in der Zukunft.</string>
+    <string name="time_error_window">Einträge sind nur für die letzten 2 Monate möglich.</string>
+    <string name="time_error_locked">Einträge älter als 2 Monate können nicht mehr geändert werden.</string>
+    <string name="time_error_min">Bitte mindestens 15 Minuten eintragen.</string>
+    <string name="time_error_max">Höchstens 24 Stunden pro Eintrag.</string>
+    <string name="time_error_activity">Bitte eine Tätigkeit wählen.</string>
+    <string name="time_error_note">Für diese Tätigkeit bitte eine Notiz angeben.</string>
+    <string name="time_error_not_found">Der Eintrag existiert nicht mehr.</string>
 </resources>

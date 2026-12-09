@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import de.cpa.verein.R
+import de.cpa.verein.core.network.ActivityDto
 import de.cpa.verein.core.network.MeResponse
 import de.cpa.verein.core.network.MemberDto
 import de.cpa.verein.core.network.TimeEntryDto
@@ -29,8 +30,10 @@ import de.cpa.verein.feature.members.MembersUiState
 import de.cpa.verein.feature.members.ShownCode
 import de.cpa.verein.feature.profile.ProfileContent
 import de.cpa.verein.feature.profile.ProfileUiState
+import de.cpa.verein.feature.time.EntryFormUiState
 import de.cpa.verein.feature.time.MyTimeContent
 import de.cpa.verein.feature.time.MyTimeUiState
+import de.cpa.verein.feature.time.TimeEntryFormContent
 import de.cpa.verein.feature.tokens.TokensContent
 import de.cpa.verein.ui.components.CpaListTile
 import de.cpa.verein.ui.components.CpaScaffold
@@ -236,6 +239,32 @@ class ScreenshotTest {
                 onYear = {},
                 onRetry = {},
                 tokens = TokenChipState(0, {}),
+            )
+        }
+
+    @Test
+    fun timeEntryForm() =
+        shoot("10-stunden-eintragen") {
+            TimeEntryFormContent(
+                EntryFormUiState(
+                    isEdit = false,
+                    canWriteAll = false,
+                    today = java.time.LocalDate.of(2026, 12, 9),
+                    date = java.time.LocalDate.of(2026, 12, 6),
+                    minutes = 195,
+                    activityId = "a",
+                    note = "Barrikaden aufgebaut",
+                    activities = listOf(ActivityDto("a", "Aufbau/Abbau Spieltag", noteRequired = false)),
+                    loading = false,
+                ),
+                onBack = {},
+                onDate = {},
+                onMinutes = {},
+                onActivity = {},
+                onNote = {},
+                onSave = {},
+                onDelete = {},
+                tokens = TokenChipState(51, {}),
             )
         }
 }

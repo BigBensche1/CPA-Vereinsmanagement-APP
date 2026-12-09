@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -25,6 +26,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.cpa.verein.R
 import de.cpa.verein.core.network.TimeEntryDto
@@ -41,16 +44,22 @@ import java.util.Locale
 @Composable
 fun MyTimeScreen(
     onBack: () -> Unit,
+    onAdd: () -> Unit,
+    onOpenEntry: (TimeEntryDto) -> Unit,
     tokens: TokenChipState?,
     viewModel: MyTimeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Also reloads after coming back from the entry form.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.reload() }
     MyTimeContent(
         state = state,
         onBack = onBack,
         onYear = viewModel::showYear,
         onRetry = viewModel::reload,
         tokens = tokens,
+        onAdd = onAdd,
+        onOpenEntry = onOpenEntry,
     )
 }
 
@@ -62,8 +71,24 @@ fun MyTimeContent(
     onYear: (Int) -> Unit,
     onRetry: () -> Unit,
     tokens: TokenChipState? = null,
+    onAdd: (() -> Unit)? = null,
+    onOpenEntry: ((TimeEntryDto) -> Unit)? = null,
 ) {
-    CpaScaffold(title = stringResource(R.string.tile_time), tokens = tokens, onBack = onBack) { padding ->
+    CpaScaffold(
+        title = stringResource(R.string.tile_time),
+        tokens = tokens,
+        onBack = onBack,
+        floatingActionButton = {
+            if (onAdd != null) {
+                ExtendedFloatingActionButton(
+                    onClick = onAdd,
+                    icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+                    text = { Text(stringResource(R.string.time_add)) },
+                    modifier = Modifier.testTag("time_add"),
+                )
+            }
+        },
+    ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (state.loading && state.summary != null) LinearProgressIndicator(Modifier.fillMaxWidth())
             when {
@@ -87,7 +112,7 @@ fun MyTimeContent(
                                 Text(stringResource(error), color = MaterialTheme.colorScheme.error)
                             }
                         }
-                        entryList(state.entries, emptyText = R.string.time_empty)
+                        entryList(state.entries, emptyText = R.string.time_empty, onOpen = onOpenEntry)
                     }
                 }
             }
@@ -189,7 +214,7 @@ private fun EntryTile(
     CpaListTile(
         title = "${formatMinutes(entry.minutes)} · ${entry.activityName}",
         subtitle = listOfNotNull(formatDay(entry.workDate), entry.note).joinToString(" · "),
-        onClick = onOpen?.let { { it(entry) } },
+        onClick = if (entry.editable) onOpen?.let { { it(entry) } } else null,
         modifier = Modifier.testTag("time_entry_${entry.id}"),
         trailing = {
             if (!entry.editable) {
