@@ -8,6 +8,7 @@ export const PERMISSIONS = [
   "time.own.read",
   "time.own.write",
   "time.all.read",
+  "time.all.write",
   "tokens.own.read",
   "calendar.read",
   "calendar.write",
@@ -42,6 +43,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   VORSTAND: [
     ...MITGLIED,
     "time.all.read",
+    "time.all.write",
     "calendar.write",
     "announcements.write",
     "helpbox.review",

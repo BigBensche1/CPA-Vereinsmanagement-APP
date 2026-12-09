@@ -63,9 +63,9 @@ class HomeTilesTest {
     }
 
     @Test
-    fun onlyMembersAndProfileCanBeOpenedYet() {
+    fun onlyBuiltModulesCanBeOpened() {
         assertEquals(
-            listOf("members", "profile"),
+            listOf("time", "members", "profile"),
             HOME_TILES.filter { it.destination != null }.map { it.id },
         )
     }
