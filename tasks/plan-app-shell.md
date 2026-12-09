@@ -1,7 +1,7 @@
 # Implementation Plan: app-shell (Kachel-Startseite, Design, CPA Token Chip)
 
 Spec: [docs/specs/SPEC-app-shell.md](../docs/specs/SPEC-app-shell.md) · Module map: [docs/specs/CAPABILITY-MAP.md](../docs/specs/CAPABILITY-MAP.md)
-Status: DRAFT, waiting for Benji's approval. Tracker: `tasks/todo-app-shell.md`.
+Status: APPROVED by Benji on 2026-12-09. Tracker: `tasks/todo-app-shell.md`.
 (The identity-roles plan in `tasks/plan.md` still has T1 and T11 open, so this module gets its own files instead of overwriting it.)
 
 ## Overview
