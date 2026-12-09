@@ -24,6 +24,7 @@ import de.cpa.verein.feature.home.HomeContent
 import de.cpa.verein.feature.home.HomeDestination
 import de.cpa.verein.feature.members.MembersScreen
 import de.cpa.verein.feature.profile.ProfileScreen
+import de.cpa.verein.feature.time.MyTimeScreen
 import de.cpa.verein.feature.tokens.TokensContent
 import de.cpa.verein.ui.components.TokenChipState
 import kotlinx.coroutines.launch
@@ -65,6 +66,9 @@ private object ProfileRoute
 
 @Serializable
 private object TokensRoute
+
+@Serializable
+private object TimeRoute
 
 /** Switches between the login flow and the logged-in app based on the session. */
 @Composable
@@ -108,6 +112,7 @@ private fun LoggedInNavigation(
                 tokens = tokens,
                 onOpen = { destination ->
                     when (destination) {
+                        HomeDestination.TIME -> nav.navigate(TimeRoute)
                         HomeDestination.MEMBERS -> nav.navigate(MembersRoute)
                         HomeDestination.PROFILE -> nav.navigate(ProfileRoute)
                     }
@@ -121,6 +126,7 @@ private fun LoggedInNavigation(
         composable<ProfileRoute> {
             ProfileScreen(me = session.me, onBack = { nav.popBackStack() }, onLogout = onLogout, tokens = tokens)
         }
+        composable<TimeRoute> { MyTimeScreen(onBack = { nav.popBackStack() }, tokens = tokens) }
         composable<TokensRoute> { TokensContent(balance = session.me.tokenBalance, onBack = { nav.popBackStack() }) }
     }
 }

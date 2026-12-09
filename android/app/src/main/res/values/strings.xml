@@ -99,4 +99,14 @@
     <string name="error_validation">Bitte die Eingaben prüfen.</string>
     <string name="error_offline">Keine Verbindung zum Server. Bitte später erneut versuchen.</string>
     <string name="error_unexpected">Unerwarteter Fehler. Bitte erneut versuchen.</string>
+
+    <!-- Time tracking (SPEC-time-tracking) -->
+    <string name="time_summary_title">Meine Stunden gesamt</string>
+    <string name="time_this_month">Dieser Monat</string>
+    <string name="time_this_year">Dieses Jahr</string>
+    <string name="time_prev_year">Voriges Jahr</string>
+    <string name="time_next_year">Nächstes Jahr</string>
+    <string name="time_empty">Noch keine Stunden in diesem Jahr.</string>
+    <string name="time_locked">Älter als 2 Monate, nicht mehr änderbar</string>
+    <string name="time_entered_by">eingetragen von %1$s</string>
 </resources>

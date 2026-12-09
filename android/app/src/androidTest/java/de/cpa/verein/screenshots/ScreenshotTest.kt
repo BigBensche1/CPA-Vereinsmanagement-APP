@@ -17,6 +17,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import de.cpa.verein.R
 import de.cpa.verein.core.network.MeResponse
 import de.cpa.verein.core.network.MemberDto
+import de.cpa.verein.core.network.TimeEntryDto
+import de.cpa.verein.core.network.TimeSummaryDto
 import de.cpa.verein.feature.auth.LoginContent
 import de.cpa.verein.feature.auth.LoginUiState
 import de.cpa.verein.feature.auth.RedeemContent
@@ -27,6 +29,8 @@ import de.cpa.verein.feature.members.MembersUiState
 import de.cpa.verein.feature.members.ShownCode
 import de.cpa.verein.feature.profile.ProfileContent
 import de.cpa.verein.feature.profile.ProfileUiState
+import de.cpa.verein.feature.time.MyTimeContent
+import de.cpa.verein.feature.time.MyTimeUiState
 import de.cpa.verein.feature.tokens.TokensContent
 import de.cpa.verein.ui.components.CpaListTile
 import de.cpa.verein.ui.components.CpaScaffold
@@ -193,4 +197,45 @@ class ScreenshotTest {
 
     @Test
     fun tokens() = shoot("08-tokens") { TokensContent(balance = 0, onBack = {}) }
+
+    private val timeEntries =
+        listOf(
+            TimeEntryDto("e1", "1", "2026-12-06", 180, "a", "Aufbau/Abbau Spieltag", editable = true),
+            TimeEntryDto("e2", "1", "2026-12-01", 135, "a", "Platzpflege", note = "Hecke geschnitten", editable = true),
+            TimeEntryDto("e3", "1", "2026-11-15", 60, "a", "Material/Reparatur", editable = true),
+            TimeEntryDto(
+                "e4",
+                "1",
+                "2026-09-20",
+                240,
+                "a",
+                "Spieltag-Orga",
+                editable = false,
+                createdByName = "Benji",
+            ),
+        )
+
+    @Test
+    fun myTime() =
+        shoot("09-meine-stunden") {
+            MyTimeContent(
+                MyTimeUiState(2026, 2026, TimeSummaryDto(315, 615, 615), timeEntries, loading = false),
+                onBack = {},
+                onYear = {},
+                onRetry = {},
+                tokens = TokenChipState(51, {}),
+            )
+        }
+
+    @Test
+    fun myTimeEmpty() =
+        shoot("09b-meine-stunden-leer") {
+            MyTimeContent(
+                MyTimeUiState(2026, 2026, TimeSummaryDto(0, 0, 0), emptyList(), loading = false),
+                onBack = {},
+                onYear = {},
+                onRetry = {},
+                tokens = TokenChipState(0, {}),
+            )
+        }
 }
