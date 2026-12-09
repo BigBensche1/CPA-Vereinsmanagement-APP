@@ -1,13 +1,20 @@
 package de.cpa.verein.screenshots
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import de.cpa.verein.R
 import de.cpa.verein.core.network.MeResponse
 import de.cpa.verein.core.network.MemberDto
 import de.cpa.verein.feature.auth.LoginContent
@@ -20,6 +27,12 @@ import de.cpa.verein.feature.members.MembersUiState
 import de.cpa.verein.feature.members.ShownCode
 import de.cpa.verein.feature.profile.ProfileContent
 import de.cpa.verein.feature.profile.ProfileUiState
+import de.cpa.verein.ui.components.CpaListTile
+import de.cpa.verein.ui.components.CpaScaffold
+import de.cpa.verein.ui.components.PokerChip
+import de.cpa.verein.ui.components.Tile
+import de.cpa.verein.ui.components.TileGrid
+import de.cpa.verein.ui.components.TokenChipState
 import de.cpa.verein.ui.theme.CpaVereinTheme
 import org.junit.Rule
 import org.junit.Test
@@ -115,5 +128,26 @@ class ScreenshotTest {
     fun profile() =
         shoot("06-profil") {
             ProfileContent(me, ProfileUiState(displayName = "Benji"), {}, {}, {}, {}, {}, {}, {})
+        }
+
+    @Test
+    fun components() =
+        shoot("07-kacheln-und-chip") {
+            CpaScaffold(title = "Kacheln", tokens = TokenChipState(25, {})) { padding ->
+                Column(Modifier.padding(padding)) {
+                    TileGrid(Modifier.height(360.dp)) {
+                        item { Tile("Mitglieder", R.drawable.ic_arrow_back, onClick = {}, subtitle = "12 aktiv") }
+                        item { Tile("Spielkalender", R.drawable.ic_arrow_back, onClick = null) }
+                    }
+                    Column(
+                        Modifier.padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        CpaListTile("Anna Berger", subtitle = "Mitglied, Kassenwart", onClick = {})
+                        CpaListTile("Max Huber", subtitle = "eingeladen")
+                        PokerChip(size = 96.dp)
+                    }
+                }
+            }
         }
 }
