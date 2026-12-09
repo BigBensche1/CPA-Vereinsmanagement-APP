@@ -22,10 +22,10 @@ Assumption: one person can hold several roles (e.g. Vorstand + Kassenwart); righ
 | `identity-roles` | Login, member accounts (invite-only), role assignment, permission checks on app and backend | — |
 | `app-shell` | Tile home screen, role-dependent tiles, navigation, theming, shared table/list components | identity-roles |
 | `announcements` | Informationen: Vorstand posts, everyone reads, newest first | identity-roles, app-shell |
-| `calendar` | Vereinstermine and **Spieltermine** (planned Airsoft games): Vorstand creates/edits, everyone views (month + list). Game dates (field from a Vorstand-maintained list, price, sign-ups with guests, reserved equipment) get a flyer-style view, see decision 14 | identity-roles, app-shell |
+| `calendar` | Vereinstermine and **Spieltermine** (planned Airsoft games): Vorstand creates/edits, everyone views (month + list). Game dates (field from a Vorstand-maintained list, price, sign-ups with guests) get a flyer-style view, see decision 14 | identity-roles, app-shell |
 | `time-tracking` | Zeitbuchungen: members log hours (date, duration, activity) and see only their own; Vorstand sees all + totals; no approval step | identity-roles, app-shell |
 | `help-box` | Hilfebox: members submit requests; Vorstand reviews, sets status, replies | identity-roles, app-shell |
-| `inventory` | Inventar: Vorstand-only; manage items (name, qty, location, condition) | identity-roles, app-shell |
+| `inventory` | Inventar / stock list: Vorstand maintains items (category, item no., name, joule for weapons, value, lending price, picture; see decision 15). Equipment reservation by members from the stock list is a to-do (decision 16) | identity-roles, app-shell |
 | `finances` | Ausgaben + Einnahmen, each booked to the official account (Vereinskonto) or the unofficial cash box (Barkasse); optional receipt photo on expenses; Kassenwart records, Vorstand views all | identity-roles, app-shell |
 | `vorstand-dashboard` | Vorstand-only overview: expense/income charts, balance of Vereinskonto and Barkasse, open Hilfebox requests, hours summary | finances, time-tracking, help-box |
 | `cpa-tokens` | CPA Tokens: points earned from logged hours at **5 tokens per hour** (1 token per 12 minutes, whole tokens, rounded down) and spent (details open); balance = earned minus spent, shown top right on every screen; recalculated when hours are edited or deleted | time-tracking, app-shell |
@@ -52,12 +52,14 @@ identity-roles → app-shell → (announcements, calendar, time-tracking, help-b
 12. Repo: https://github.com/BigBensche1/CPA-Vereinsmanagement-APP (one repo: `backend/`, `android/`, `docs/`, `tasks/`).
 13. Design (2026-12-09): the Verein is CPA "Covert Phantoms Airsoft". Logo `docs/design/cpa-logo.jpg`; colour scheme from the event flyer `docs/design/flyer-airsoft-event.jpg`: smoky near-black/charcoal background (#0A0908 to #211B18, brown-grey smoke #41251E/#5B483E), signal red accent (~#F20611, dark red #8A090E), off-white text (#AEA49D to white), condensed bold uppercase headings. Dark theme only. Used from app-shell on (theme, login, app icon). A higher-resolution logo was requested from Benji.
 14. To do for the `calendar` spec (2026-12-09): **Game calendar** ("Spielkalender") for planned Airsoft games, styled like the event flyer (flyer background and "AIRSOFT EVENT" headline), but listing the next games instead of one event's text. Benji's requirements:
-    - Each game shows **field, date and time, price (only if entered), number of people signed up**, and the **equipment reserved** by the people signed up.
+    - Each game shows **field, date and time, price (only if entered), number of people signed up**.
     - **Fields** are a separate table maintained by the Vorstand (name, address, …); on the game form the field is picked from a dropdown.
     - **Only the Vorstand** creates and edits games and fields.
-    - **Members sign up** themselves and can add **additional people** (guests, counted in the total). At sign-up a member can reserve equipment for themselves/their guests.
-    - Open for the spec: where reservable equipment comes from (rental items from `inventory`, which is otherwise Vorstand-only?) and whether an item can only be reserved once per game; sign-up deadline / max. players; can members cancel; can the list be shared as an image.
+    - **Members sign up** themselves and can add **additional people** (guests, counted in the total).
+    - Open for the spec: sign-up deadline / max. players; can members cancel; can the list be shared as an image.
     - **Future add-on (to do, not v1):** public web page showing the games and the number/names of people registered (external visibility, needs a privacy decision).
+15. To do (2026-12-09): **Stock list** ("Bestand"): a table of everything the Verein has available, each item with **category, item no., name, joule (weapons only), value, lending price, picture**. Belongs to `inventory`; maintained by the Vorstand. Open: can members see the lendable part of the stock (needed for reservations), and does "value" stay Vorstand-only?
+16. To do (2026-12-09): **Equipment reservation**: members reserve equipment (e.g. rental guns) by looking it up in the stock list, browsing by category and seeing item no. and picture, and only items that are still available can be picked. Not shown on the game calendar. Open: is a reservation always tied to a game (date), who approves/hands out, and is the lending price paid via `finances`?
 
 ## Answered questions
 
