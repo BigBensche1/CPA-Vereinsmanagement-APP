@@ -22,7 +22,7 @@ private val TIME = DateTimeFormatter.ofPattern("HH:mm")
 /** ISO instant from the API → the club's local time (Europe/Vienna). */
 fun clubTime(isoInstant: String): ZonedDateTime = Instant.parse(isoInstant).atZone(CLUB_ZONE)
 
-/** Game tile header, e.g. "SA 14.12.2026". */
+/** Game tile header, e.g. "SA 12.12.2026". */
 fun formatGameDay(isoInstant: String): String {
     val t = clubTime(isoInstant)
     return "${WEEKDAYS.getValue(t.dayOfWeek)} ${t.format(DAY)}"
@@ -37,7 +37,7 @@ fun formatGameTimes(
     return if (endsAt == null) "$start Uhr" else "$start – ${clubTime(endsAt).format(TIME)} Uhr"
 }
 
-/** "FR 13.12.2026, 18:00 Uhr" (sign-up deadline). */
+/** "FR 11.12.2026, 18:00 Uhr" (sign-up deadline). */
 fun formatDateTime(isoInstant: String): String =
     "${formatGameDay(isoInstant)}, ${clubTime(isoInstant).format(TIME)} Uhr"
 
