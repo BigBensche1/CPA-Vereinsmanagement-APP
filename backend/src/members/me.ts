@@ -7,6 +7,7 @@ import { members } from "../db/schema.js";
 import { ApiError } from "../errors.js";
 import { requirePermission } from "../permissions.js";
 import { securedRouter } from "../router.js";
+import { tokenTotals } from "../tokens/service.js";
 import { PASSWORD_MIN_LENGTH, validate } from "../validation.js";
 
 const PatchMeSchema = z
@@ -23,16 +24,16 @@ const PatchMeSchema = z
 /** Own profile. */
 export const meRoutes = securedRouter()
   .use(requirePermission("profile.own"))
-  .get("/", (c) => {
+  .get("/", async (c) => {
     const m = c.var.member;
+    const { balance } = await tokenTotals(c.var.db, m.id);
     return c.json({
       id: m.id,
       email: m.email,
       displayName: m.displayName,
       roles: m.roles,
       permissions: c.var.permissions,
-      // CPA Tokens are earned from logged hours; until time-tracking and cpa-tokens exist nobody has any.
-      tokenBalance: 0,
+      tokenBalance: balance,
     });
   })
   /**
