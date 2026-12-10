@@ -1,7 +1,7 @@
 # Implementation Plan: calendar (Spielkalender)
 
 Spec: [docs/specs/SPEC-calendar.md](../docs/specs/SPEC-calendar.md) · Module map: [docs/specs/CAPABILITY-MAP.md](../docs/specs/CAPABILITY-MAP.md)
-Status: DRAFT, waiting for Benji's approval. Tracker: `tasks/todo-calendar.md`.
+Status: APPROVED by Benji 2026-12-10. Tracker: `tasks/todo-calendar.md`.
 
 ## Overview
 
