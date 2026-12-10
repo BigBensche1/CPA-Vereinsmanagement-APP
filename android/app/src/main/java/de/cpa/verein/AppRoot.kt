@@ -35,6 +35,10 @@ import de.cpa.verein.feature.time.TimeEntryFormScreen
 import de.cpa.verein.feature.time.TimeOverviewRoute
 import de.cpa.verein.feature.time.TimeOverviewScreen
 import de.cpa.verein.feature.time.toFormRoute
+import de.cpa.verein.feature.tokens.MemberTokensRoute
+import de.cpa.verein.feature.tokens.MemberTokensScreen
+import de.cpa.verein.feature.tokens.TokenOverviewRoute
+import de.cpa.verein.feature.tokens.TokenOverviewScreen
 import de.cpa.verein.feature.tokens.TokensScreen
 import de.cpa.verein.ui.components.TokenChipState
 import kotlinx.coroutines.flow.drop
@@ -184,6 +188,30 @@ private fun LoggedInNavigation(
             }
         }
         composable<EntryFormRoute> { TimeEntryFormScreen(onDone = { nav.popBackStack() }, tokens = tokens) }
-        composable<TokensRoute> { TokensScreen(onBack = { nav.popBackStack() }, tokens = tokens.copy(onClick = null)) }
+        composable<TokensRoute> {
+            TokensScreen(
+                onBack = { nav.popBackStack() },
+                tokens = tokens.copy(onClick = null),
+                onOpenOverview = if (session.can("tokens.all.read")) ({ nav.navigate(TokenOverviewRoute) }) else null,
+            )
+        }
+        composable<TokenOverviewRoute> {
+            if (session.can("tokens.all.read")) {
+                TokenOverviewScreen(
+                    onBack = { nav.popBackStack() },
+                    onOpenMember = { nav.navigate(MemberTokensRoute(it.memberId, it.displayName)) },
+                    tokens = tokens,
+                )
+            }
+        }
+        composable<MemberTokensRoute> {
+            if (session.can("tokens.all.read")) {
+                MemberTokensScreen(
+                    onBack = { nav.popBackStack() },
+                    tokens = tokens,
+                    canBookAll = session.can("tokens.all.write"),
+                )
+            }
+        }
     }
 }
