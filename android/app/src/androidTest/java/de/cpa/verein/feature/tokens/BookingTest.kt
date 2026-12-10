@@ -2,20 +2,18 @@ package de.cpa.verein.feature.tokens
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.printToString
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import de.cpa.verein.core.network.BookingDto
 import de.cpa.verein.core.network.BookingRequest
 import de.cpa.verein.core.network.TokenOverviewDto
 import de.cpa.verein.ui.theme.CpaVereinTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -85,18 +83,9 @@ class BookingTest {
         compose.onNodeWithTag("tokens_list").performScrollToNode(hasTestTag("tokens_booking_b1"))
         compose.onNodeWithTag("tokens_booking_b1").assertIsDisplayed()
         compose.onNodeWithTag("tokens_cancel_b1", useUnmergedTree = true).assertDoesNotExist()
-        compose.onNodeWithTag("tokens_list").performScrollToNode(hasTestTag("tokens_booking_s1"))
+        // Scroll to the very end, as a user would: the extra bottom space lifts the last booking above "Buchen".
+        compose.onNodeWithTag("tokens_list").performTouchInput { swipeUp() }
         compose.onNodeWithTag("tokens_cancel_s1", useUnmergedTree = true).performClick()
-        val roots = compose.onAllNodes(isRoot(), useUnmergedTree = true)
-        val bounds =
-            listOf("tokens_cancel_s1", "tokens_book", "tokens_list", "tokens_booking_s1").joinToString { tag ->
-                val n = compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes()
-                "$tag=${n.map { it.boundsInRoot }}"
-            }
-        val dump =
-            "roots=${roots.fetchSemanticsNodes().size} $bounds\n" +
-                (0 until roots.fetchSemanticsNodes().size).joinToString("\n") { roots[it].printToString(maxDepth = 3) }
-        assertTrue(dump, compose.onAllNodesWithTag("booking_cancel_confirm").fetchSemanticsNodes().isNotEmpty())
         compose.onNodeWithTag("booking_cancel_confirm").performClick()
         assertEquals(listOf(spend), cancelled)
     }
