@@ -30,6 +30,12 @@ class FakeAuth(
 
     override suspend fun logout() = Unit
 
+    var refreshes = 0
+
+    override suspend fun refreshMe() {
+        refreshes++
+    }
+
     val nameChanges = mutableListOf<String>()
     val passwordChanges = mutableListOf<Pair<String, String>>()
 
