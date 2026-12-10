@@ -82,6 +82,7 @@ identity-roles → app-shell → (announcements, calendar, time-tracking, help-b
     - Tapping a person's tile opens the **return** for their lendings (Returned / Repair required / Losses, see 17).
 
 21. Calendar (2026-12-10): the `calendar` module is the **Spielkalender** only (games as tiles with the date in the tile header; optional max. players and sign-up deadline; members can cancel until the deadline; only the Vorstand sees names, members see the number). Other club dates go into a separate **Vereinskalender** later, where games are marked with the CPA symbol. Sharing the game list as an image: later.
+22. To do (2026-12-10, Benji): **check iOS compatibility** of the app. Today the app is native Android (decision 1: Kotlin + Compose); the backend API is platform-neutral. To check later: Compose Multiplatform / Kotlin Multiplatform vs. a separate iOS app, effort, Apple developer account and push via APNs.
 
 ## Answered questions
 
