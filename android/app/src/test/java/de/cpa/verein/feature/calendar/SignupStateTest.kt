@@ -36,8 +36,8 @@ class SignupStateTest {
 
     @Test
     fun `my own places are freed when changing`() {
-        // I take 3 of the 24 places (me + 2 guests): I could go up to 5 guests.
-        assertEquals(5, maxGuestsFor(game(18, 24, mine = 2)))
+        // 18 of 24 taken, 3 of them mine (me + 2 guests): 9 places for me → up to 8 guests.
+        assertEquals(8, maxGuestsFor(game(18, 24, mine = 2)))
         assertEquals(2, maxGuestsFor(game(24, 24, mine = 2)))
     }
 
