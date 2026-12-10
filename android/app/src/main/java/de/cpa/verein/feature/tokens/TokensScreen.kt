@@ -38,6 +38,7 @@ import de.cpa.verein.ui.components.EmptyState
 import de.cpa.verein.ui.components.ErrorState
 import de.cpa.verein.ui.components.LoadingState
 import de.cpa.verein.ui.components.PokerChip
+import de.cpa.verein.ui.components.Tile
 import de.cpa.verein.ui.components.TokenChipState
 import de.cpa.verein.ui.theme.CpaDimens
 
@@ -45,6 +46,7 @@ import de.cpa.verein.ui.theme.CpaDimens
 fun TokensScreen(
     onBack: () -> Unit,
     tokens: TokenChipState?,
+    onOpenOverview: (() -> Unit)? = null,
     viewModel: TokensViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -54,6 +56,7 @@ fun TokensScreen(
         onBack = onBack,
         onRetry = viewModel::reload,
         tokens = tokens,
+        onOpenOverview = onOpenOverview,
     )
 }
 
@@ -64,28 +67,54 @@ fun TokensContent(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     tokens: TokenChipState? = null,
+    onOpenOverview: (() -> Unit)? = null,
 ) {
     CpaScaffold(title = stringResource(R.string.tokens_title), tokens = tokens, onBack = onBack) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            val overview = state.overview
-            if (state.loading && overview != null) LinearProgressIndicator(Modifier.fillMaxWidth())
-            when {
-                overview == null && state.error != null -> {
-                    ErrorState(stringResource(state.error), onRetry = onRetry)
-                }
-
-                overview == null -> {
-                    LoadingState()
-                }
-
-                else -> {
-                    LazyColumn(
-                        modifier = Modifier.testTag("tokens_list"),
-                        contentPadding = PaddingValues(CpaDimens.ScreenPadding),
-                        verticalArrangement = Arrangement.spacedBy(CpaDimens.TileGap),
-                    ) {
-                        tokenOverview(overview)
+        LoadedList(state, padding, onRetry) { overview ->
+            tokenOverview(
+                overview,
+                header = {
+                    if (onOpenOverview != null) {
+                        Tile(
+                            title = stringResource(R.string.tokens_overview_title),
+                            icon = R.drawable.ic_group,
+                            onClick = onOpenOverview,
+                            modifier = Modifier.fillMaxWidth().testTag("tokens_open_overview"),
+                        )
                     }
+                },
+            )
+        }
+    }
+}
+
+/** Loading, error, or the loaded data as a lazy list (with a thin progress bar while reloading). */
+@Composable
+internal fun <T : Any> LoadedList(
+    state: LoadUiState<T>,
+    padding: PaddingValues,
+    onRetry: () -> Unit,
+    content: LazyListScope.(T) -> Unit,
+) {
+    Column(Modifier.fillMaxSize().padding(padding)) {
+        val data = state.data
+        if (state.loading && data != null) LinearProgressIndicator(Modifier.fillMaxWidth())
+        when {
+            data == null && state.error != null -> {
+                ErrorState(stringResource(state.error), onRetry = onRetry)
+            }
+
+            data == null -> {
+                LoadingState()
+            }
+
+            else -> {
+                LazyColumn(
+                    modifier = Modifier.testTag("tokens_list"),
+                    contentPadding = PaddingValues(CpaDimens.ScreenPadding),
+                    verticalArrangement = Arrangement.spacedBy(CpaDimens.TileGap),
+                ) {
+                    content(data)
                 }
             }
         }
@@ -182,7 +211,7 @@ private fun Totals(overview: TokenOverviewDto) {
 }
 
 @Composable
-private fun Stat(
+internal fun Stat(
     label: Int,
     value: String,
     tag: String,

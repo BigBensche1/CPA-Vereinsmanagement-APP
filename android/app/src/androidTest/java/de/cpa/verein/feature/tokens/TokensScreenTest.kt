@@ -66,7 +66,7 @@ class TokensScreenTest {
         compose.setContent {
             CpaVereinTheme {
                 TokensContent(
-                    TokensUiState(overview = overview, loading = false),
+                    TokensUiState(data = overview, loading = false),
                     onBack = { back = true },
                     onRetry = {},
                 )
@@ -90,7 +90,7 @@ class TokensScreenTest {
         compose.setContent {
             CpaVereinTheme {
                 TokensContent(
-                    TokensUiState(overview = empty, loading = false),
+                    TokensUiState(data = empty, loading = false),
                     onBack = {},
                     onRetry = {},
                 )
