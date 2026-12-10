@@ -17,11 +17,16 @@ import androidx.test.platform.app.InstrumentationRegistry
 import de.cpa.verein.R
 import de.cpa.verein.core.network.ActivityDto
 import de.cpa.verein.core.network.BookingDto
+import de.cpa.verein.core.network.FieldDto
+import de.cpa.verein.core.network.GameDto
+import de.cpa.verein.core.network.GameFieldDto
 import de.cpa.verein.core.network.MeResponse
 import de.cpa.verein.core.network.MemberDto
 import de.cpa.verein.core.network.MemberHoursDto
 import de.cpa.verein.core.network.MemberTokensDto
 import de.cpa.verein.core.network.MonthMinutesDto
+import de.cpa.verein.core.network.MySignupDto
+import de.cpa.verein.core.network.SignupDto
 import de.cpa.verein.core.network.TimeEntryDto
 import de.cpa.verein.core.network.TimeOverviewDto
 import de.cpa.verein.core.network.TimeSummaryDto
@@ -33,6 +38,15 @@ import de.cpa.verein.feature.auth.LoginContent
 import de.cpa.verein.feature.auth.LoginUiState
 import de.cpa.verein.feature.auth.RedeemContent
 import de.cpa.verein.feature.auth.RedeemUiState
+import de.cpa.verein.feature.calendar.FieldsContent
+import de.cpa.verein.feature.calendar.FieldsUiState
+import de.cpa.verein.feature.calendar.GameCalendarContent
+import de.cpa.verein.feature.calendar.GameDetailContent
+import de.cpa.verein.feature.calendar.GameFormContent
+import de.cpa.verein.feature.calendar.GameFormUiState
+import de.cpa.verein.feature.calendar.GameListUiState
+import de.cpa.verein.feature.calendar.SignupAdmin
+import de.cpa.verein.feature.calendar.toInput
 import de.cpa.verein.feature.home.HomeContent
 import de.cpa.verein.feature.members.MembersContent
 import de.cpa.verein.feature.members.MembersUiState
@@ -457,6 +471,133 @@ class ScreenshotTest {
                 onMove = { _, _ -> },
                 onDelete = {},
                 tokens = TokenChipState(51, {}),
+            )
+        }
+
+    private val field = GameFieldDto("f1", "Waldgelände St. Nikola", "Achleiten 10, 4381 St. Nikola", "Parken beim Hof")
+    private val games =
+        listOf(
+            GameDto(
+                "g1",
+                "2026-12-12T09:00:00.000Z",
+                field,
+                signedUpCount = 18,
+                endsAt = "2026-12-12T15:00:00.000Z",
+                priceCents = 1250,
+                maxPlayers = 24,
+                signupDeadline = "2026-12-11T17:00:00.000Z",
+                notes = "Mittagessen inklusive. Bitte Schutzbrille mitnehmen.",
+                mySignup = MySignupDto(2),
+            ),
+            GameDto(
+                "g2",
+                "2026-12-21T09:00:00.000Z",
+                field.copy(name = "Halle Linz"),
+                signedUpCount = 30,
+                maxPlayers = 30,
+                full = true,
+            ),
+            GameDto("g3", "2027-01-04T09:00:00.000Z", field, signedUpCount = 4, cancelled = true, signupOpen = false),
+        )
+
+    @Test
+    fun gameCalendar() =
+        shoot("16-spielkalender") {
+            GameCalendarContent(
+                GameListUiState(games = LoadUiState(data = games, loading = false)),
+                onBack = {},
+                onRetry = {},
+                onShowPast = {},
+                onOpenGame = {},
+                tokens = TokenChipState(4, {}),
+            )
+        }
+
+    @Test
+    fun gameDetail() =
+        shoot("17-spiel") {
+            GameDetailContent(
+                LoadUiState(data = games.first(), loading = false),
+                onBack = {},
+                onRetry = {},
+                tokens = TokenChipState(4, {}),
+                onSignUp = { _, _ -> },
+                onEdit = {},
+            )
+        }
+
+    @Test
+    fun gameDetailVorstand() =
+        shoot("20-spiel-vorstand") {
+            GameDetailContent(
+                LoadUiState(
+                    data =
+                        games.first().copy(
+                            signedUpCount = 6,
+                            signups =
+                                listOf(
+                                    SignupDto("m1", "Anna Berger", 0),
+                                    SignupDto("m2", "Bernd Huber", 2),
+                                    SignupDto("m3", "Carla Moser", 1),
+                                ),
+                        ),
+                    loading = false,
+                ),
+                onBack = {},
+                onRetry = {},
+                tokens = TokenChipState(4, {}),
+                onSignUp = { _, _ -> },
+                onEdit = {},
+                admin =
+                    SignupAdmin(members = emptyList(), onLoadMembers = {}, onSignUp = {
+                        _,
+                        _,
+                        _,
+                        ->
+                    }, onRemove = {}),
+            )
+        }
+
+    private val fieldList =
+        listOf(
+            FieldDto("f1", "Waldgelände St. Nikola", "Achleiten 10, 4381 St. Nikola", "Parken beim Hof", inUse = true),
+            FieldDto("f2", "Halle Linz", "Industriezeile 12, 4020 Linz", inUse = true),
+            FieldDto("f3", "Steinbruch", "Am Bruch 1, 4381 St. Nikola", active = false),
+        )
+
+    @Test
+    fun gameForm() =
+        shoot("18-spiel-bearbeiten") {
+            GameFormContent(
+                GameFormUiState(
+                    isEdit = true,
+                    input = games.first().toInput(),
+                    fields = fieldList,
+                    signedUpCount = 18,
+                    loading = false,
+                    loaded = true,
+                ),
+                onBack = {},
+                onChange = {},
+                onSave = {},
+                onSetCancelled = {},
+                onDelete = {},
+                onOpenFields = {},
+                tokens = TokenChipState(4, {}),
+            )
+        }
+
+    @Test
+    fun fields() =
+        shoot("19-spielfelder") {
+            FieldsContent(
+                FieldsUiState(fields = fieldList, loading = false),
+                onBack = {},
+                onAdd = { true },
+                onEdit = { _, _ -> true },
+                onSetActive = { _, _ -> },
+                onDelete = {},
+                tokens = TokenChipState(4, {}),
             )
         }
 }

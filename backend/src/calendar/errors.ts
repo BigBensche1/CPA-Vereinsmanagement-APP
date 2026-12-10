@@ -25,3 +25,12 @@ export const gameHasSignups = () =>
     "GAME_HAS_SIGNUPS",
     "Für dieses Spiel gibt es Anmeldungen. Bitte absagen statt löschen.",
   );
+export const gameCancelled = () =>
+  new ApiError(409, "GAME_CANCELLED", "Dieses Spiel wurde abgesagt.");
+export const signupClosed = () =>
+  new ApiError(409, "SIGNUP_CLOSED", "Die Anmeldung für dieses Spiel ist geschlossen.");
+export const gameFull = () =>
+  new ApiError(409, "GAME_FULL", "Das Spiel ist ausgebucht. Es sind nicht mehr genug Plätze frei.");
+export const notSignedUp = () =>
+  new ApiError(404, "NOT_SIGNED_UP", "Für dieses Spiel gibt es keine Anmeldung.");
+export const memberNotFound = () => new ApiError(404, "NOT_FOUND", "Mitglied nicht gefunden.");

@@ -12,7 +12,7 @@ import {
   invalidTimes,
 } from "./errors.js";
 import { findField } from "./fields.js";
-import { findGame, listGames } from "./service.js";
+import { findGame, listGames, listSignups } from "./service.js";
 
 const IdParam = z.object({ id: z.uuid() });
 const Instant = z.iso.datetime({ offset: true }).transform((s) => new Date(s));
@@ -67,7 +67,9 @@ export const gameRoutes = securedRouter()
     const { db, config, member } = c.var;
     const game = await findGame(db, c.req.valid("param").id, member.id, config.now());
     if (!game) throw gameNotFound();
-    return c.json(game);
+    // Names only for the Vorstand; members see the count (SPEC-calendar decision 4).
+    if (!c.var.permissions.includes("calendar.write")) return c.json(game);
+    return c.json({ ...game, signups: await listSignups(db, game.id) });
   })
   .post("/", requirePermission("calendar.write"), validate("json", GameSchema), async (c) => {
     const { db, config, member } = c.var;
