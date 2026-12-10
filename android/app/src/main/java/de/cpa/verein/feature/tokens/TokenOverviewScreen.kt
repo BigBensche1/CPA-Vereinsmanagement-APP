@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -170,7 +171,9 @@ fun MemberTokensContent(
             }
         },
     ) { padding ->
-        LoadedList(state, padding, onRetry) { overview ->
+        // Room below the last booking so the "Buchen" button never covers its cancel action.
+        val fabSpace = if (onBook != null) 88.dp else 0.dp
+        LoadedList(state, padding, onRetry, bottomSpace = fabSpace) { overview ->
             tokenOverview(
                 overview,
                 header = {

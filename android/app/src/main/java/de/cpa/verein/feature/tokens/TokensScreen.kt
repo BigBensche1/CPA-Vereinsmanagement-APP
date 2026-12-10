@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -94,6 +95,7 @@ internal fun <T : Any> LoadedList(
     state: LoadUiState<T>,
     padding: PaddingValues,
     onRetry: () -> Unit,
+    bottomSpace: Dp = 0.dp,
     content: LazyListScope.(T) -> Unit,
 ) {
     Column(Modifier.fillMaxSize().padding(padding)) {
@@ -111,7 +113,13 @@ internal fun <T : Any> LoadedList(
             else -> {
                 LazyColumn(
                     modifier = Modifier.testTag("tokens_list"),
-                    contentPadding = PaddingValues(CpaDimens.ScreenPadding),
+                    contentPadding =
+                        PaddingValues(
+                            start = CpaDimens.ScreenPadding,
+                            top = CpaDimens.ScreenPadding,
+                            end = CpaDimens.ScreenPadding,
+                            bottom = CpaDimens.ScreenPadding + bottomSpace,
+                        ),
                     verticalArrangement = Arrangement.spacedBy(CpaDimens.TileGap),
                 ) {
                     content(data)
