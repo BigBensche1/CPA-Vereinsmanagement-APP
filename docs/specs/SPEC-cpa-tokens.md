@@ -5,7 +5,7 @@ Module map: [CAPABILITY-MAP.md](CAPABILITY-MAP.md), decisions 10 and 19. Depends
 
 ## Objective
 
-Members earn CPA Tokens for the hours they log (5 tokens per hour) and can spend them. Every member sees their balance as the poker chip top right on every screen and, on tapping it, an overview of what they earned and spent. The Vorstand and the Kassenwart book spends and see every member's balance; the Vorstand also books bonus and correction bookings.
+Members earn CPA Tokens for the hours they log (**1 token per 3 hours**, decision 4) and can spend them. Every member sees their balance as the poker chip top right on every screen and, on tapping it, an overview of what they earned and spent. The Vorstand and the Kassenwart book spends and see every member's balance; the Vorstand also books bonus and correction bookings.
 
 ### User stories
 
@@ -19,12 +19,12 @@ Members earn CPA Tokens for the hours they log (5 tokens per hour) and can spend
 
 ### Rules
 
-- **Earned** = floor(total logged minutes of the member, all time / 12), i.e. 5 per hour, whole tokens, rounded down on the **total** (time-tracking decision 4). Not stored; always computed from `time_entries`, so edits and deletes of hours are reflected at once.
+- **Earned** = floor(total logged minutes of the member, all time / 180), i.e. 1 token per 3 hours, whole tokens, rounded down on the **total**; the remainder carries over (2 h now + 1 h later = 1 token) (time-tracking decision 4). Not stored; always computed from `time_entries`, so edits and deletes of hours are reflected at once.
 - **Bookings** are stored in a ledger: positive (bonus, correction +) or negative (spend, correction −), whole tokens, 1 to 10,000 per booking, reason required (≤ 200 characters).
 - **Balance** = earned + sum of active (not cancelled) bookings.
 - **No negative balance through a spend**: a spend (or negative correction) larger than the current balance is rejected (`INSUFFICIENT_TOKENS`). If a balance later drops below 0 because hours were deleted, it is shown as negative (red) and nothing else happens.
 - **Cancel instead of delete**: a booking is never deleted; cancelling marks it with who and when, and it no longer counts.
-- **Monthly history** of earned tokens is shown per month as floor(minutes of that month / 12) for orientation; the balance itself uses the all-time total, so the months may add up to a few tokens less than "verdient". The screen explains this in one line.
+- **Monthly history** shows the **hours** logged per month (not tokens, since most months would round to 0), plus "noch X Std bis zum nächsten Token" under the balance. Earned tokens are only computed on the all-time total.
 - **No expiry** of tokens (decision 3).
 - **Spends are free text** for now (decision 1). Later, the Vorstand or Kassenwart can define fixed **packages** (name + token price) to pick from; the ledger is built so a booking can later reference a package without changing existing rows.
 - **Deactivated members** keep their tokens and bookings; they appear marked in the Vorstand list.
@@ -74,14 +74,14 @@ New error codes: `INSUFFICIENT_TOKENS`, `BOOKING_CANCELLED` (already cancelled).
 As before. Token maths in one place:
 
 ```ts
-export const MINUTES_PER_TOKEN = 12; // 5 tokens per hour
+export const MINUTES_PER_TOKEN = 180; // 1 token per 3 hours (decision 4)
 export const earnedTokens = (totalMinutes: number) => Math.floor(totalMinutes / MINUTES_PER_TOKEN);
 ```
 
 ## Testing Strategy
 
 - **Permission matrix**: all new endpoints × roles.
-- **Backend**: earned from total (e.g. 11 min → 0, 12 → 1, 60 → 5, 3 × 10 min → 2); balance follows hour edits/deletes; spend > balance → 409; bonus/correction; cancel (twice → 409); cancelled bookings don't count; member can't read others (403 on overview / member route); `/me` balance equals `/tokens` balance; monthly history.
+- **Backend**: earned from total (e.g. 179 min → 0, 180 → 1, 359 → 1, 360 → 2, 2 h + 1 h in two entries → 1); "minutes to next token"; balance follows hour edits/deletes; spend > balance → 409; bonus/correction; cancel (twice → 409); cancelled bookings don't count; member can't read others (403 on overview / member route); `/me` balance equals `/tokens` balance; monthly history.
 - **Android unit**: formatting, booking form validation (amount, reason, kind sign).
 - **Android UI**: chip shows the API balance; tap opens my overview with history; Vorstand sees overview and books a spend, balance updates; Mitglied has no booking UI.
 - **Screenshots**: my tokens, Vorstand overview, member detail with booking dialog.
@@ -89,7 +89,7 @@ export const earnedTokens = (totalMinutes: number) => Math.floor(totalMinutes / 
 ## Boundaries
 
 - **Always:** compute earned tokens on the server from the hours; check permissions on the server; German strings; reuse the app-shell components and the poker chip.
-- **Ask first:** changing the rate (5/hour); any link from tokens to money (finances) or to inventory/game prices.
+- **Ask first:** changing the rate (1 per 3 hours); any link from tokens to money (finances) or to inventory/game prices.
 - **Never:** store a running balance that can drift from the hours; delete bookings; let members book tokens for themselves; show hours of other members to the Kassenwart (only token numbers).
 
 ## Success Criteria
@@ -105,6 +105,7 @@ export const earnedTokens = (totalMinutes: number) => Math.floor(totalMinutes / 
 1. **What tokens are spent on**: free text for now. Later, fixed **packages** that the Vorstand or Kassenwart define (follow-up, not in this module).
 2. **Kassenwart**: yes, may book spends (and therefore sees all balances).
 3. **Expiry**: no, tokens never expire.
+4. **Rate** (changed 2026-12-10): **3 hours = 1 token** (was 5 per hour in the capability map).
 
 Kept from the draft (not objected): only Vorstand books bonus and corrections; a spend can't push the balance below 0, deleted hours may make it negative.
 

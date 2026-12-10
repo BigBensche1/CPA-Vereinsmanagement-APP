@@ -28,7 +28,7 @@ Assumption: one person can hold several roles (e.g. Vorstand + Kassenwart); righ
 | `inventory` | Inventar / stock list: Vorstand maintains items (category, item no., name, joule for weapons, value, lending price, picture; see decision 15). Members may view it. Stock status, reservation for games and hand-out tracking are to-dos (decisions 15–17) | identity-roles, app-shell |
 | `finances` | Ausgaben + Einnahmen, each booked to the official account (Vereinskonto) or the unofficial cash box (Barkasse); optional receipt photo on expenses; Kassenwart records, Vorstand views all | identity-roles, app-shell |
 | `vorstand-dashboard` | Vorstand-only overview: expense/income charts, balance of Vereinskonto and Barkasse, open Hilfebox requests, hours summary | finances, time-tracking, help-box |
-| `cpa-tokens` | CPA Tokens: points earned from logged hours at **5 tokens per hour** (1 token per 12 minutes, whole tokens, rounded down) and spent (details open); balance = earned minus spent, shown top right on every screen; recalculated when hours are edited or deleted | time-tracking, app-shell |
+| `cpa-tokens` | CPA Tokens: points earned from logged hours at **1 token per 3 hours** (changed 2026-12-10; was 5 per hour; whole tokens, rounded down on the total) and spent (details open); balance = earned minus spent, shown top right on every screen; recalculated when hours are edited or deleted | time-tracking, app-shell |
 | `notifications` | Push notifications via Firebase Cloud Messaging (new announcement, new calendar event, new Hilfebox request, request answered) | identity-roles; hooked into announcements, calendar, help-box |
 
 ## Build order
