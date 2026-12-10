@@ -1,7 +1,10 @@
 package de.cpa.verein.core.network
 
 import kotlinx.serialization.Serializable
+import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -17,7 +20,27 @@ interface CalendarApi {
     suspend fun game(
         @Path("id") id: String,
     ): GameDto
+
+    /** Signs me (or, for the Vorstand, [SignupRequest.memberId]) up, or changes the guests. */
+    @PUT("calendar/games/{id}/signup")
+    suspend fun signUp(
+        @Path("id") gameId: String,
+        @Body body: SignupRequest,
+    ): GameDto
+
+    /** Cancels my sign-up, or with [memberId] (Vorstand) someone else's. */
+    @DELETE("calendar/games/{id}/signup")
+    suspend fun leave(
+        @Path("id") gameId: String,
+        @Query("memberId") memberId: String? = null,
+    ): GameDto
 }
+
+@Serializable
+data class SignupRequest(
+    val guests: Int,
+    val memberId: String? = null,
+)
 
 /**
  * One game. Times are ISO instants. [signups] (names) is only sent to the Vorstand; everyone else

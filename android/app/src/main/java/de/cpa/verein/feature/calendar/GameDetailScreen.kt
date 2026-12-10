@@ -17,6 +17,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -43,6 +46,7 @@ fun GameDetailScreen(
     viewModel: GameDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val signup by viewModel.signup.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.reload() }
     GameDetailContent(
@@ -58,6 +62,10 @@ fun GameDetailScreen(
                 // No maps app installed: nothing to open.
             }
         },
+        signup = signup,
+        onSignUp = { guests, done -> viewModel.signUp(guests, onDone = done) },
+        onLeave = { viewModel.leave() },
+        onClearError = viewModel::clearError,
     )
 }
 
@@ -72,9 +80,15 @@ fun GameDetailContent(
     onRetry: () -> Unit,
     tokens: TokenChipState? = null,
     onOpenMap: (String) -> Unit = {},
+    signup: SignupUiState = SignupUiState(),
+    onSignUp: ((guests: Int, onDone: () -> Unit) -> Unit)? = null,
+    onLeave: () -> Unit = {},
+    onClearError: () -> Unit = {},
     actions: LazyListScope.(GameDto) -> Unit = {},
 ) {
     val game = state.data
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var leaving by rememberSaveable { mutableStateOf(false) }
     CpaScaffold(
         title = game?.let { formatGameDay(it.startsAt) } ?: stringResource(R.string.calendar_game),
         tokens = tokens,
@@ -97,6 +111,23 @@ fun GameDetailContent(
                         contentPadding = PaddingValues(CpaDimens.ScreenPadding),
                         verticalArrangement = Arrangement.spacedBy(CpaDimens.TileGap),
                     ) {
+                        item(key = "tile") { GameTile(game, onClick = null) }
+                        if (onSignUp != null) {
+                            item(key = "signup") {
+                                SignupSection(
+                                    game,
+                                    signup,
+                                    onEdit = {
+                                        onClearError()
+                                        editing = true
+                                    },
+                                    onLeave = {
+                                        onClearError()
+                                        leaving = true
+                                    },
+                                )
+                            }
+                        }
                         gameDetails(game, onOpenMap)
                         actions(game)
                     }
@@ -104,13 +135,32 @@ fun GameDetailContent(
             }
         }
     }
+    if (game != null && onSignUp != null && editing) {
+        SignupDialog(
+            initialGuests = game.mySignup?.guests ?: 0,
+            maxGuests = maxGuestsFor(game),
+            isChange = game.mySignup != null,
+            saving = signup.saving,
+            error = signup.error,
+            onDismiss = { editing = false },
+            onConfirm = { guests -> onSignUp(guests) { editing = false } },
+        )
+    }
+    if (leaving) {
+        LeaveDialog(
+            onDismiss = { leaving = false },
+            onConfirm = {
+                leaving = false
+                onLeave()
+            },
+        )
+    }
 }
 
 private fun LazyListScope.gameDetails(
     game: GameDto,
     onOpenMap: (String) -> Unit,
 ) {
-    item { GameTile(game, onClick = null) }
     item {
         CpaListTile(
             title = game.field.name,

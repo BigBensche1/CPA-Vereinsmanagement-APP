@@ -7,6 +7,7 @@ import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.cpa.verein.core.network.CalendarApi
 import de.cpa.verein.core.network.GameDto
+import de.cpa.verein.core.network.SignupRequest
 import de.cpa.verein.core.network.apiErrorCode
 import de.cpa.verein.feature.time.loadError
 import de.cpa.verein.feature.tokens.LoadUiState
@@ -75,6 +76,45 @@ class GameCalendarViewModel
 class GameDetailViewModel
     @Inject
     constructor(
-        api: CalendarApi,
+        private val api: CalendarApi,
         savedStateHandle: SavedStateHandle,
-    ) : LoadViewModel<GameDto>({ api.game(savedStateHandle.toRoute<GameDetailRoute>().gameId) })
+    ) : LoadViewModel<GameDto>({ api.game(savedStateHandle.toRoute<GameDetailRoute>().gameId) }) {
+        private val gameId = savedStateHandle.toRoute<GameDetailRoute>().gameId
+
+        private val mutableSignup = MutableStateFlow(SignupUiState())
+        val signup: StateFlow<SignupUiState> = mutableSignup.asStateFlow()
+
+        /** Signs up or changes the guests; [onDone] runs after success (e.g. to close the dialog). */
+        fun signUp(
+            guests: Int,
+            memberId: String? = null,
+            onDone: () -> Unit = {},
+        ) = perform(onDone) { api.signUp(gameId, SignupRequest(guests, memberId)) }
+
+        fun leave(memberId: String? = null) = perform { api.leave(gameId, memberId) }
+
+        fun clearError() = mutableSignup.update { it.copy(error = null) }
+
+        private fun perform(
+            onDone: () -> Unit = {},
+            block: suspend () -> GameDto,
+        ) {
+            if (mutableSignup.value.saving) return
+            mutableSignup.value = SignupUiState(saving = true)
+            viewModelScope.launch {
+                try {
+                    val game = block()
+                    // Sign-up calls answer without names; the Vorstand's list comes from a reload.
+                    val withNames = state.value.data?.signups != null
+                    mutableSignup.value = SignupUiState()
+                    mutableState.update { it.copy(data = game.copy(signups = it.data?.signups)) }
+                    onDone()
+                    if (withNames) reload()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    mutableSignup.value = SignupUiState(error = signupError(e.apiErrorCode()))
+                }
+            }
+        }
+    }

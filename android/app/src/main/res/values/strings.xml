@@ -204,4 +204,24 @@
     <string name="calendar_open_map">Karte</string>
     <string name="calendar_deadline">Anmeldeschluss</string>
     <string name="calendar_notes">Infos vom Vorstand</string>
+    <string name="calendar_not_signed_up">Du bist noch nicht angemeldet</string>
+    <string name="calendar_join">Anmelden</string>
+    <string name="calendar_edit_guests">Gäste ändern</string>
+    <string name="calendar_leave">Abmelden</string>
+    <string name="calendar_stay">Dabei bleiben</string>
+    <string name="calendar_leave_confirm">Wirklich vom Spiel abmelden? Deine Gäste werden mit abgemeldet.</string>
+    <string name="calendar_guests_question">Wie viele Gäste bringst du mit?</string>
+    <string name="calendar_guests_minus">Ein Gast weniger</string>
+    <string name="calendar_guests_plus">Ein Gast mehr</string>
+    <plurals name="calendar_places">
+        <item quantity="one">%1$d Platz (nur du)</item>
+        <item quantity="other">%1$d Plätze (du + Gäste)</item>
+    </plurals>
+    <string name="calendar_reason_cancelled">Das Spiel wurde abgesagt.</string>
+    <string name="calendar_reason_closed">Die Anmeldung ist geschlossen.</string>
+    <string name="calendar_reason_full">Das Spiel ist ausgebucht.</string>
+    <string name="calendar_error_full">Es sind nicht mehr genug Plätze frei.</string>
+    <string name="calendar_error_closed">Die Anmeldung ist inzwischen geschlossen.</string>
+    <string name="calendar_error_cancelled">Das Spiel wurde abgesagt.</string>
+    <string name="calendar_error_not_signed_up">Diese Anmeldung gibt es nicht mehr.</string>
 </resources>
