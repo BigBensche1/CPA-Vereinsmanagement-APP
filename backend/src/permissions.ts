@@ -10,6 +10,9 @@ export const PERMISSIONS = [
   "time.all.read",
   "time.all.write",
   "tokens.own.read",
+  "tokens.all.read",
+  "tokens.spend.write",
+  "tokens.all.write",
   "calendar.read",
   "calendar.write",
   "announcements.read",
@@ -39,11 +42,20 @@ const MITGLIED: Permission[] = [
 /** Single source of truth for role → permission mapping (SPEC-identity-roles, "Roles and permissions"). */
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   MITGLIED,
-  KASSENWART: [...MITGLIED, "finance.read", "finance.write"],
+  KASSENWART: [
+    ...MITGLIED,
+    "tokens.all.read",
+    "tokens.spend.write",
+    "finance.read",
+    "finance.write",
+  ],
   VORSTAND: [
     ...MITGLIED,
     "time.all.read",
     "time.all.write",
+    "tokens.all.read",
+    "tokens.spend.write",
+    "tokens.all.write",
     "calendar.write",
     "announcements.write",
     "helpbox.review",

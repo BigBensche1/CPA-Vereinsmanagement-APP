@@ -107,6 +107,10 @@ object ApiModule {
 
     @Provides
     @Singleton
+    fun tokensApi(client: OkHttpClient): TokensApi = retrofit(client).create(TokensApi::class.java)
+
+    @Provides
+    @Singleton
     fun authGateway(
         api: AuthApi,
         tokenStore: TokenStore,
