@@ -16,12 +16,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import de.cpa.verein.R
 import de.cpa.verein.core.network.ActivityDto
+import de.cpa.verein.core.network.BookingDto
 import de.cpa.verein.core.network.MeResponse
 import de.cpa.verein.core.network.MemberDto
 import de.cpa.verein.core.network.MemberHoursDto
+import de.cpa.verein.core.network.MonthMinutesDto
 import de.cpa.verein.core.network.TimeEntryDto
 import de.cpa.verein.core.network.TimeOverviewDto
 import de.cpa.verein.core.network.TimeSummaryDto
+import de.cpa.verein.core.network.TokenOverviewDto
 import de.cpa.verein.feature.auth.LoginContent
 import de.cpa.verein.feature.auth.LoginUiState
 import de.cpa.verein.feature.auth.RedeemContent
@@ -42,6 +45,7 @@ import de.cpa.verein.feature.time.TimeEntryFormContent
 import de.cpa.verein.feature.time.TimeOverviewContent
 import de.cpa.verein.feature.time.YearUiState
 import de.cpa.verein.feature.tokens.TokensContent
+import de.cpa.verein.feature.tokens.TokensUiState
 import de.cpa.verein.ui.components.CpaListTile
 import de.cpa.verein.ui.components.CpaScaffold
 import de.cpa.verein.ui.components.PokerChip
@@ -206,7 +210,56 @@ class ScreenshotTest {
         }
 
     @Test
-    fun tokens() = shoot("08-tokens") { TokensContent(balance = 0, onBack = {}) }
+    fun tokens() =
+        shoot("08-tokens") {
+            TokensContent(
+                TokensUiState(
+                    overview =
+                        TokenOverviewDto(
+                            earned = 5,
+                            spent = 2,
+                            adjustments = 1,
+                            balance = 4,
+                            bookings =
+                                listOf(
+                                    BookingDto(
+                                        "b1",
+                                        "spend",
+                                        -2,
+                                        "Leihgebühr Spieltag 14.12.",
+                                        "2026-12-06T10:00:00Z",
+                                        "Benji",
+                                    ),
+                                    BookingDto(
+                                        "b2",
+                                        "bonus",
+                                        1,
+                                        "Helfer beim Platzbau",
+                                        "2026-11-20T10:00:00Z",
+                                        "Benji",
+                                    ),
+                                    BookingDto(
+                                        "b3",
+                                        "spend",
+                                        -1,
+                                        "Getränke",
+                                        "2026-11-02T10:00:00Z",
+                                        "Benji",
+                                        cancelledAt = "2026-11-03T10:00:00Z",
+                                        cancelledByName = "Benji",
+                                    ),
+                                ),
+                            totalMinutes = 960,
+                            minutesToNextToken = 120,
+                            months = listOf(MonthMinutesDto("2026-12", 495), MonthMinutesDto("2026-11", 465)),
+                        ),
+                    loading = false,
+                ),
+                onBack = {},
+                onRetry = {},
+                tokens = TokenChipState(4, null),
+            )
+        }
 
     private val timeEntries =
         listOf(
