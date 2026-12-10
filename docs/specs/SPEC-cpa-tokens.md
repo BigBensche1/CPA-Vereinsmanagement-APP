@@ -1,6 +1,6 @@
 # Spec: cpa-tokens (CPA Tokens)
 
-Status: APPROVED by Benji 2026-12-10 (his answers are in "Decisions" at the end)
+Status: DONE (merged 2026-12-10, PRs 34–40; phone check by Benji 2026-12-10). Approved by Benji 2026-12-10 (his answers are in "Decisions" at the end)
 Module map: [CAPABILITY-MAP.md](CAPABILITY-MAP.md), decisions 10 and 19. Depends on time-tracking and app-shell (both done).
 
 ## Objective

@@ -22,13 +22,14 @@ Assumption: one person can hold several roles (e.g. Vorstand + Kassenwart); righ
 | `identity-roles` | Login, member accounts (invite-only), role assignment, permission checks on app and backend | — |
 | `app-shell` | Tile home screen, role-dependent tiles, navigation, theming, shared table/list components | identity-roles |
 | `announcements` | Informationen: Vorstand posts, everyone reads, newest first | identity-roles, app-shell |
-| `calendar` | Vereinstermine and **Spieltermine** (planned Airsoft games): Vorstand creates/edits, everyone views (month + list). Game dates (field from a Vorstand-maintained list, price, sign-ups with guests) get a flyer-style view, see decision 14 | identity-roles, app-shell |
+| `calendar` | **Spielkalender**: planned Airsoft games (field from a Vorstand-maintained list, price, max. players, deadline, sign-ups with guests) in a flyer-style tile list; only the Vorstand sees names (decisions 14, 21) | identity-roles, app-shell |
 | `time-tracking` | Zeitbuchungen: members log hours (date, duration, activity) and see only their own; Vorstand sees all + totals; no approval step | identity-roles, app-shell |
 | `help-box` | Hilfebox: members submit requests; Vorstand reviews, sets status, replies | identity-roles, app-shell |
 | `inventory` | Inventar / stock list: Vorstand maintains items (category, item no., name, joule for weapons, value, lending price, picture; see decision 15). Members may view it. Stock status, reservation for games and hand-out tracking are to-dos (decisions 15–17) | identity-roles, app-shell |
 | `finances` | Ausgaben + Einnahmen, each booked to the official account (Vereinskonto) or the unofficial cash box (Barkasse); optional receipt photo on expenses; Kassenwart records, Vorstand views all | identity-roles, app-shell |
 | `vorstand-dashboard` | Vorstand-only overview: expense/income charts, balance of Vereinskonto and Barkasse, open Hilfebox requests, hours summary | finances, time-tracking, help-box |
 | `cpa-tokens` | CPA Tokens: points earned from logged hours at **1 token per 3 hours** (changed 2026-12-10; was 5 per hour; whole tokens, rounded down on the total) and spent (details open); balance = earned minus spent, shown top right on every screen; recalculated when hours are edited or deleted | time-tracking, app-shell |
+| `club-calendar` | **Vereinskalender** (to-do, later): other club dates (Arbeitseinsatz, JHV, …); games shown too, marked with the CPA symbol (decision 21) | calendar |
 | `notifications` | Push notifications via Firebase Cloud Messaging (new announcement, new calendar event, new Hilfebox request, request answered) | identity-roles; hooked into announcements, calendar, help-box |
 
 ## Build order
@@ -79,6 +80,9 @@ identity-roles → app-shell → (announcements, calendar, time-tracking, help-b
     - **Everyone** sees only a **header**: general information about the event (field, date/time, price, number signed up; exact fields in the calendar spec).
     - **People with the day PIN and the Vorstand** additionally see **one tile per person who borrowed something** (members now, people registered on the web later), and on each tile what that person borrowed.
     - Tapping a person's tile opens the **return** for their lendings (Returned / Repair required / Losses, see 17).
+
+21. Calendar (2026-12-10): the `calendar` module is the **Spielkalender** only (games as tiles with the date in the tile header; optional max. players and sign-up deadline; members can cancel until the deadline; only the Vorstand sees names, members see the number). Other club dates go into a separate **Vereinskalender** later, where games are marked with the CPA symbol. Sharing the game list as an image: later.
+22. To do (2026-12-10, Benji): **check iOS compatibility** of the app. Today the app is native Android (decision 1: Kotlin + Compose); the backend API is platform-neutral. To check later: Compose Multiplatform / Kotlin Multiplatform vs. a separate iOS app, effort, Apple developer account and push via APNs.
 
 ## Answered questions
 

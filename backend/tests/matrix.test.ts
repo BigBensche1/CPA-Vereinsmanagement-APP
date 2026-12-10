@@ -42,6 +42,17 @@ const ENDPOINTS: { method: string; path: string; access: Access }[] = [
   { method: "GET", path: "/api/v1/tokens/members/:id", access: "tokens.all.read" },
   { method: "POST", path: "/api/v1/tokens/members/:id/bookings", access: "tokens.spend.write" },
   { method: "POST", path: "/api/v1/tokens/bookings/:id/cancel", access: "tokens.spend.write" },
+  { method: "GET", path: "/api/v1/calendar/fields", access: "calendar.read" },
+  { method: "POST", path: "/api/v1/calendar/fields", access: "calendar.write" },
+  { method: "PATCH", path: "/api/v1/calendar/fields/:id", access: "calendar.write" },
+  { method: "DELETE", path: "/api/v1/calendar/fields/:id", access: "calendar.write" },
+  { method: "GET", path: "/api/v1/calendar/games", access: "calendar.read" },
+  { method: "GET", path: "/api/v1/calendar/games/:id", access: "calendar.read" },
+  { method: "POST", path: "/api/v1/calendar/games", access: "calendar.write" },
+  { method: "PATCH", path: "/api/v1/calendar/games/:id", access: "calendar.write" },
+  { method: "DELETE", path: "/api/v1/calendar/games/:id", access: "calendar.write" },
+  { method: "PUT", path: "/api/v1/calendar/games/:id/signup", access: "calendar.read" },
+  { method: "DELETE", path: "/api/v1/calendar/games/:id/signup", access: "calendar.read" },
 ];
 
 const COMBINATIONS: Role[][] = [

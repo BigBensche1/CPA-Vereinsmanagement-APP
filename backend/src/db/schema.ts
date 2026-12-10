@@ -163,3 +163,61 @@ export const tokenBookings = pgTable(
     check("token_bookings_reason_check", sql`char_length(${t.reason}) between 1 and 200`),
   ],
 );
+
+/** Playing fields for games (SPEC-calendar), maintained by the Vorstand. */
+export const fields = pgTable("fields", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: citext("name").notNull().unique(),
+  address: text("address").notNull(),
+  notes: text("notes"),
+  active: boolean("active").notNull().default(true),
+  ...timestamps,
+});
+
+/** Planned Airsoft games (Spielkalender). */
+export const games = pgTable(
+  "games",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    fieldId: uuid("field_id")
+      .notNull()
+      .references(() => fields.id, { onDelete: "restrict" }),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    priceCents: integer("price_cents"),
+    maxPlayers: integer("max_players"),
+    signupDeadline: timestamp("signup_deadline", { withTimezone: true }),
+    notes: text("notes"),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    createdBy: uuid("created_by").references(() => members.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [
+    index("games_starts_at_idx").on(t.startsAt),
+    check("games_price_check", sql`${t.priceCents} between 0 and 99999`),
+    check("games_max_players_check", sql`${t.maxPlayers} between 1 and 500`),
+    check("games_notes_length_check", sql`char_length(${t.notes}) <= 1000`),
+    check("games_ends_after_start_check", sql`${t.endsAt} > ${t.startsAt}`),
+    check("games_deadline_check", sql`${t.signupDeadline} <= ${t.startsAt}`),
+  ],
+);
+
+/** A member's sign-up for a game, with the number of guests they bring. */
+export const gameSignups = pgTable(
+  "game_signups",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    guests: integer("guests").notNull().default(0),
+    createdBy: uuid("created_by").references(() => members.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.memberId] }),
+    check("game_signups_guests_check", sql`${t.guests} between 0 and 10`),
+  ],
+);
