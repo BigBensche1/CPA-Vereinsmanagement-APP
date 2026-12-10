@@ -6,6 +6,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.cpa.verein.core.network.BookingDto
+import de.cpa.verein.core.network.BookingRequest
 import de.cpa.verein.core.network.TokenBalancesDto
 import de.cpa.verein.core.network.TokenOverviewDto
 import de.cpa.verein.core.network.TokensApi
@@ -78,12 +80,50 @@ class TokenOverviewViewModel
         api: TokensApi,
     ) : LoadViewModel<TokenBalancesDto>({ api.overview() })
 
+data class BookingUiState(
+    val saving: Boolean = false,
+    @StringRes val error: Int? = null,
+)
+
 @HiltViewModel
 class MemberTokensViewModel
     @Inject
     constructor(
         savedStateHandle: SavedStateHandle,
-        api: TokensApi,
+        private val api: TokensApi,
     ) : LoadViewModel<TokenOverviewDto>({ api.member(savedStateHandle.toRoute<MemberTokensRoute>().memberId) }) {
         val route = savedStateHandle.toRoute<MemberTokensRoute>()
+
+        private val _booking = MutableStateFlow(BookingUiState())
+        val booking: StateFlow<BookingUiState> = _booking.asStateFlow()
+
+        /** Books tokens; [onDone] runs after success (e.g. to close the dialog). */
+        fun book(
+            request: BookingRequest,
+            onDone: () -> Unit = {},
+        ) = perform(onDone) { api.book(route.memberId, request) }
+
+        fun cancel(booking: BookingDto) = perform { api.cancel(booking.id) }
+
+        fun clearError() = _booking.update { it.copy(error = null) }
+
+        private fun perform(
+            onDone: () -> Unit = {},
+            block: suspend () -> Unit,
+        ) {
+            if (_booking.value.saving) return
+            _booking.update { BookingUiState(saving = true) }
+            viewModelScope.launch {
+                try {
+                    block()
+                    _booking.update { BookingUiState() }
+                    onDone()
+                    reload()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    _booking.update { BookingUiState(error = bookingError(e.apiErrorCode())) }
+                }
+            }
+        }
     }
