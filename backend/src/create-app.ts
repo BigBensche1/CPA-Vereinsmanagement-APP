@@ -5,6 +5,8 @@ import type { Db } from "./db/client.js";
 import { handleError } from "./errors.js";
 import { meRoutes } from "./members/me.js";
 import { memberRoutes } from "./members/routes.js";
+import { fieldRoutes } from "./calendar/fields.js";
+import { gameRoutes } from "./calendar/games.js";
 import { setupRoutes } from "./setup/routes.js";
 import { tokenRoutes } from "./tokens/routes.js";
 import { activityRoutes } from "./time/activities.js";
@@ -58,7 +60,9 @@ export function createApp(db: Db, config: Partial<AppConfig> & Pick<AppConfig, "
   app.route("/time/entries", entryRoutes);
   app.route("/time/summary", summaryRoutes);
   app.route("/tokens", tokenRoutes);
-  app.route("/time", overviewRoutes); // /time/overview, /time/members/:id/entries
+  app.route("/time", overviewRoutes);
+  app.route("/calendar/fields", fieldRoutes);
+  app.route("/calendar/games", gameRoutes); // /time/overview, /time/members/:id/entries
 
   return app;
 }

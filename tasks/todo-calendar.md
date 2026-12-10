@@ -2,7 +2,7 @@
 
 Plan: [plan-calendar.md](plan-calendar.md)
 
-- [ ] T1 Fields and games API (M)
+- [x] T1 Fields and games API (M)
 - [ ] T2 Sign-ups with capacity, deadline and privacy (M)
 - [ ] Checkpoint: Backend
 - [ ] T3 App: flyer game list and game detail (M)

@@ -20,7 +20,7 @@ export function useTestDb() {
   const { db, pool } = createDb(TEST_DATABASE_URL);
   beforeEach(async () => {
     await db.execute(
-      sql`truncate members, member_roles, access_codes, refresh_tokens, login_attempts, time_entries, token_bookings cascade`,
+      sql`truncate members, member_roles, access_codes, refresh_tokens, login_attempts, time_entries, token_bookings, game_signups, games, fields cascade`,
     );
     await db.execute(
       sql`delete from time_activities where name not in (${sql.join(
