@@ -103,7 +103,10 @@ fun SignupSection(
     }
 }
 
-/** Number of guests (0 to [maxGuests]) for a new or changed sign-up. */
+/**
+ * Number of guests (0 to [maxGuests]) for a new or changed sign-up; with [memberName] the Vorstand
+ * signs up someone else.
+ */
 @Composable
 fun SignupDialog(
     initialGuests: Int,
@@ -113,14 +116,20 @@ fun SignupDialog(
     onDismiss: () -> Unit,
     onConfirm: (Int) -> Unit,
     @StringRes error: Int? = null,
+    memberName: String? = null,
 ) {
     var guests by rememberSaveable { mutableIntStateOf(initialGuests.coerceIn(0, maxOf(maxGuests, 0))) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (isChange) R.string.calendar_edit_guests else R.string.calendar_join)) },
+        title = {
+            Text(memberName ?: stringResource(if (isChange) R.string.calendar_edit_guests else R.string.calendar_join))
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.calendar_guests_question))
+                Text(
+                    memberName?.let { stringResource(R.string.calendar_guests_question_member, it) }
+                        ?: stringResource(R.string.calendar_guests_question),
+                )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -152,7 +161,11 @@ fun SignupDialog(
                     }
                 }
                 Text(
-                    pluralStringResource(R.plurals.calendar_places, guests + 1, guests + 1),
+                    pluralStringResource(
+                        if (memberName == null) R.plurals.calendar_places else R.plurals.calendar_places_member,
+                        guests + 1,
+                        guests + 1,
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -183,10 +196,11 @@ fun SignupDialog(
 fun LeaveDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
+    text: String? = null,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        text = { Text(stringResource(R.string.calendar_leave_confirm)) },
+        text = { Text(text ?: stringResource(R.string.calendar_leave_confirm)) },
         confirmButton = {
             TextButton(onClick = onConfirm, modifier = Modifier.testTag("signup_leave_confirm")) {
                 Text(stringResource(R.string.calendar_leave))

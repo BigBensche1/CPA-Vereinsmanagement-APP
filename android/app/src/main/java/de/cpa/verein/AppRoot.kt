@@ -15,16 +15,21 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.cpa.verein.core.auth.AuthGateway
 import de.cpa.verein.core.auth.SessionManager
 import de.cpa.verein.core.auth.SessionState
 import de.cpa.verein.feature.auth.LoginScreen
 import de.cpa.verein.feature.auth.RedeemScreen
+import de.cpa.verein.feature.calendar.FieldsRoute
+import de.cpa.verein.feature.calendar.FieldsScreen
 import de.cpa.verein.feature.calendar.GameCalendarRoute
 import de.cpa.verein.feature.calendar.GameCalendarScreen
 import de.cpa.verein.feature.calendar.GameDetailRoute
 import de.cpa.verein.feature.calendar.GameDetailScreen
+import de.cpa.verein.feature.calendar.GameFormRoute
+import de.cpa.verein.feature.calendar.GameFormScreen
 import de.cpa.verein.feature.home.HomeContent
 import de.cpa.verein.feature.home.HomeDestination
 import de.cpa.verein.feature.members.MembersScreen
@@ -148,13 +153,40 @@ private fun LoggedInNavigation(
             )
         }
         composable<GameCalendarRoute> {
+            val canWrite = session.can("calendar.write")
             GameCalendarScreen(
                 onBack = { nav.popBackStack() },
                 onOpenGame = { nav.navigate(GameDetailRoute(it.id)) },
                 tokens = tokens,
+                onNewGame = if (canWrite) ({ nav.navigate(GameFormRoute()) }) else null,
+                onOpenFields = if (canWrite) ({ nav.navigate(FieldsRoute) }) else null,
             )
         }
-        composable<GameDetailRoute> { GameDetailScreen(onBack = { nav.popBackStack() }, tokens = tokens) }
+        composable<GameDetailRoute> { entry ->
+            val gameId = entry.toRoute<GameDetailRoute>().gameId
+            val canWrite = session.can("calendar.write")
+            GameDetailScreen(
+                onBack = { nav.popBackStack() },
+                tokens = tokens,
+                onEdit = if (canWrite) ({ nav.navigate(GameFormRoute(gameId)) }) else null,
+                // The member picker needs the member list too.
+                canManageSignups = canWrite && session.can("members.manage"),
+            )
+        }
+        composable<GameFormRoute> {
+            if (session.can("calendar.write")) {
+                GameFormScreen(
+                    onBack = { nav.popBackStack() },
+                    // The deleted game's detail page is gone too: back to the list.
+                    onDeleted = { nav.popBackStack(GameCalendarRoute, inclusive = false) },
+                    onOpenFields = { nav.navigate(FieldsRoute) },
+                    tokens = tokens,
+                )
+            }
+        }
+        composable<FieldsRoute> {
+            if (session.can("calendar.write")) FieldsScreen(onBack = { nav.popBackStack() }, tokens = tokens)
+        }
         composable<MembersRoute> {
             // Guard for deep links / stale back stacks: the server checks again anyway.
             if (session.can("members.manage")) MembersScreen(onBack = { nav.popBackStack() }, tokens = tokens)
