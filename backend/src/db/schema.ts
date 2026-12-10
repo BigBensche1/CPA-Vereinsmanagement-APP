@@ -19,6 +19,7 @@ const citext = customType<{ data: string }>({ dataType: () => "citext" });
 export const roleEnum = pgEnum("role", ["MITGLIED", "KASSENWART", "VORSTAND"]);
 export const memberStatusEnum = pgEnum("member_status", ["invited", "active", "deactivated"]);
 export const accessCodeKindEnum = pgEnum("access_code_kind", ["invite", "reset"]);
+export const tokenBookingKindEnum = pgEnum("token_booking_kind", ["spend", "bonus", "correction"]);
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -130,5 +131,35 @@ export const timeEntries = pgTable(
       sql`${t.minutes} between 15 and 1440 and ${t.minutes} % 15 = 0`,
     ),
     check("time_entries_note_length_check", sql`char_length(${t.note}) <= 500`),
+  ],
+);
+
+/**
+ * CPA Token ledger (SPEC-cpa-tokens). Earned tokens are computed from time_entries and never
+ * stored; bookings are never deleted, only cancelled.
+ */
+export const tokenBookings = pgTable(
+  "token_bookings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    kind: tokenBookingKindEnum("kind").notNull(),
+    /** Signed: spend < 0, bonus > 0, correction either way. */
+    amount: integer("amount").notNull(),
+    reason: text("reason").notNull(),
+    createdBy: uuid("created_by").references(() => members.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    cancelledBy: uuid("cancelled_by").references(() => members.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    index("token_bookings_member_idx").on(t.memberId),
+    check(
+      "token_bookings_amount_check",
+      sql`${t.amount} <> 0 and abs(${t.amount}) <= 10000 and (${t.kind} <> 'spend' or ${t.amount} < 0) and (${t.kind} <> 'bonus' or ${t.amount} > 0)`,
+    ),
+    check("token_bookings_reason_check", sql`char_length(${t.reason}) between 1 and 200`),
   ],
 );
