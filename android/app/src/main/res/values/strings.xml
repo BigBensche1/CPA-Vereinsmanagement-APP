@@ -224,6 +224,21 @@
     <string name="calendar_error_closed">Die Anmeldung ist inzwischen geschlossen.</string>
     <string name="calendar_error_cancelled">Das Spiel wurde abgesagt.</string>
     <string name="calendar_error_not_signed_up">Diese Anmeldung gibt es nicht mehr.</string>
+    <string name="calendar_guests_question_member">Wie viele Gäste bringt %1$s mit?</string>
+    <plurals name="calendar_places_member">
+        <item quantity="one">%1$d Platz</item>
+        <item quantity="other">%1$d Plätze (Mitglied + Gäste)</item>
+    </plurals>
+    <string name="signups_title">Anmeldungen</string>
+    <string name="signups_summary">%1$d Mitglieder · %2$d Gäste · %3$d gesamt</string>
+    <string name="signups_none">Noch niemand angemeldet.</string>
+    <string name="signups_guests">+%1$d Gäste</string>
+    <string name="signups_add_member">Mitglied anmelden</string>
+    <string name="signups_edit">Gäste ändern</string>
+    <string name="signups_remove">Abmelden</string>
+    <string name="signups_remove_confirm">%1$s vom Spiel abmelden? Die Gäste werden mit abgemeldet.</string>
+    <string name="signups_pick_member">Mitglied wählen</string>
+    <string name="signups_all_signed_up">Alle aktiven Mitglieder sind schon angemeldet.</string>
     <string name="calendar_new_game">Spiel anlegen</string>
     <string name="calendar_edit_game">Spiel bearbeiten</string>
     <string name="game_form_new">Neues Spiel</string>

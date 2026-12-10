@@ -8,5 +8,5 @@ Plan: [plan-calendar.md](plan-calendar.md)
 - [x] T3 App: flyer game list and game detail (M)
 - [x] T4 App: sign up, change guests, cancel (M)
 - [x] T5 App: Vorstand game form and fields list (M)
-- [ ] T6 App: Vorstand name list and signing members up or out (M)
+- [x] T6 App: Vorstand name list and signing members up or out (M)
 - [ ] Checkpoint: calendar complete

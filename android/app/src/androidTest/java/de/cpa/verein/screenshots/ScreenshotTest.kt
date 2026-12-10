@@ -26,6 +26,7 @@ import de.cpa.verein.core.network.MemberHoursDto
 import de.cpa.verein.core.network.MemberTokensDto
 import de.cpa.verein.core.network.MonthMinutesDto
 import de.cpa.verein.core.network.MySignupDto
+import de.cpa.verein.core.network.SignupDto
 import de.cpa.verein.core.network.TimeEntryDto
 import de.cpa.verein.core.network.TimeOverviewDto
 import de.cpa.verein.core.network.TimeSummaryDto
@@ -44,6 +45,7 @@ import de.cpa.verein.feature.calendar.GameDetailContent
 import de.cpa.verein.feature.calendar.GameFormContent
 import de.cpa.verein.feature.calendar.GameFormUiState
 import de.cpa.verein.feature.calendar.GameListUiState
+import de.cpa.verein.feature.calendar.SignupAdmin
 import de.cpa.verein.feature.calendar.toInput
 import de.cpa.verein.feature.home.HomeContent
 import de.cpa.verein.feature.members.MembersContent
@@ -521,6 +523,38 @@ class ScreenshotTest {
                 tokens = TokenChipState(4, {}),
                 onSignUp = { _, _ -> },
                 onEdit = {},
+            )
+        }
+
+    @Test
+    fun gameDetailVorstand() =
+        shoot("20-spiel-vorstand") {
+            GameDetailContent(
+                LoadUiState(
+                    data =
+                        games.first().copy(
+                            signedUpCount = 6,
+                            signups =
+                                listOf(
+                                    SignupDto("m1", "Anna Berger", 0),
+                                    SignupDto("m2", "Bernd Huber", 2),
+                                    SignupDto("m3", "Carla Moser", 1),
+                                ),
+                        ),
+                    loading = false,
+                ),
+                onBack = {},
+                onRetry = {},
+                tokens = TokenChipState(4, {}),
+                onSignUp = { _, _ -> },
+                onEdit = {},
+                admin =
+                    SignupAdmin(members = emptyList(), onLoadMembers = {}, onSignUp = {
+                        _,
+                        _,
+                        _,
+                        ->
+                    }, onRemove = {}),
             )
         }
 

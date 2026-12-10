@@ -164,10 +164,13 @@ private fun LoggedInNavigation(
         }
         composable<GameDetailRoute> { entry ->
             val gameId = entry.toRoute<GameDetailRoute>().gameId
+            val canWrite = session.can("calendar.write")
             GameDetailScreen(
                 onBack = { nav.popBackStack() },
                 tokens = tokens,
-                onEdit = if (session.can("calendar.write")) ({ nav.navigate(GameFormRoute(gameId)) }) else null,
+                onEdit = if (canWrite) ({ nav.navigate(GameFormRoute(gameId)) }) else null,
+                // The member picker needs the member list too.
+                canManageSignups = canWrite && session.can("members.manage"),
             )
         }
         composable<GameFormRoute> {
