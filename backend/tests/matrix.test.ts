@@ -37,6 +37,7 @@ const ENDPOINTS: { method: string; path: string; access: Access }[] = [
   { method: "GET", path: "/api/v1/time/summary", access: "time.own.read" },
   { method: "GET", path: "/api/v1/time/overview", access: "time.all.read" },
   { method: "GET", path: "/api/v1/time/members/:id/entries", access: "time.all.read" },
+  { method: "GET", path: "/api/v1/tokens", access: "tokens.own.read" },
 ];
 
 const COMBINATIONS: Role[][] = [
