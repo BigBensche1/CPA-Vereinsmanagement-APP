@@ -1,7 +1,7 @@
 # Implementation Plan: cpa-tokens (CPA Tokens)
 
 Spec: [docs/specs/SPEC-cpa-tokens.md](../docs/specs/SPEC-cpa-tokens.md) · Module map: [docs/specs/CAPABILITY-MAP.md](../docs/specs/CAPABILITY-MAP.md)
-Status: DRAFT, waiting for Benji's approval. Tracker: `tasks/todo-cpa-tokens.md`.
+Status: APPROVED by Benji 2026-12-10. Tracker: `tasks/todo-cpa-tokens.md`.
 
 ## Overview
 
