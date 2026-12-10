@@ -3,6 +3,8 @@ package de.cpa.verein.feature.calendar
 import de.cpa.verein.feature.time.CLUB_ZONE
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
@@ -23,10 +25,13 @@ private val TIME = DateTimeFormatter.ofPattern("HH:mm")
 fun clubTime(isoInstant: String): ZonedDateTime = Instant.parse(isoInstant).atZone(CLUB_ZONE)
 
 /** Game tile header, e.g. "SA 12.12.2026". */
-fun formatGameDay(isoInstant: String): String {
-    val t = clubTime(isoInstant)
-    return "${WEEKDAYS.getValue(t.dayOfWeek)} ${t.format(DAY)}"
-}
+fun formatGameDay(isoInstant: String): String = formatDate(clubTime(isoInstant).toLocalDate())
+
+/** "SA 12.12.2026" for a day picked in the game form. */
+fun formatDate(date: LocalDate): String = "${WEEKDAYS.getValue(date.dayOfWeek)} ${date.format(DAY)}"
+
+/** "10:00 Uhr". */
+fun formatTime(time: LocalTime): String = "${time.format(TIME)} Uhr"
 
 /** "10:00 Uhr", or "10:00 – 16:00 Uhr" with an end. */
 fun formatGameTimes(

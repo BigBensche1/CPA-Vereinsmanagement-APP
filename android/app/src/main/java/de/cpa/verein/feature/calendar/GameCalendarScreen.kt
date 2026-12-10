@@ -8,15 +8,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -35,15 +40,28 @@ fun GameCalendarScreen(
     onBack: () -> Unit,
     onOpenGame: (GameDto) -> Unit,
     tokens: TokenChipState?,
-    floatingActionButton: @Composable () -> Unit = {},
+    onNewGame: (() -> Unit)? = null,
+    onOpenFields: (() -> Unit)? = null,
     viewModel: GameCalendarViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.reload() }
-    GameCalendarContent(state, onBack, viewModel::reload, viewModel::showPast, onOpenGame, tokens, floatingActionButton)
+    GameCalendarContent(
+        state = state,
+        onBack = onBack,
+        onRetry = viewModel::reload,
+        onShowPast = viewModel::showPast,
+        onOpenGame = onOpenGame,
+        tokens = tokens,
+        onNewGame = onNewGame,
+        onOpenFields = onOpenFields,
+    )
 }
 
-/** Spielkalender: flyer headline over the soldier, then one tile per game (SPEC-calendar). */
+/**
+ * Spielkalender: flyer headline over the soldier, then one tile per game (SPEC-calendar). The
+ * Vorstand also gets [onNewGame] ("Spiel anlegen") and [onOpenFields] ("Spielfelder verwalten").
+ */
 @Composable
 fun GameCalendarContent(
     state: GameListUiState,
@@ -52,13 +70,23 @@ fun GameCalendarContent(
     onShowPast: (Boolean) -> Unit,
     onOpenGame: (GameDto) -> Unit,
     tokens: TokenChipState? = null,
-    floatingActionButton: @Composable () -> Unit = {},
+    onNewGame: (() -> Unit)? = null,
+    onOpenFields: (() -> Unit)? = null,
 ) {
     CpaScaffold(
         title = stringResource(R.string.calendar_title),
         tokens = tokens,
         onBack = onBack,
-        floatingActionButton = floatingActionButton,
+        floatingActionButton = {
+            if (onNewGame != null) {
+                ExtendedFloatingActionButton(
+                    onClick = onNewGame,
+                    icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+                    text = { Text(stringResource(R.string.calendar_new_game)) },
+                    modifier = Modifier.testTag("calendar_new_game"),
+                )
+            }
+        },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             FlyerBackdrop(Modifier.align(Alignment.TopEnd))
@@ -69,7 +97,14 @@ fun GameCalendarContent(
             }
             LazyColumn(
                 modifier = Modifier.fillMaxSize().testTag("calendar_list"),
-                contentPadding = PaddingValues(CpaDimens.ScreenPadding),
+                // Room below the last game so the "Spiel anlegen" button does not cover it.
+                contentPadding =
+                    PaddingValues(
+                        start = CpaDimens.ScreenPadding,
+                        top = CpaDimens.ScreenPadding,
+                        end = CpaDimens.ScreenPadding,
+                        bottom = 88.dp,
+                    ),
                 verticalArrangement = Arrangement.spacedBy(CpaDimens.TileGap),
             ) {
                 item { FlyerHeadline() }
@@ -87,6 +122,13 @@ fun GameCalendarContent(
                             label = { Text(stringResource(R.string.calendar_past)) },
                             modifier = Modifier.testTag("calendar_past"),
                         )
+                    }
+                }
+                if (onOpenFields != null) {
+                    item {
+                        TextButton(onClick = onOpenFields, modifier = Modifier.testTag("calendar_fields")) {
+                            Text(stringResource(R.string.fields_title))
+                        }
                     }
                 }
                 val games = state.games.data
