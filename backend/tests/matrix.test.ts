@@ -51,6 +51,8 @@ const ENDPOINTS: { method: string; path: string; access: Access }[] = [
   { method: "POST", path: "/api/v1/calendar/games", access: "calendar.write" },
   { method: "PATCH", path: "/api/v1/calendar/games/:id", access: "calendar.write" },
   { method: "DELETE", path: "/api/v1/calendar/games/:id", access: "calendar.write" },
+  { method: "PUT", path: "/api/v1/calendar/games/:id/signup", access: "calendar.read" },
+  { method: "DELETE", path: "/api/v1/calendar/games/:id/signup", access: "calendar.read" },
 ];
 
 const COMBINATIONS: Role[][] = [
