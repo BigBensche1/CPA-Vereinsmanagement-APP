@@ -471,13 +471,13 @@ class ScreenshotTest {
         listOf(
             GameDto(
                 "g1",
-                "2026-12-14T09:00:00.000Z",
+                "2026-12-12T09:00:00.000Z",
                 field,
                 signedUpCount = 18,
-                endsAt = "2026-12-14T15:00:00.000Z",
+                endsAt = "2026-12-12T15:00:00.000Z",
                 priceCents = 1250,
                 maxPlayers = 24,
-                signupDeadline = "2026-12-13T17:00:00.000Z",
+                signupDeadline = "2026-12-11T17:00:00.000Z",
                 notes = "Mittagessen inklusive. Bitte Schutzbrille mitnehmen.",
                 mySignup = MySignupDto(2),
             ),

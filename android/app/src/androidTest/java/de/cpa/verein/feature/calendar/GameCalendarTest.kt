@@ -25,8 +25,8 @@ class GameCalendarTest {
     private val game =
         GameDto(
             id = "g1",
-            startsAt = "2026-12-14T09:00:00.000Z",
-            endsAt = "2026-12-14T15:00:00.000Z",
+            startsAt = "2026-12-12T09:00:00.000Z",
+            endsAt = "2026-12-12T15:00:00.000Z",
             field = field,
             signedUpCount = 18,
             maxPlayers = 24,
@@ -59,7 +59,7 @@ class GameCalendarTest {
                 )
             }
         }
-        compose.onNodeWithText("SA 14.12.2026").assertIsDisplayed()
+        compose.onNodeWithText("SA 12.12.2026").assertIsDisplayed()
         compose.onNodeWithTag("game_count_g1", useUnmergedTree = true).assertTextContains("18 / 24 angemeldet")
         compose.onNodeWithText("10:00 – 16:00 Uhr").assertIsDisplayed()
         compose.onNodeWithText("12,50 €").assertIsDisplayed()
@@ -100,7 +100,7 @@ class GameCalendarTest {
             }
         }
         compose.onNodeWithText("Achleiten 10, 4381 St. Nikola").assertIsDisplayed()
-        compose.onNodeWithText("SA 14.12.2026, 10:00 Uhr").assertIsDisplayed()
+        compose.onNodeWithText("SA 12.12.2026, 10:00 Uhr").assertIsDisplayed()
         compose.onNodeWithTag("game_detail").performScrollToNode(hasTestTag("game_notes"))
         compose.onNodeWithText("Mittagessen inklusive").assertIsDisplayed()
         compose.onNodeWithTag("game_detail").performScrollToNode(hasTestTag("game_field"))
