@@ -185,4 +185,23 @@
     <string name="activities_error_name">Bitte einen Namen eingeben.</string>
     <string name="activities_error_exists">Diese Tätigkeit gibt es bereits.</string>
     <string name="activities_error_in_use">Wird verwendet – bitte deaktivieren statt löschen.</string>
+    <!-- Spielkalender (SPEC-calendar) -->
+    <string name="calendar_title">Spielkalender</string>
+    <string name="calendar_headline_1">AIRSOFT</string>
+    <string name="calendar_headline_2">SPIELE</string>
+    <string name="calendar_upcoming">Kommende</string>
+    <string name="calendar_past">Vergangene</string>
+    <string name="calendar_empty">Noch keine Spiele geplant.</string>
+    <string name="calendar_empty_past">Noch keine vergangenen Spiele.</string>
+    <string name="calendar_game">Spiel</string>
+    <string name="calendar_signed_up">%1$s angemeldet</string>
+    <string name="calendar_my_signup">Du bist dabei</string>
+    <string name="calendar_my_signup_guests">Du bist dabei (+%1$d)</string>
+    <string name="calendar_cancelled">Abgesagt</string>
+    <string name="calendar_full">Ausgebucht</string>
+    <string name="calendar_closed">Anmeldung geschlossen</string>
+    <string name="calendar_price_free">kostenlos</string>
+    <string name="calendar_open_map">Karte</string>
+    <string name="calendar_deadline">Anmeldeschluss</string>
+    <string name="calendar_notes">Infos vom Vorstand</string>
 </resources>

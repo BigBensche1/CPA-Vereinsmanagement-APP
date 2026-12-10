@@ -21,6 +21,10 @@ import de.cpa.verein.core.auth.SessionManager
 import de.cpa.verein.core.auth.SessionState
 import de.cpa.verein.feature.auth.LoginScreen
 import de.cpa.verein.feature.auth.RedeemScreen
+import de.cpa.verein.feature.calendar.GameCalendarRoute
+import de.cpa.verein.feature.calendar.GameCalendarScreen
+import de.cpa.verein.feature.calendar.GameDetailRoute
+import de.cpa.verein.feature.calendar.GameDetailScreen
 import de.cpa.verein.feature.home.HomeContent
 import de.cpa.verein.feature.home.HomeDestination
 import de.cpa.verein.feature.members.MembersScreen
@@ -135,6 +139,7 @@ private fun LoggedInNavigation(
                 tokens = tokens,
                 onOpen = { destination ->
                     when (destination) {
+                        HomeDestination.CALENDAR -> nav.navigate(GameCalendarRoute)
                         HomeDestination.TIME -> nav.navigate(TimeRoute)
                         HomeDestination.MEMBERS -> nav.navigate(MembersRoute)
                         HomeDestination.PROFILE -> nav.navigate(ProfileRoute)
@@ -142,6 +147,14 @@ private fun LoggedInNavigation(
                 },
             )
         }
+        composable<GameCalendarRoute> {
+            GameCalendarScreen(
+                onBack = { nav.popBackStack() },
+                onOpenGame = { nav.navigate(GameDetailRoute(it.id)) },
+                tokens = tokens,
+            )
+        }
+        composable<GameDetailRoute> { GameDetailScreen(onBack = { nav.popBackStack() }, tokens = tokens) }
         composable<MembersRoute> {
             // Guard for deep links / stale back stacks: the server checks again anyway.
             if (session.can("members.manage")) MembersScreen(onBack = { nav.popBackStack() }, tokens = tokens)

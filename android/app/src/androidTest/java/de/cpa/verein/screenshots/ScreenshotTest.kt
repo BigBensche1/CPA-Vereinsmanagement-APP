@@ -17,11 +17,14 @@ import androidx.test.platform.app.InstrumentationRegistry
 import de.cpa.verein.R
 import de.cpa.verein.core.network.ActivityDto
 import de.cpa.verein.core.network.BookingDto
+import de.cpa.verein.core.network.GameDto
+import de.cpa.verein.core.network.GameFieldDto
 import de.cpa.verein.core.network.MeResponse
 import de.cpa.verein.core.network.MemberDto
 import de.cpa.verein.core.network.MemberHoursDto
 import de.cpa.verein.core.network.MemberTokensDto
 import de.cpa.verein.core.network.MonthMinutesDto
+import de.cpa.verein.core.network.MySignupDto
 import de.cpa.verein.core.network.TimeEntryDto
 import de.cpa.verein.core.network.TimeOverviewDto
 import de.cpa.verein.core.network.TimeSummaryDto
@@ -33,6 +36,9 @@ import de.cpa.verein.feature.auth.LoginContent
 import de.cpa.verein.feature.auth.LoginUiState
 import de.cpa.verein.feature.auth.RedeemContent
 import de.cpa.verein.feature.auth.RedeemUiState
+import de.cpa.verein.feature.calendar.GameCalendarContent
+import de.cpa.verein.feature.calendar.GameDetailContent
+import de.cpa.verein.feature.calendar.GameListUiState
 import de.cpa.verein.feature.home.HomeContent
 import de.cpa.verein.feature.members.MembersContent
 import de.cpa.verein.feature.members.MembersUiState
@@ -458,5 +464,51 @@ class ScreenshotTest {
                 onDelete = {},
                 tokens = TokenChipState(51, {}),
             )
+        }
+
+    private val field = GameFieldDto("f1", "Waldgelände St. Nikola", "Achleiten 10, 4381 St. Nikola", "Parken beim Hof")
+    private val games =
+        listOf(
+            GameDto(
+                "g1",
+                "2026-12-14T09:00:00.000Z",
+                field,
+                signedUpCount = 18,
+                endsAt = "2026-12-14T15:00:00.000Z",
+                priceCents = 1250,
+                maxPlayers = 24,
+                signupDeadline = "2026-12-13T17:00:00.000Z",
+                notes = "Mittagessen inklusive. Bitte Schutzbrille mitnehmen.",
+                mySignup = MySignupDto(2),
+            ),
+            GameDto(
+                "g2",
+                "2026-12-21T09:00:00.000Z",
+                field.copy(name = "Halle Linz"),
+                signedUpCount = 30,
+                maxPlayers = 30,
+                full = true,
+            ),
+            GameDto("g3", "2027-01-04T09:00:00.000Z", field, signedUpCount = 4, cancelled = true, signupOpen = false),
+        )
+
+    @Test
+    fun gameCalendar() =
+        shoot("16-spielkalender") {
+            GameCalendarContent(
+                GameListUiState(games = LoadUiState(data = games, loading = false)),
+                onBack = {},
+                onRetry = {},
+                onShowPast = {},
+                onOpenGame = {},
+                tokens = TokenChipState(4, {}),
+            )
+        }
+
+    @Test
+    fun gameDetail() =
+        shoot("17-spiel") {
+            GameDetailContent(LoadUiState(data = games.first(), loading = false), onBack = {
+            }, onRetry = {}, tokens = TokenChipState(4, {}))
         }
 }
