@@ -1,0 +1,181 @@
+package de.cpa.verein.feature.calendar
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import de.cpa.verein.R
+import de.cpa.verein.core.network.GameDto
+
+/** The soldier from the event flyer, fading into the background on the left and bottom. */
+@Composable
+fun FlyerBackdrop(modifier: Modifier = Modifier) {
+    val background = MaterialTheme.colorScheme.background
+    Image(
+        painter = painterResource(R.drawable.flyer_soldier),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier =
+            modifier
+                .size(width = 200.dp, height = 380.dp)
+                .drawWithContent {
+                    drawContent()
+                    drawRect(Brush.horizontalGradient(listOf(background, Color.Transparent), endX = size.width * 0.6f))
+                    drawRect(Brush.verticalGradient(listOf(Color.Transparent, background), startY = size.height * 0.5f))
+                    drawRect(background.copy(alpha = 0.35f))
+                },
+    )
+}
+
+/** "AIRSOFT SPIELE" in the flyer's style: white and red, with a red bar below. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun FlyerHeadline(modifier: Modifier = Modifier) {
+    Column(modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.calendar_headline_1), style = MaterialTheme.typography.headlineLarge)
+            Text(
+                stringResource(R.string.calendar_headline_2),
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        Box(Modifier.width(140.dp).height(4.dp).background(MaterialTheme.colorScheme.primary))
+    }
+}
+
+/** Small label on a game, e.g. "Abgesagt". */
+@Composable
+fun GameBadge(
+    text: String,
+    color: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    Surface(shape = MaterialTheme.shapes.small, color = color, contentColor = contentColor, modifier = modifier) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+    }
+}
+
+/** Status labels of a game: cancelled, full, closed, and the member's own sign-up. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun GameBadges(game: GameDto) {
+    val colors = MaterialTheme.colorScheme
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        when {
+            game.cancelled -> {
+                GameBadge(
+                    stringResource(R.string.calendar_cancelled),
+                    colors.error,
+                    colors.onError,
+                    Modifier.testTag("badge_cancelled"),
+                )
+            }
+
+            game.full -> {
+                GameBadge(
+                    stringResource(R.string.calendar_full),
+                    colors.surfaceContainerHighest,
+                    colors.onSurface,
+                    Modifier.testTag("badge_full"),
+                )
+            }
+
+            !game.signupOpen -> {
+                GameBadge(
+                    stringResource(R.string.calendar_closed),
+                    colors.surfaceContainerHighest,
+                    colors.onSurface,
+                    Modifier.testTag("badge_closed"),
+                )
+            }
+        }
+        game.mySignup?.let { mine ->
+            val text =
+                if (mine.guests == 0) {
+                    stringResource(R.string.calendar_my_signup)
+                } else {
+                    stringResource(R.string.calendar_my_signup_guests, mine.guests)
+                }
+            GameBadge(text, colors.primary, colors.onPrimary, Modifier.testTag("badge_signed_up"))
+        }
+    }
+}
+
+/** A game in the list: the date as header, then field, time, price and how many signed up. */
+@Composable
+fun GameTile(
+    game: GameDto,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val tileModifier = modifier.fillMaxWidth().testTag("game_${game.id}")
+    val shape = MaterialTheme.shapes.medium
+    val color = MaterialTheme.colorScheme.surfaceContainer
+    if (onClick != null) {
+        Surface(onClick = onClick, shape = shape, color = color, modifier = tileModifier) { GameTileBody(game) }
+    } else {
+        Surface(shape = shape, color = color, modifier = tileModifier) { GameTileBody(game) }
+    }
+}
+
+@Composable
+private fun GameTileBody(game: GameDto) {
+    val colors = MaterialTheme.colorScheme
+    val strike = if (game.cancelled) TextDecoration.LineThrough else null
+    Column {
+        Text(
+            formatGameDay(game.startsAt),
+            style = MaterialTheme.typography.titleMedium,
+            color = if (game.cancelled) colors.onSurfaceVariant else colors.onPrimary,
+            textDecoration = strike,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(if (game.cancelled) colors.surfaceContainerHighest else colors.primary)
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+        )
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(game.field.name, style = MaterialTheme.typography.titleLarge, textDecoration = strike)
+            Text(formatGameTimes(game.startsAt, game.endsAt), style = MaterialTheme.typography.bodyMedium)
+            val price = game.priceCents?.let { formatPrice(it) ?: stringResource(R.string.calendar_price_free) }
+            if (price != null) {
+                Text(price, style = MaterialTheme.typography.bodyMedium, color = colors.primary)
+            }
+            Text(
+                stringResource(R.string.calendar_signed_up, formatCount(game.signedUpCount, game.maxPlayers)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.testTag("game_count_${game.id}"),
+            )
+            GameBadges(game)
+        }
+    }
+}

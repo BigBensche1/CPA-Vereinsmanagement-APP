@@ -79,7 +79,15 @@ class HomeScreenTest {
     fun dimmedTile_doesNothingOnTap() {
         val opened = mutableListOf<HomeDestination>()
         show(listOf("MITGLIED"), mitglied) { opened += it }
-        compose.onNodeWithTag("tile_calendar").performClick()
+        compose.onNodeWithTag("tile_announcements").performClick()
         assertEquals(emptyList<HomeDestination>(), opened)
+    }
+
+    @Test
+    fun mitglied_opensSpielkalender() {
+        val opened = mutableListOf<HomeDestination>()
+        show(listOf("MITGLIED"), mitglied) { opened += it }
+        compose.onNodeWithTag("tile_calendar").performClick()
+        assertEquals(listOf(HomeDestination.CALENDAR), opened)
     }
 }

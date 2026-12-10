@@ -111,6 +111,10 @@ object ApiModule {
 
     @Provides
     @Singleton
+    fun calendarApi(client: OkHttpClient): CalendarApi = retrofit(client).create(CalendarApi::class.java)
+
+    @Provides
+    @Singleton
     fun authGateway(
         api: AuthApi,
         tokenStore: TokenStore,

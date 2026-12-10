@@ -65,7 +65,7 @@ class HomeTilesTest {
     @Test
     fun onlyBuiltModulesCanBeOpened() {
         assertEquals(
-            listOf("time", "members", "profile"),
+            listOf("calendar", "time", "members", "profile"),
             HOME_TILES.filter { it.destination != null }.map { it.id },
         )
     }

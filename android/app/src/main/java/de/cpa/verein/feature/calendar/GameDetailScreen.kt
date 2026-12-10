@@ -1,0 +1,278 @@
+package de.cpa.verein.feature.calendar
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.cpa.verein.R
+import de.cpa.verein.core.network.GameDto
+import de.cpa.verein.core.network.SignupDto
+import de.cpa.verein.feature.tokens.LoadUiState
+import de.cpa.verein.ui.components.CpaListTile
+import de.cpa.verein.ui.components.CpaScaffold
+import de.cpa.verein.ui.components.ErrorState
+import de.cpa.verein.ui.components.LoadingState
+import de.cpa.verein.ui.components.TokenChipState
+import de.cpa.verein.ui.theme.CpaDimens
+
+@Composable
+fun GameDetailScreen(
+    onBack: () -> Unit,
+    tokens: TokenChipState?,
+    onEdit: (() -> Unit)? = null,
+    canManageSignups: Boolean = false,
+    viewModel: GameDetailViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val signup by viewModel.signup.collectAsStateWithLifecycle()
+    val members by viewModel.members.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.reload() }
+    GameDetailContent(
+        state = state,
+        onBack = onBack,
+        onRetry = viewModel::reload,
+        tokens = tokens,
+        onOpenMap = { address ->
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(address)))
+            try {
+                context.startActivity(intent)
+            } catch (e: ActivityNotFoundException) {
+                // No maps app installed: nothing to open.
+            }
+        },
+        signup = signup,
+        onSignUp = { guests, done -> viewModel.signUp(guests, onDone = done) },
+        onLeave = { viewModel.leave() },
+        onClearError = viewModel::clearError,
+        onEdit = onEdit,
+        admin =
+            if (canManageSignups) {
+                SignupAdmin(
+                    members = members,
+                    onLoadMembers = viewModel::loadMembers,
+                    onSignUp = { memberId, guests, done -> viewModel.signUp(guests, memberId, done) },
+                    onRemove = { viewModel.leave(it) },
+                )
+            } else {
+                null
+            },
+    )
+}
+
+/**
+ * One game: where, when, price, deadline, notes and the number signed up, with the member's own
+ * sign-up controls. [admin] (Vorstand) adds the name list with add, change and remove below.
+ */
+@Composable
+fun GameDetailContent(
+    state: LoadUiState<GameDto>,
+    onBack: () -> Unit,
+    onRetry: () -> Unit,
+    tokens: TokenChipState? = null,
+    onOpenMap: (String) -> Unit = {},
+    signup: SignupUiState = SignupUiState(),
+    onSignUp: ((guests: Int, onDone: () -> Unit) -> Unit)? = null,
+    onLeave: () -> Unit = {},
+    onClearError: () -> Unit = {},
+    onEdit: (() -> Unit)? = null,
+    admin: SignupAdmin? = null,
+) {
+    val game = state.data
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var leaving by rememberSaveable { mutableStateOf(false) }
+    var picking by remember { mutableStateOf(false) }
+    // The member the Vorstand signs up or changes; isChange false for a new sign-up.
+    var adminTarget by remember { mutableStateOf<Pair<SignupDto, Boolean>?>(null) }
+    var removing by remember { mutableStateOf<SignupDto?>(null) }
+    CpaScaffold(
+        title = game?.let { formatGameDay(it.startsAt) } ?: stringResource(R.string.calendar_game),
+        tokens = tokens,
+        onBack = onBack,
+        actions = {
+            if (onEdit != null && game != null) {
+                IconButton(onClick = onEdit, modifier = Modifier.testTag("game_edit")) {
+                    Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.calendar_edit_game))
+                }
+            }
+        },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            if (state.loading && game != null) LinearProgressIndicator(Modifier.fillMaxWidth())
+            when {
+                game == null && state.error != null -> {
+                    ErrorState(stringResource(state.error), onRetry = onRetry)
+                }
+
+                game == null -> {
+                    LoadingState()
+                }
+
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.testTag("game_detail"),
+                        contentPadding = PaddingValues(CpaDimens.ScreenPadding),
+                        verticalArrangement = Arrangement.spacedBy(CpaDimens.TileGap),
+                    ) {
+                        item(key = "tile") { GameTile(game, onClick = null) }
+                        if (onSignUp != null) {
+                            item(key = "signup") {
+                                SignupSection(
+                                    game,
+                                    signup,
+                                    onEdit = {
+                                        onClearError()
+                                        editing = true
+                                    },
+                                    onLeave = {
+                                        onClearError()
+                                        leaving = true
+                                    },
+                                )
+                            }
+                        }
+                        gameDetails(game, onOpenMap)
+                        val signups = game.signups
+                        if (admin != null && signups != null) {
+                            signupList(
+                                game,
+                                signups,
+                                onAdd = {
+                                    onClearError()
+                                    admin.onLoadMembers()
+                                    picking = true
+                                },
+                                onEdit = {
+                                    onClearError()
+                                    adminTarget = it to true
+                                },
+                                onRemove = { removing = it },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (game != null && onSignUp != null && editing) {
+        SignupDialog(
+            initialGuests = game.mySignup?.guests ?: 0,
+            maxGuests = maxGuestsFor(game),
+            isChange = game.mySignup != null,
+            saving = signup.saving,
+            error = signup.error,
+            onDismiss = { editing = false },
+            onConfirm = { guests -> onSignUp(guests) { editing = false } },
+        )
+    }
+    if (game != null && admin != null) {
+        if (picking) {
+            MemberPickerDialog(
+                members = admin.members?.let { pickableMembers(it, game.signups.orEmpty()) },
+                onDismiss = { picking = false },
+                onPick = { member ->
+                    picking = false
+                    adminTarget = SignupDto(member.id, member.displayName, 0) to false
+                },
+            )
+        }
+        adminTarget?.let { (target, isChange) ->
+            SignupDialog(
+                initialGuests = target.guests,
+                maxGuests = maxGuestsFor(game, if (isChange) target.guests else null),
+                isChange = isChange,
+                saving = signup.saving,
+                error = signup.error,
+                memberName = target.displayName,
+                onDismiss = { adminTarget = null },
+                onConfirm = { guests -> admin.onSignUp(target.memberId, guests) { adminTarget = null } },
+            )
+        }
+        removing?.let { target ->
+            LeaveDialog(
+                text = stringResource(R.string.signups_remove_confirm, target.displayName),
+                onDismiss = { removing = null },
+                onConfirm = {
+                    removing = null
+                    admin.onRemove(target.memberId)
+                },
+            )
+        }
+    }
+    if (leaving) {
+        LeaveDialog(
+            onDismiss = { leaving = false },
+            onConfirm = {
+                leaving = false
+                onLeave()
+            },
+        )
+    }
+}
+
+private fun LazyListScope.gameDetails(
+    game: GameDto,
+    onOpenMap: (String) -> Unit,
+) {
+    item {
+        CpaListTile(
+            title = game.field.name,
+            subtitle = game.field.address,
+            modifier = Modifier.testTag("game_field"),
+            trailing = {
+                TextButton(onClick = { onOpenMap(game.field.address) }, modifier = Modifier.testTag("game_open_map")) {
+                    Text(stringResource(R.string.calendar_open_map))
+                }
+            },
+        ) {
+            game.field.notes?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        }
+    }
+    item {
+        CpaListTile(
+            title = stringResource(R.string.calendar_deadline),
+            subtitle = formatDateTime(game.signupDeadline ?: game.startsAt),
+            modifier = Modifier.testTag("game_deadline"),
+        )
+    }
+    game.notes?.let { notes ->
+        item {
+            CpaListTile(title = stringResource(R.string.calendar_notes), modifier = Modifier.testTag("game_notes")) {
+                Text(
+                    notes,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textDecoration = if (game.cancelled) TextDecoration.LineThrough else null,
+                )
+            }
+        }
+    }
+}
