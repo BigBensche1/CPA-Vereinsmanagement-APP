@@ -205,7 +205,13 @@ private fun LoggedInNavigation(
             }
         }
         composable<MemberTokensRoute> {
-            if (session.can("tokens.all.read")) MemberTokensScreen(onBack = { nav.popBackStack() }, tokens = tokens)
+            if (session.can("tokens.all.read")) {
+                MemberTokensScreen(
+                    onBack = { nav.popBackStack() },
+                    tokens = tokens,
+                    canBookAll = session.can("tokens.all.write"),
+                )
+            }
         }
     }
 }

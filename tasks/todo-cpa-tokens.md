@@ -8,5 +8,5 @@ Plan: [plan-cpa-tokens.md](plan-cpa-tokens.md)
 - [ ] Checkpoint: Backend
 - [x] T4 App: my tokens screen + live chip (M)
 - [x] T5 App: Tokens – alle Mitglieder + member detail (M)
-- [ ] T6 App: book and cancel (M)
+- [x] T6 App: book and cancel (M)
 - [ ] Checkpoint: cpa-tokens complete

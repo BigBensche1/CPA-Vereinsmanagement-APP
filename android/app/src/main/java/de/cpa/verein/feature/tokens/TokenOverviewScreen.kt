@@ -4,18 +4,29 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.cpa.verein.R
+import de.cpa.verein.core.network.BookingDto
+import de.cpa.verein.core.network.BookingRequest
 import de.cpa.verein.core.network.MemberTokensDto
 import de.cpa.verein.core.network.TokenBalancesDto
 import de.cpa.verein.ui.components.CpaListTile
@@ -103,14 +114,30 @@ private fun MemberTile(
 fun MemberTokensScreen(
     onBack: () -> Unit,
     tokens: TokenChipState?,
+    canBookAll: Boolean,
     viewModel: MemberTokensViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val booking by viewModel.booking.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.reload() }
-    MemberTokensContent(viewModel.route.memberName, state, onBack, viewModel::reload, tokens)
+    MemberTokensContent(
+        memberName = viewModel.route.memberName,
+        state = state,
+        onBack = onBack,
+        onRetry = viewModel::reload,
+        tokens = tokens,
+        booking = booking,
+        canBookAll = canBookAll,
+        onBook = viewModel::book,
+        onCancel = viewModel::cancel,
+        onClearError = viewModel::clearError,
+    )
 }
 
-/** One member's tokens for Vorstand/Kassenwart; hours per month only appear for the Vorstand. */
+/**
+ * One member's tokens for Vorstand/Kassenwart with booking and cancelling; hours per month only
+ * appear for the Vorstand (the API leaves them out for the Kassenwart).
+ */
 @Composable
 fun MemberTokensContent(
     memberName: String,
@@ -118,8 +145,78 @@ fun MemberTokensContent(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     tokens: TokenChipState? = null,
+    booking: BookingUiState = BookingUiState(),
+    canBookAll: Boolean = false,
+    onBook: ((BookingRequest, () -> Unit) -> Unit)? = null,
+    onCancel: (BookingDto) -> Unit = {},
+    onClearError: () -> Unit = {},
 ) {
-    CpaScaffold(title = memberName, tokens = tokens, onBack = onBack) { padding ->
-        LoadedList(state, padding, onRetry) { overview -> tokenOverview(overview) }
+    var showBooking by rememberSaveable { mutableStateOf(false) }
+    var toCancel by remember { mutableStateOf<BookingDto?>(null) }
+    CpaScaffold(
+        title = memberName,
+        tokens = tokens,
+        onBack = onBack,
+        floatingActionButton = {
+            if (onBook != null && state.data != null) {
+                ExtendedFloatingActionButton(
+                    onClick = {
+                        onClearError()
+                        showBooking = true
+                    },
+                    icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+                    text = { Text(stringResource(R.string.tokens_book)) },
+                    modifier = Modifier.testTag("tokens_book"),
+                )
+            }
+        },
+    ) { padding ->
+        // Room below the last booking so the "Buchen" button never covers its cancel action.
+        val fabSpace = if (onBook != null) 88.dp else 0.dp
+        LoadedList(state, padding, onRetry, bottomSpace = fabSpace) { overview ->
+            tokenOverview(
+                overview,
+                header = {
+                    // Errors of a cancel show here; booking errors show in the dialog.
+                    if (booking.error != null && !showBooking) {
+                        Text(
+                            stringResource(booking.error),
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.testTag("tokens_action_error"),
+                        )
+                    }
+                },
+                bookingAction = { b ->
+                    if (onBook != null && canCancel(b, canBookAll)) {
+                        TextButton(
+                            onClick = { toCancel = b },
+                            enabled = !booking.saving,
+                            modifier = Modifier.testTag("tokens_cancel_${b.id}"),
+                        ) { Text(stringResource(R.string.tokens_cancel_booking)) }
+                    }
+                },
+            )
+        }
+    }
+    if (showBooking && onBook != null) {
+        BookingDialog(
+            memberName = memberName,
+            canBookAll = canBookAll,
+            saving = booking.saving,
+            serverError = booking.error,
+            onDismiss = { showBooking = false },
+            onBook = { request -> onBook(request) { showBooking = false } },
+        )
+    }
+    toCancel?.let { b ->
+        CancelBookingDialog(
+            booking = b,
+            onDismiss = { toCancel = null },
+            onConfirm = {
+                toCancel = null
+                onClearError()
+                onCancel(b)
+            },
+        )
     }
 }
