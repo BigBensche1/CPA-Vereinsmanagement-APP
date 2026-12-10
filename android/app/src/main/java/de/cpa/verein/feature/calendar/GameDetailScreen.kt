@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -43,6 +46,7 @@ import de.cpa.verein.ui.theme.CpaDimens
 fun GameDetailScreen(
     onBack: () -> Unit,
     tokens: TokenChipState?,
+    onEdit: (() -> Unit)? = null,
     viewModel: GameDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -66,6 +70,7 @@ fun GameDetailScreen(
         onSignUp = { guests, done -> viewModel.signUp(guests, onDone = done) },
         onLeave = { viewModel.leave() },
         onClearError = viewModel::clearError,
+        onEdit = onEdit,
     )
 }
 
@@ -84,6 +89,7 @@ fun GameDetailContent(
     onSignUp: ((guests: Int, onDone: () -> Unit) -> Unit)? = null,
     onLeave: () -> Unit = {},
     onClearError: () -> Unit = {},
+    onEdit: (() -> Unit)? = null,
     actions: LazyListScope.(GameDto) -> Unit = {},
 ) {
     val game = state.data
@@ -93,6 +99,13 @@ fun GameDetailContent(
         title = game?.let { formatGameDay(it.startsAt) } ?: stringResource(R.string.calendar_game),
         tokens = tokens,
         onBack = onBack,
+        actions = {
+            if (onEdit != null && game != null) {
+                IconButton(onClick = onEdit, modifier = Modifier.testTag("game_edit")) {
+                    Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.calendar_edit_game))
+                }
+            }
+        },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (state.loading && game != null) LinearProgressIndicator(Modifier.fillMaxWidth())

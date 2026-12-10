@@ -17,6 +17,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import de.cpa.verein.R
 import de.cpa.verein.core.network.ActivityDto
 import de.cpa.verein.core.network.BookingDto
+import de.cpa.verein.core.network.FieldDto
 import de.cpa.verein.core.network.GameDto
 import de.cpa.verein.core.network.GameFieldDto
 import de.cpa.verein.core.network.MeResponse
@@ -36,9 +37,14 @@ import de.cpa.verein.feature.auth.LoginContent
 import de.cpa.verein.feature.auth.LoginUiState
 import de.cpa.verein.feature.auth.RedeemContent
 import de.cpa.verein.feature.auth.RedeemUiState
+import de.cpa.verein.feature.calendar.FieldsContent
+import de.cpa.verein.feature.calendar.FieldsUiState
 import de.cpa.verein.feature.calendar.GameCalendarContent
 import de.cpa.verein.feature.calendar.GameDetailContent
+import de.cpa.verein.feature.calendar.GameFormContent
+import de.cpa.verein.feature.calendar.GameFormUiState
 import de.cpa.verein.feature.calendar.GameListUiState
+import de.cpa.verein.feature.calendar.toInput
 import de.cpa.verein.feature.home.HomeContent
 import de.cpa.verein.feature.members.MembersContent
 import de.cpa.verein.feature.members.MembersUiState
@@ -508,7 +514,56 @@ class ScreenshotTest {
     @Test
     fun gameDetail() =
         shoot("17-spiel") {
-            GameDetailContent(LoadUiState(data = games.first(), loading = false), onBack = {
-            }, onRetry = {}, tokens = TokenChipState(4, {}))
+            GameDetailContent(
+                LoadUiState(data = games.first(), loading = false),
+                onBack = {},
+                onRetry = {},
+                tokens = TokenChipState(4, {}),
+                onSignUp = { _, _ -> },
+                onEdit = {},
+            )
+        }
+
+    private val fieldList =
+        listOf(
+            FieldDto("f1", "Waldgelände St. Nikola", "Achleiten 10, 4381 St. Nikola", "Parken beim Hof", inUse = true),
+            FieldDto("f2", "Halle Linz", "Industriezeile 12, 4020 Linz", inUse = true),
+            FieldDto("f3", "Steinbruch", "Am Bruch 1, 4381 St. Nikola", active = false),
+        )
+
+    @Test
+    fun gameForm() =
+        shoot("18-spiel-bearbeiten") {
+            GameFormContent(
+                GameFormUiState(
+                    isEdit = true,
+                    input = games.first().toInput(),
+                    fields = fieldList,
+                    signedUpCount = 18,
+                    loading = false,
+                    loaded = true,
+                ),
+                onBack = {},
+                onChange = {},
+                onSave = {},
+                onSetCancelled = {},
+                onDelete = {},
+                onOpenFields = {},
+                tokens = TokenChipState(4, {}),
+            )
+        }
+
+    @Test
+    fun fields() =
+        shoot("19-spielfelder") {
+            FieldsContent(
+                FieldsUiState(fields = fieldList, loading = false),
+                onBack = {},
+                onAdd = { true },
+                onEdit = { _, _ -> true },
+                onSetActive = { _, _ -> },
+                onDelete = {},
+                tokens = TokenChipState(4, {}),
+            )
         }
 }

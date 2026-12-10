@@ -1,9 +1,12 @@
 package de.cpa.verein.core.network
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.PATCH
+import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -34,7 +37,72 @@ interface CalendarApi {
         @Path("id") gameId: String,
         @Query("memberId") memberId: String? = null,
     ): GameDto
+
+    /** Vorstand: [body] from [GameInput.toJson]; a JSON object so a change can clear values with null. */
+    @POST("calendar/games")
+    suspend fun createGame(
+        @Body body: JsonObject,
+    ): GameDto
+
+    @PATCH("calendar/games/{id}")
+    suspend fun updateGame(
+        @Path("id") id: String,
+        @Body body: JsonObject,
+    ): GameDto
+
+    @DELETE("calendar/games/{id}")
+    suspend fun deleteGame(
+        @Path("id") id: String,
+    )
+
+    /** Active fields; with [all] (Vorstand) also inactive ones and whether games use them. */
+    @GET("calendar/fields")
+    suspend fun fields(
+        @Query("all") all: Boolean? = null,
+    ): List<FieldDto>
+
+    @POST("calendar/fields")
+    suspend fun createField(
+        @Body body: FieldRequest,
+    ): FieldDto
+
+    @PATCH("calendar/fields/{id}")
+    suspend fun updateField(
+        @Path("id") id: String,
+        @Body body: FieldPatch,
+    ): FieldDto
+
+    @DELETE("calendar/fields/{id}")
+    suspend fun deleteField(
+        @Path("id") id: String,
+    )
 }
+
+@Serializable
+data class FieldDto(
+    val id: String,
+    val name: String,
+    val address: String,
+    val notes: String? = null,
+    val active: Boolean = true,
+    val inUse: Boolean = false,
+)
+
+@Serializable
+data class FieldRequest(
+    val name: String,
+    val address: String,
+    val notes: String? = null,
+)
+
+/** Only the set values change; notes "" clears them. */
+@Serializable
+data class FieldPatch(
+    val name: String? = null,
+    val address: String? = null,
+    val notes: String? = null,
+    val active: Boolean? = null,
+)
 
 @Serializable
 data class SignupRequest(
