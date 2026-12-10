@@ -40,6 +40,9 @@ interface AuthGateway {
 
     suspend fun logout()
 
+    /** Reloads the profile (incl. token balance) quietly; keeps the old one when offline. */
+    suspend fun refreshMe()
+
     suspend fun updateDisplayName(name: String): AuthResult
 
     suspend fun changePassword(
@@ -87,6 +90,18 @@ class AuthRepository(
         if (tokens != null) runCatching { api.logout(RefreshRequest(tokens.refreshToken)) }
         tokenStore.clear()
         session.loggedOut()
+    }
+
+    override suspend fun refreshMe() {
+        try {
+            session.loggedIn(api.me())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: HttpException) {
+            // An expired session is handled by the authenticator; nothing to show here.
+        } catch (_: IOException) {
+            // Offline: keep showing the last known balance.
+        }
     }
 
     override suspend fun updateDisplayName(name: String): AuthResult =

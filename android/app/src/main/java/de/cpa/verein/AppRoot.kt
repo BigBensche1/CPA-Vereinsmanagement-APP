@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,8 +35,13 @@ import de.cpa.verein.feature.time.TimeEntryFormScreen
 import de.cpa.verein.feature.time.TimeOverviewRoute
 import de.cpa.verein.feature.time.TimeOverviewScreen
 import de.cpa.verein.feature.time.toFormRoute
-import de.cpa.verein.feature.tokens.TokensContent
+import de.cpa.verein.feature.tokens.MemberTokensRoute
+import de.cpa.verein.feature.tokens.MemberTokensScreen
+import de.cpa.verein.feature.tokens.TokenOverviewRoute
+import de.cpa.verein.feature.tokens.TokenOverviewScreen
+import de.cpa.verein.feature.tokens.TokensScreen
 import de.cpa.verein.ui.components.TokenChipState
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import javax.inject.Inject
@@ -55,6 +61,11 @@ class AppViewModel
 
         fun logout() {
             viewModelScope.launch { auth.logout() }
+        }
+
+        /** Keeps the token chip current: hours or bookings may have changed on the last screen. */
+        fun refreshMe() {
+            viewModelScope.launch { auth.refreshMe() }
         }
     }
 
@@ -93,7 +104,7 @@ fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
         }
 
         is SessionState.LoggedIn -> {
-            LoggedInNavigation(session = s, onLogout = viewModel::logout)
+            LoggedInNavigation(session = s, onLogout = viewModel::logout, onNavigate = viewModel::refreshMe)
         }
     }
 }
@@ -111,8 +122,11 @@ private fun AuthNavigation() {
 private fun LoggedInNavigation(
     session: SessionState.LoggedIn,
     onLogout: () -> Unit,
+    onNavigate: () -> Unit,
 ) {
     val nav = rememberNavController()
+    // After login /me is fresh, so skip the first destination; then refresh on every screen change.
+    LaunchedEffect(nav) { nav.currentBackStackEntryFlow.drop(1).collect { onNavigate() } }
     val tokens = TokenChipState(session.me.tokenBalance) { nav.navigate(TokensRoute) { launchSingleTop = true } }
     NavHost(navController = nav, startDestination = HomeRoute) {
         composable<HomeRoute> {
@@ -174,6 +188,30 @@ private fun LoggedInNavigation(
             }
         }
         composable<EntryFormRoute> { TimeEntryFormScreen(onDone = { nav.popBackStack() }, tokens = tokens) }
-        composable<TokensRoute> { TokensContent(balance = session.me.tokenBalance, onBack = { nav.popBackStack() }) }
+        composable<TokensRoute> {
+            TokensScreen(
+                onBack = { nav.popBackStack() },
+                tokens = tokens.copy(onClick = null),
+                onOpenOverview = if (session.can("tokens.all.read")) ({ nav.navigate(TokenOverviewRoute) }) else null,
+            )
+        }
+        composable<TokenOverviewRoute> {
+            if (session.can("tokens.all.read")) {
+                TokenOverviewScreen(
+                    onBack = { nav.popBackStack() },
+                    onOpenMember = { nav.navigate(MemberTokensRoute(it.memberId, it.displayName)) },
+                    tokens = tokens,
+                )
+            }
+        }
+        composable<MemberTokensRoute> {
+            if (session.can("tokens.all.read")) {
+                MemberTokensScreen(
+                    onBack = { nav.popBackStack() },
+                    tokens = tokens,
+                    canBookAll = session.can("tokens.all.write"),
+                )
+            }
+        }
     }
 }
