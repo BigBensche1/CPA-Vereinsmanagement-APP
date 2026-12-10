@@ -7,6 +7,8 @@ import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.cpa.verein.core.network.CalendarApi
 import de.cpa.verein.core.network.GameDto
+import de.cpa.verein.core.network.MemberDto
+import de.cpa.verein.core.network.MembersApi
 import de.cpa.verein.core.network.SignupRequest
 import de.cpa.verein.core.network.apiErrorCode
 import de.cpa.verein.feature.time.loadError
@@ -77,12 +79,32 @@ class GameDetailViewModel
     @Inject
     constructor(
         private val api: CalendarApi,
+        private val membersApi: MembersApi,
         savedStateHandle: SavedStateHandle,
     ) : LoadViewModel<GameDto>({ api.game(savedStateHandle.toRoute<GameDetailRoute>().gameId) }) {
         private val gameId = savedStateHandle.toRoute<GameDetailRoute>().gameId
 
         private val mutableSignup = MutableStateFlow(SignupUiState())
         val signup: StateFlow<SignupUiState> = mutableSignup.asStateFlow()
+
+        private val mutableMembers = MutableStateFlow<List<MemberDto>?>(null)
+
+        /** Vorstand: all members for the "Mitglied anmelden" picker; null until loaded. */
+        val members: StateFlow<List<MemberDto>?> = mutableMembers.asStateFlow()
+
+        fun loadMembers() {
+            viewModelScope.launch {
+                try {
+                    mutableMembers.value = membersApi.list()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // The picker then stays empty; the error shows where sign-up errors do.
+                    mutableMembers.value = emptyList()
+                    mutableSignup.value = SignupUiState(error = loadError(e.apiErrorCode()))
+                }
+            }
+        }
 
         /** Signs up or changes the guests; [onDone] runs after success (e.g. to close the dialog). */
         fun signUp(

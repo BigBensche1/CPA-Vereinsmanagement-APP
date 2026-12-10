@@ -20,6 +20,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -34,6 +35,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.cpa.verein.R
 import de.cpa.verein.core.network.GameDto
+import de.cpa.verein.core.network.SignupDto
 import de.cpa.verein.feature.tokens.LoadUiState
 import de.cpa.verein.ui.components.CpaListTile
 import de.cpa.verein.ui.components.CpaScaffold
@@ -47,10 +49,12 @@ fun GameDetailScreen(
     onBack: () -> Unit,
     tokens: TokenChipState?,
     onEdit: (() -> Unit)? = null,
+    canManageSignups: Boolean = false,
     viewModel: GameDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val signup by viewModel.signup.collectAsStateWithLifecycle()
+    val members by viewModel.members.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.reload() }
     GameDetailContent(
@@ -71,12 +75,23 @@ fun GameDetailScreen(
         onLeave = { viewModel.leave() },
         onClearError = viewModel::clearError,
         onEdit = onEdit,
+        admin =
+            if (canManageSignups) {
+                SignupAdmin(
+                    members = members,
+                    onLoadMembers = viewModel::loadMembers,
+                    onSignUp = { memberId, guests, done -> viewModel.signUp(guests, memberId, done) },
+                    onRemove = { viewModel.leave(it) },
+                )
+            } else {
+                null
+            },
     )
 }
 
 /**
- * One game: where, when, price, deadline, notes and the number signed up. [actions] adds the
- * sign-up controls and, for the Vorstand, the name list below the details.
+ * One game: where, when, price, deadline, notes and the number signed up, with the member's own
+ * sign-up controls. [admin] (Vorstand) adds the name list with add, change and remove below.
  */
 @Composable
 fun GameDetailContent(
@@ -90,11 +105,15 @@ fun GameDetailContent(
     onLeave: () -> Unit = {},
     onClearError: () -> Unit = {},
     onEdit: (() -> Unit)? = null,
-    actions: LazyListScope.(GameDto) -> Unit = {},
+    admin: SignupAdmin? = null,
 ) {
     val game = state.data
     var editing by rememberSaveable { mutableStateOf(false) }
     var leaving by rememberSaveable { mutableStateOf(false) }
+    var picking by remember { mutableStateOf(false) }
+    // The member the Vorstand signs up or changes; isChange false for a new sign-up.
+    var adminTarget by remember { mutableStateOf<Pair<SignupDto, Boolean>?>(null) }
+    var removing by remember { mutableStateOf<SignupDto?>(null) }
     CpaScaffold(
         title = game?.let { formatGameDay(it.startsAt) } ?: stringResource(R.string.calendar_game),
         tokens = tokens,
@@ -142,7 +161,23 @@ fun GameDetailContent(
                             }
                         }
                         gameDetails(game, onOpenMap)
-                        actions(game)
+                        val signups = game.signups
+                        if (admin != null && signups != null) {
+                            signupList(
+                                game,
+                                signups,
+                                onAdd = {
+                                    onClearError()
+                                    admin.onLoadMembers()
+                                    picking = true
+                                },
+                                onEdit = {
+                                    onClearError()
+                                    adminTarget = it to true
+                                },
+                                onRemove = { removing = it },
+                            )
+                        }
                     }
                 }
             }
@@ -158,6 +193,40 @@ fun GameDetailContent(
             onDismiss = { editing = false },
             onConfirm = { guests -> onSignUp(guests) { editing = false } },
         )
+    }
+    if (game != null && admin != null) {
+        if (picking) {
+            MemberPickerDialog(
+                members = admin.members?.let { pickableMembers(it, game.signups.orEmpty()) },
+                onDismiss = { picking = false },
+                onPick = { member ->
+                    picking = false
+                    adminTarget = SignupDto(member.id, member.displayName, 0) to false
+                },
+            )
+        }
+        adminTarget?.let { (target, isChange) ->
+            SignupDialog(
+                initialGuests = target.guests,
+                maxGuests = maxGuestsFor(game, if (isChange) target.guests else null),
+                isChange = isChange,
+                saving = signup.saving,
+                error = signup.error,
+                memberName = target.displayName,
+                onDismiss = { adminTarget = null },
+                onConfirm = { guests -> admin.onSignUp(target.memberId, guests) { adminTarget = null } },
+            )
+        }
+        removing?.let { target ->
+            LeaveDialog(
+                text = stringResource(R.string.signups_remove_confirm, target.displayName),
+                onDismiss = { removing = null },
+                onConfirm = {
+                    removing = null
+                    admin.onRemove(target.memberId)
+                },
+            )
+        }
     }
     if (leaving) {
         LeaveDialog(
