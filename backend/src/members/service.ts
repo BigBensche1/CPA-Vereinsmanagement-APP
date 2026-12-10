@@ -151,7 +151,12 @@ export async function setStatus(
 }
 
 /** New one-time reset code; earlier unused codes of the member stop working. */
-export async function createResetCode(db: Db, memberId: string, createdBy: string, now: Date) {
+export async function createResetCode(
+  db: Db,
+  memberId: string,
+  createdBy: string | null,
+  now: Date,
+) {
   const code = generateCode();
   const expiresAt = new Date(now.getTime() + CODE_VALIDITY_MS);
   await db.transaction(async (tx) => {
