@@ -29,6 +29,8 @@ Every member always has `MITGLIED`. `KASSENWART` and `VORSTAND` are added on top
 | `time.all.read` | | | ✓ |
 | `time.all.write` (manage activities, entries of others; added by SPEC-time-tracking) | | | ✓ |
 | `tokens.own.read` (own CPA Token balance) | ✓ | ✓ | ✓ |
+| `tokens.all.read`, `tokens.spend.write` (all balances, book spends; added by SPEC-cpa-tokens) | | ✓ | ✓ |
+| `tokens.all.write` (bonus, correction, cancel any booking; added by SPEC-cpa-tokens) | | | ✓ |
 | `calendar.read`, `announcements.read` | ✓ | ✓ | ✓ |
 | `calendar.write`, `announcements.write` | | | ✓ |
 | `helpbox.submit` (and read own requests) | ✓ | ✓ | ✓ |
