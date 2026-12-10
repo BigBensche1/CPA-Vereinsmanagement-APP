@@ -1,6 +1,6 @@
 # Spec: time-tracking (Meine Stunden)
 
-Status: APPROVED by Benji 2026-12-09 (his answers to the open questions are in "Decisions" below)
+Status: DONE (merged 2026-12-10, PRs 24–32). Approved by Benji 2026-12-09 (his answers to the open questions are in "Decisions" below)
 Module map: [CAPABILITY-MAP.md](CAPABILITY-MAP.md), decision 9. Depends on identity-roles and app-shell (both done). Feeds cpa-tokens and vorstand-dashboard.
 
 ## Objective
