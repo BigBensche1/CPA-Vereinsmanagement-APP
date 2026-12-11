@@ -12,13 +12,12 @@ const errorCode = async (res: Response) =>
   ((await res.json()) as { error: { code: string } }).error.code;
 
 type Availability = {
-  itemId: string;
-  inStock: number;
-  games: {
-    gameId: string;
-    fieldName: string;
-    reservationOpen: boolean;
-    signedUp: boolean;
+  game: { id: string; fieldName: string; reservationOpen: boolean; signedUp: boolean };
+  items: {
+    id: string;
+    itemNo: string;
+    categoryName: string;
+    inStock: number;
     free: number;
     myReservation: { id: string; quantity: number } | null;
   }[];
@@ -53,9 +52,9 @@ async function signedUpMember(...gameIds: string[]) {
 const reserve = (auth: Record<string, string>, gameId: string, itemId: string, quantity: number) =>
   app().request(RESERVATIONS, { ...json({ gameId, itemId, quantity }, auth), method: "PUT" });
 
-const availabilityOf = async (auth: Record<string, string>, itemId: string) =>
+const availabilityOf = async (auth: Record<string, string>, gameId: string) =>
   (await (
-    await app().request(`${ITEMS}/${itemId}/availability`, { headers: auth })
+    await app().request(`/api/v1/inventory/games/${gameId}/availability`, { headers: auth })
   ).json()) as Availability;
 
 const mine = async (auth: Record<string, string>) =>
@@ -74,13 +73,14 @@ describe("inventory reservations", () => {
       quantity: 2,
     });
 
-    const avail = await availabilityOf(m.auth, item.id);
-    expect(avail.inStock).toBe(3);
-    expect(avail.games.map((g) => [g.gameId, g.free, g.myReservation?.quantity ?? null])).toEqual([
-      [gameA.id, 1, 2],
-      [gameB.id, 3, null],
+    const a = await availabilityOf(m.auth, gameA.id);
+    expect(a.game).toMatchObject({ id: gameA.id, reservationOpen: true, signedUp: true });
+    expect(a.items).toEqual([
+      expect.objectContaining({ id: item.id, categoryName: "Waffen", inStock: 3, free: 1 }),
     ]);
-    expect(avail.games[0]).toMatchObject({ reservationOpen: true, signedUp: true });
+    expect(a.items[0]!.myReservation?.quantity).toBe(2);
+    const b = await availabilityOf(m.auth, gameB.id);
+    expect(b.items[0]).toMatchObject({ free: 3, myReservation: null });
 
     // Item counters don't change when reserving.
     const detail = await app().request(`${ITEMS}/${item.id}`, { headers: m.auth });
@@ -125,7 +125,7 @@ describe("inventory reservations", () => {
     const res = await reserve(m.auth, gameA.id, item.id, 1);
     expect(res.status).toBe(409);
     expect(await errorCode(res)).toBe("NOT_SIGNED_UP");
-    expect((await availabilityOf(m.auth, item.id)).games[0]!.signedUp).toBe(false);
+    expect((await availabilityOf(m.auth, gameA.id)).game.signedUp).toBe(false);
   });
 
   it("closes after the deadline, at the start and for cancelled games", async () => {
@@ -150,10 +150,9 @@ describe("inventory reservations", () => {
       expect(res.status).toBe(409);
       expect(await errorCode(res)).toBe("RESERVATION_CLOSED");
     }
-    const avail = await availabilityOf(m.auth, item.id);
-    expect(avail.games.find((g) => g.gameId === pastDeadline.id)?.reservationOpen).toBe(false);
-    expect(avail.games.map((g) => g.gameId)).not.toContain(started.id);
-    expect(avail.games.map((g) => g.gameId)).not.toContain(cancelled.id);
+    for (const game of [pastDeadline, started, cancelled]) {
+      expect((await availabilityOf(m.auth, game.id)).game.reservationOpen).toBe(false);
+    }
   });
 
   it("refuses archived items and items in inactive categories", async () => {
@@ -173,9 +172,8 @@ describe("inventory reservations", () => {
       expect(res.status).toBe(409);
       expect(await errorCode(res)).toBe("ITEM_NOT_RESERVABLE");
     }
-    // Archived items stay hidden from members.
-    const hidden = await app().request(`${ITEMS}/${item.id}/availability`, { headers: m.auth });
-    expect(hidden.status).toBe(404);
+    // Neither shows up in the game's list.
+    expect((await availabilityOf(m.auth, gameA.id)).items).toEqual([]);
   });
 
   it("lists my reservations by game with lending totals and never shows others", async () => {
@@ -207,7 +205,7 @@ describe("inventory reservations", () => {
       ["Maske", 1, 0],
     ]);
     expect(groups[1]!.lendingTotalCents).toBe(1500);
-    expect(JSON.stringify(await availabilityOf(m.auth, item.id))).not.toContain(other.member.id);
+    expect(JSON.stringify(await availabilityOf(m.auth, gameA.id))).not.toContain(other.member.id);
   });
 
   it("cancels only my own reservation, and only until the deadline", async () => {

@@ -8,9 +8,8 @@ import { ApiError } from "../errors.js";
 import { requirePermission } from "../permissions.js";
 import { securedRouter } from "../router.js";
 import { validate } from "../validation.js";
-import { visibleItem } from "./items.js";
 import {
-  availability,
+  gameAvailability,
   myReservations,
   packingList,
   removeReservation,
@@ -40,20 +39,6 @@ async function target(c: Context<AppEnv>, memberId: string | undefined) {
   if (!m) throw memberNotFound();
   return { memberId, privileged };
 }
-
-/** Free units of an item per upcoming game (SPEC-reservations), mounted at /inventory/items. */
-export const availabilityRoutes = securedRouter().get(
-  "/:id/availability",
-  requirePermission("inventory.read"),
-  validate("param", IdParam),
-  async (c) => {
-    const { db, config, member, permissions } = c.var;
-    const privileged = permissions.includes("inventory.write");
-    const item = await visibleItem(db, c.req.valid("param").id, privileged);
-    const games = await availability(db, item, member.id, privileged, config.now());
-    return c.json({ itemId: item.id, inStock: item.quantities.inStock, games });
-  },
-);
 
 /** Members reserve gear for a game (SPEC-reservations). */
 export const reservationRoutes = securedRouter()
@@ -104,10 +89,23 @@ export const reservationRoutes = securedRouter()
     return c.body(null, 204);
   });
 
-/** Packing list per game for the Vorstand (SPEC-reservations), mounted at /inventory/games. */
-export const packingRoutes = securedRouter().get(
-  "/:id/reservations",
-  requirePermission("inventory.write"),
-  validate("param", IdParam),
-  async (c) => c.json(await packingList(c.var.db, c.req.valid("param").id)),
-);
+/** Reserving per game (SPEC-reservations), mounted at /inventory/games. */
+export const inventoryGameRoutes = securedRouter()
+  .get(
+    "/:id/availability",
+    requirePermission("inventory.reserve"),
+    validate("param", IdParam),
+    async (c) => {
+      const { db, config, member, permissions } = c.var;
+      const privileged = permissions.includes("inventory.write");
+      const id = c.req.valid("param").id;
+      return c.json(await gameAvailability(db, id, member.id, privileged, config.now()));
+    },
+  )
+  // Packing list for the Vorstand: who reserved what.
+  .get(
+    "/:id/reservations",
+    requirePermission("inventory.write"),
+    validate("param", IdParam),
+    async (c) => c.json(await packingList(c.var.db, c.req.valid("param").id)),
+  );
