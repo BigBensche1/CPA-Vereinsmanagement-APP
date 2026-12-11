@@ -2,7 +2,7 @@
 
 Plan: [plan-inventory.md](plan-inventory.md)
 
-- [ ] T1 Categories API and migration (S)
+- [x] T1 Categories API and migration (S)
 - [ ] T2 Items API with quantity rules (M)
 - [ ] Checkpoint: Backend
 - [ ] T3 App: stock list and item detail (M)

@@ -12,6 +12,15 @@ export const SEEDED_ACTIVITIES = [
   "Sonstiges",
 ];
 
+/** Categories seeded by migration 0005 as [name, isWeapon]. */
+export const SEEDED_CATEGORIES: [string, boolean][] = [
+  ["Waffen", true],
+  ["Schutzausrüstung", false],
+  ["BBs & Gas", false],
+  ["Zubehör", false],
+  ["Sonstiges", false],
+];
+
 export const TEST_DATABASE_URL =
   process.env.TEST_DATABASE_URL ?? "postgres://verein:verein@localhost:5432/verein_test";
 
@@ -20,7 +29,15 @@ export function useTestDb() {
   const { db, pool } = createDb(TEST_DATABASE_URL);
   beforeEach(async () => {
     await db.execute(
-      sql`truncate members, member_roles, access_codes, refresh_tokens, login_attempts, time_entries, token_bookings, game_signups, games, fields cascade`,
+      sql`truncate members, member_roles, access_codes, refresh_tokens, login_attempts, time_entries, token_bookings, game_signups, games, fields, inventory_items cascade`,
+    );
+    // Categories seeded by migration 0005, restored to their starting state before each test.
+    await db.execute(sql`delete from inventory_categories`);
+    await db.execute(
+      sql`insert into inventory_categories (name, is_weapon, sort_order) values ${sql.join(
+        SEEDED_CATEGORIES.map(([n, w], i) => sql`(${n}, ${w}, ${i + 1})`),
+        sql`, `,
+      )}`,
     );
     await db.execute(
       sql`delete from time_activities where name not in (${sql.join(
