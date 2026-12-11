@@ -3,6 +3,7 @@ package de.cpa.verein.feature.inventory
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -45,6 +47,7 @@ fun StockListScreen(
     onOpenItem: (ItemDto) -> Unit,
     tokens: TokenChipState?,
     onNewItem: (() -> Unit)? = null,
+    onOpenCategories: (() -> Unit)? = null,
     viewModel: StockListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -59,6 +62,7 @@ fun StockListScreen(
         tokens = tokens,
         onNewItem = onNewItem,
         onShowArchived = if (onNewItem != null) viewModel::setShowArchived else null,
+        onOpenCategories = onOpenCategories,
     )
 }
 
@@ -74,6 +78,7 @@ fun StockListContent(
     tokens: TokenChipState? = null,
     onNewItem: (() -> Unit)? = null,
     onShowArchived: ((Boolean) -> Unit)? = null,
+    onOpenCategories: (() -> Unit)? = null,
 ) {
     CpaScaffold(
         title = stringResource(R.string.inventory_title),
@@ -140,14 +145,29 @@ fun StockListContent(
                         }
                     }
                 }
-                if (onShowArchived != null) {
-                    item(key = "archived") {
-                        FilterChip(
-                            selected = state.showArchived,
-                            onClick = { onShowArchived(!state.showArchived) },
-                            label = { Text(stringResource(R.string.inventory_show_archived)) },
-                            modifier = Modifier.testTag("stock_show_archived"),
-                        )
+                if (onShowArchived != null || onOpenCategories != null) {
+                    item(key = "vorstand") {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(CpaDimens.TileGap),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (onShowArchived != null) {
+                                FilterChip(
+                                    selected = state.showArchived,
+                                    onClick = { onShowArchived(!state.showArchived) },
+                                    label = { Text(stringResource(R.string.inventory_show_archived)) },
+                                    modifier = Modifier.testTag("stock_show_archived"),
+                                )
+                            }
+                            if (onOpenCategories != null) {
+                                TextButton(
+                                    onClick = onOpenCategories,
+                                    modifier = Modifier.testTag("stock_categories"),
+                                ) {
+                                    Text(stringResource(R.string.inventory_categories))
+                                }
+                            }
+                        }
                     }
                 }
                 val loaded = state.items.data

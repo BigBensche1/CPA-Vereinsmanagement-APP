@@ -63,7 +63,39 @@ interface InventoryApi {
     suspend fun categories(
         @Query("all") all: Boolean? = null,
     ): List<CategoryDto>
+
+    @POST("inventory/categories")
+    suspend fun createCategory(
+        @Body body: CategoryRequest,
+    ): CategoryDto
+
+    @PATCH("inventory/categories/{id}")
+    suspend fun updateCategory(
+        @Path("id") id: String,
+        @Body body: CategoryPatch,
+    ): CategoryDto
+
+    /** Only categories without items (else CATEGORY_IN_USE, deactivate instead). */
+    @DELETE("inventory/categories/{id}")
+    suspend fun deleteCategory(
+        @Path("id") id: String,
+    )
 }
+
+@Serializable
+data class CategoryRequest(
+    val name: String,
+    val isWeapon: Boolean = false,
+)
+
+/** Only the set values change. */
+@Serializable
+data class CategoryPatch(
+    val name: String? = null,
+    val isWeapon: Boolean? = null,
+    val active: Boolean? = null,
+    val sortOrder: Int? = null,
+)
 
 @Serializable
 data class MoveRequest(
