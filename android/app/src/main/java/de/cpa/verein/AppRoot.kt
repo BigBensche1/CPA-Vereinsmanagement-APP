@@ -38,6 +38,8 @@ import de.cpa.verein.feature.inventory.ItemDetailRoute
 import de.cpa.verein.feature.inventory.ItemDetailScreen
 import de.cpa.verein.feature.inventory.ItemFormRoute
 import de.cpa.verein.feature.inventory.ItemFormScreen
+import de.cpa.verein.feature.inventory.MyReservationsRoute
+import de.cpa.verein.feature.inventory.MyReservationsScreen
 import de.cpa.verein.feature.inventory.StockListRoute
 import de.cpa.verein.feature.inventory.StockListScreen
 import de.cpa.verein.feature.members.MembersScreen
@@ -204,7 +206,12 @@ private fun LoggedInNavigation(
                 tokens = tokens,
                 onNewItem = if (canWrite) ({ nav.navigate(ItemFormRoute()) }) else null,
                 onOpenCategories = if (canWrite) ({ nav.navigate(CategoriesRoute) }) else null,
+                onOpenMyReservations =
+                    if (session.can("inventory.reserve")) ({ nav.navigate(MyReservationsRoute) }) else null,
             )
+        }
+        composable<MyReservationsRoute> {
+            MyReservationsScreen(onBack = { nav.popBackStack() }, tokens = tokens)
         }
         composable<ItemDetailRoute> { entry ->
             val itemId = entry.toRoute<ItemDetailRoute>().itemId
@@ -212,6 +219,7 @@ private fun LoggedInNavigation(
                 onBack = { nav.popBackStack() },
                 tokens = tokens,
                 onEdit = if (session.can("inventory.write")) ({ nav.navigate(ItemFormRoute(itemId)) }) else null,
+                canReserve = session.can("inventory.reserve"),
             )
         }
         composable<CategoriesRoute> {

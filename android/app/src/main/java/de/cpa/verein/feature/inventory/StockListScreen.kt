@@ -15,6 +15,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -48,6 +49,7 @@ fun StockListScreen(
     tokens: TokenChipState?,
     onNewItem: (() -> Unit)? = null,
     onOpenCategories: (() -> Unit)? = null,
+    onOpenMyReservations: (() -> Unit)? = null,
     viewModel: StockListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -63,6 +65,7 @@ fun StockListScreen(
         onNewItem = onNewItem,
         onShowArchived = if (onNewItem != null) viewModel::setShowArchived else null,
         onOpenCategories = onOpenCategories,
+        onOpenMyReservations = onOpenMyReservations,
     )
 }
 
@@ -79,6 +82,7 @@ fun StockListContent(
     onNewItem: (() -> Unit)? = null,
     onShowArchived: ((Boolean) -> Unit)? = null,
     onOpenCategories: (() -> Unit)? = null,
+    onOpenMyReservations: (() -> Unit)? = null,
 ) {
     CpaScaffold(
         title = stringResource(R.string.inventory_title),
@@ -143,6 +147,14 @@ fun StockListContent(
                                 )
                             }
                         }
+                    }
+                }
+                if (onOpenMyReservations != null) {
+                    item(key = "my_reservations") {
+                        OutlinedButton(
+                            onClick = onOpenMyReservations,
+                            modifier = Modifier.fillMaxWidth().testTag("stock_my_reservations"),
+                        ) { Text(stringResource(R.string.reservation_my_title)) }
                     }
                 }
                 if (onShowArchived != null || onOpenCategories != null) {

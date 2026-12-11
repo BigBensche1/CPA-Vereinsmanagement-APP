@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
@@ -16,9 +17,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import de.cpa.verein.R
 import de.cpa.verein.core.network.ActivityDto
+import de.cpa.verein.core.network.AvailabilityDto
 import de.cpa.verein.core.network.BookingDto
 import de.cpa.verein.core.network.CategoryDto
 import de.cpa.verein.core.network.FieldDto
+import de.cpa.verein.core.network.GameAvailabilityDto
 import de.cpa.verein.core.network.GameDto
 import de.cpa.verein.core.network.GameFieldDto
 import de.cpa.verein.core.network.ItemCategoryDto
@@ -28,8 +31,13 @@ import de.cpa.verein.core.network.MemberDto
 import de.cpa.verein.core.network.MemberHoursDto
 import de.cpa.verein.core.network.MemberTokensDto
 import de.cpa.verein.core.network.MonthMinutesDto
+import de.cpa.verein.core.network.MyReservationDto
 import de.cpa.verein.core.network.MySignupDto
 import de.cpa.verein.core.network.QuantitiesDto
+import de.cpa.verein.core.network.ReservationGameDto
+import de.cpa.verein.core.network.ReservationGroupDto
+import de.cpa.verein.core.network.ReservationLineDto
+import de.cpa.verein.core.network.ReservedItemDto
 import de.cpa.verein.core.network.SignupDto
 import de.cpa.verein.core.network.TimeEntryDto
 import de.cpa.verein.core.network.TimeOverviewDto
@@ -59,6 +67,10 @@ import de.cpa.verein.feature.inventory.ItemAdmin
 import de.cpa.verein.feature.inventory.ItemDetailContent
 import de.cpa.verein.feature.inventory.ItemFormContent
 import de.cpa.verein.feature.inventory.ItemFormUiState
+import de.cpa.verein.feature.inventory.MyReservationsContent
+import de.cpa.verein.feature.inventory.ReserveActionState
+import de.cpa.verein.feature.inventory.ReserveDialog
+import de.cpa.verein.feature.inventory.ReserveUi
 import de.cpa.verein.feature.inventory.StockListContent
 import de.cpa.verein.feature.inventory.StockListUiState
 import de.cpa.verein.feature.inventory.toInput
@@ -137,7 +149,23 @@ class ScreenshotTest {
     ) {
         compose.setContent { CpaVereinTheme { content() } }
         compose.waitForIdle()
-        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        save(name, compose.onRoot().captureToImage().asAndroidBitmap())
+    }
+
+    /** Like [shoot], but captures the dialog window that [content] opens. */
+    private fun shootDialog(
+        name: String,
+        content: @Composable () -> Unit,
+    ) {
+        compose.setContent { CpaVereinTheme { content() } }
+        compose.waitForIdle()
+        save(name, compose.onNode(isDialog()).captureToImage().asAndroidBitmap())
+    }
+
+    private fun save(
+        name: String,
+        bitmap: Bitmap,
+    ) {
         val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir, "screenshots")
         dir.mkdirs()
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -731,6 +759,102 @@ class ScreenshotTest {
                 onSetActive = { _, _ -> },
                 onMove = { _, _ -> },
                 onDelete = {},
+                tokens = TokenChipState(4, {}),
+            )
+        }
+
+    private val reserveGames =
+        listOf(
+            GameAvailabilityDto(
+                "g1",
+                "2026-12-13T09:00:00Z",
+                "Waldgelände",
+                reservationOpen = true,
+                signedUp = true,
+                free = 1,
+                myReservation = MyReservationDto("r1", 2),
+            ),
+            GameAvailabilityDto("g2", "2026-12-20T09:00:00Z", "Halle Nord", true, signedUp = false, free = 3),
+            GameAvailabilityDto("g3", "2026-12-06T09:00:00Z", "Waldgelände", false, signedUp = true, free = 0),
+        )
+
+    @Test
+    fun itemDetailReserve() =
+        shoot("26-artikel-reservieren") {
+            ItemDetailContent(
+                LoadUiState(data = stock.first(), loading = false),
+                onBack = {},
+                onRetry = {},
+                tokens = TokenChipState(4, {}),
+                reserve =
+                    ReserveUi(
+                        availability = LoadUiState(data = AvailabilityDto("i1", 3, reserveGames), loading = false),
+                        action = ReserveActionState(),
+                        onReserve = { _, _, _, _ -> },
+                        onCancel = { _, _ -> },
+                    ),
+            )
+        }
+
+    @Test
+    fun reserveDialog() =
+        shootDialog("27-reservieren-dialog") {
+            ReserveDialog(
+                itemName = "M4 Mietwaffe",
+                games = reserveGames.drop(1),
+                lendingPriceCents = 1500,
+                action = ReserveActionState(),
+                onDismiss = {},
+                onConfirm = { _, _, _ -> },
+            )
+        }
+
+    @Test
+    fun myReservations() =
+        shoot("28-meine-reservierungen") {
+            MyReservationsContent(
+                state =
+                    LoadUiState(
+                        data =
+                            listOf(
+                                ReservationGroupDto(
+                                    ReservationGameDto("g1", "2026-12-13T09:00:00Z", "Waldgelände"),
+                                    listOf(
+                                        ReservationLineDto(
+                                            "r1",
+                                            ReservedItemDto("i1", "G-01", "M4 Mietwaffe", 1500),
+                                            2,
+                                            3000,
+                                        ),
+                                        ReservationLineDto("r2", ReservedItemDto("i3", "S-01", "Vollmaske", 0), 2, 0),
+                                    ),
+                                    3000,
+                                ),
+                                ReservationGroupDto(
+                                    ReservationGameDto(
+                                        "g2",
+                                        "2026-12-20T09:00:00Z",
+                                        "Halle Nord",
+                                        reservationOpen = false,
+                                    ),
+                                    listOf(
+                                        ReservationLineDto(
+                                            "r3",
+                                            ReservedItemDto("i1", "G-01", "M4 Mietwaffe", 1500),
+                                            1,
+                                            1500,
+                                        ),
+                                    ),
+                                    1500,
+                                ),
+                            ),
+                        loading = false,
+                    ),
+                action = ReserveActionState(),
+                onBack = {},
+                onRetry = {},
+                onChange = { _, _, _, _ -> },
+                onCancel = { _, _ -> },
                 tokens = TokenChipState(4, {}),
             )
         }

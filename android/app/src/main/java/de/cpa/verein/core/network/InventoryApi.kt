@@ -7,6 +7,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -80,7 +81,104 @@ interface InventoryApi {
     suspend fun deleteCategory(
         @Path("id") id: String,
     )
+
+    /** Free units of the item per upcoming game, with my sign-up and reservation (SPEC-reservations). */
+    @GET("inventory/items/{id}/availability")
+    suspend fun availability(
+        @Path("id") itemId: String,
+    ): AvailabilityDto
+
+    /** My reservations for games that haven't started, grouped by game, soonest first. */
+    @GET("inventory/reservations/mine")
+    suspend fun myReservations(): List<ReservationGroupDto>
+
+    /** Creates or changes a reservation; [ReserveRequest.memberId] only for the Vorstand. */
+    @PUT("inventory/reservations")
+    suspend fun reserve(
+        @Body body: ReserveRequest,
+    ): ReservationDto
+
+    /** Cancels my reservation (Vorstand: anyone's). */
+    @DELETE("inventory/reservations/{id}")
+    suspend fun cancelReservation(
+        @Path("id") id: String,
+    )
 }
+
+@Serializable
+data class ReserveRequest(
+    val gameId: String,
+    val itemId: String,
+    val quantity: Int,
+    val memberId: String? = null,
+)
+
+@Serializable
+data class ReservationDto(
+    val id: String,
+    val gameId: String,
+    val itemId: String,
+    val memberId: String,
+    val quantity: Int,
+)
+
+@Serializable
+data class MyReservationDto(
+    val id: String,
+    val quantity: Int,
+)
+
+/** One upcoming game for an item: units still [free] for it and my own reservation, if any. */
+@Serializable
+data class GameAvailabilityDto(
+    val gameId: String,
+    val startsAt: String,
+    val fieldName: String,
+    val reservationOpen: Boolean,
+    val signedUp: Boolean,
+    val free: Int,
+    val myReservation: MyReservationDto? = null,
+)
+
+@Serializable
+data class AvailabilityDto(
+    val itemId: String,
+    val inStock: Int,
+    val games: List<GameAvailabilityDto>,
+)
+
+@Serializable
+data class ReservationGameDto(
+    val id: String,
+    val startsAt: String,
+    val fieldName: String,
+    val cancelled: Boolean = false,
+    val reservationOpen: Boolean = true,
+)
+
+@Serializable
+data class ReservedItemDto(
+    val id: String,
+    val itemNo: String,
+    val name: String,
+    val lendingPriceCents: Int = 0,
+)
+
+/** One reserved item; [lendingCents] = quantity × lending price per game day. */
+@Serializable
+data class ReservationLineDto(
+    val id: String,
+    val item: ReservedItemDto,
+    val quantity: Int,
+    val lendingCents: Int = 0,
+)
+
+@Serializable
+data class ReservationGroupDto(
+    val game: ReservationGameDto,
+    val reservations: List<ReservationLineDto>,
+    val lendingTotalCents: Int = 0,
+)
 
 @Serializable
 data class CategoryRequest(
