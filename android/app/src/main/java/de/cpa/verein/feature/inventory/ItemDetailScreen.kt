@@ -44,18 +44,11 @@ fun ItemDetailScreen(
     onBack: () -> Unit,
     tokens: TokenChipState?,
     onEdit: (() -> Unit)? = null,
-    canReserve: Boolean = false,
     viewModel: ItemDetailViewModel = hiltViewModel(),
-    reserveViewModel: ReserveViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val action by viewModel.action.collectAsStateWithLifecycle()
-    val availability by reserveViewModel.state.collectAsStateWithLifecycle()
-    val reserveAction by reserveViewModel.action.collectAsStateWithLifecycle()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        viewModel.reload()
-        if (canReserve) reserveViewModel.reload()
-    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.reload() }
     LaunchedEffect(action.deleted) { if (action.deleted) onBack() }
     ItemDetailContent(
         state = state,
@@ -74,18 +67,6 @@ fun ItemDetailScreen(
                     onClearError = viewModel::clearError,
                 )
             },
-        reserve =
-            if (canReserve) {
-                ReserveUi(
-                    availability = availability,
-                    action = reserveAction,
-                    onReserve = reserveViewModel::reserve,
-                    onCancel = reserveViewModel::cancel,
-                    onClearError = reserveViewModel::clearError,
-                )
-            } else {
-                null
-            },
     )
 }
 
@@ -97,11 +78,9 @@ fun ItemDetailContent(
     onRetry: () -> Unit,
     tokens: TokenChipState? = null,
     admin: ItemAdmin? = null,
-    reserve: ReserveUi? = null,
 ) {
     val shown = state.data
     var dialog by rememberSaveable { mutableStateOf<ItemDialog?>(null) }
-    var reserving by rememberSaveable { mutableStateOf(false) }
     CpaScaffold(
         title = shown?.name ?: stringResource(R.string.inventory_item),
         tokens = tokens,
@@ -185,11 +164,6 @@ fun ItemDetailContent(
                                 )
                             }
                         }
-                        if (reserve != null && !shown.archived) {
-                            item(key = "reserve") {
-                                ReserveSection(reserve, onOpenDialog = { reserving = true })
-                            }
-                        }
                         if (admin != null) {
                             item(key = "admin") {
                                 ItemAdminSection(shown, admin) {
@@ -216,19 +190,6 @@ fun ItemDetailContent(
     val current = dialog
     if (admin != null && shown != null && current != null) {
         ItemAdminDialog(current, shown, admin, onClose = { dialog = null })
-    }
-    val games = reserve?.availability?.data?.games
-    if (reserving && reserve != null && shown != null && !games.isNullOrEmpty()) {
-        ReserveDialog(
-            itemName = shown.name,
-            games = games,
-            lendingPriceCents = shown.lendingPriceCents,
-            action = reserve.action,
-            onDismiss = { reserving = false },
-            onConfirm = { gameId, quantity, signUpFirst ->
-                reserve.onReserve(gameId, quantity, signUpFirst) { reserving = false }
-            },
-        )
     }
 }
 

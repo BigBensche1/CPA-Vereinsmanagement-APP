@@ -31,17 +31,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import de.cpa.verein.R
-import de.cpa.verein.core.network.AvailabilityDto
 import de.cpa.verein.core.network.GameAvailabilityDto
-import de.cpa.verein.feature.calendar.formatGameDay
+import de.cpa.verein.core.network.ReservableItemDto
 import de.cpa.verein.feature.tokens.LoadUiState
 import de.cpa.verein.ui.components.CpaListTile
 
-/** Reserving on the item detail (SPEC-reservations story 1): availability plus callbacks. */
+/** Reserving gear on the game detail (SPEC-reservations story 1): availability plus callbacks. */
 data class ReserveUi(
-    val availability: LoadUiState<AvailabilityDto>,
+    val availability: LoadUiState<GameAvailabilityDto>,
     val action: ReserveActionState,
-    val onReserve: (gameId: String, quantity: Int, signUpFirst: Boolean, onDone: () -> Unit) -> Unit,
+    val onReserve: (itemId: String, quantity: Int, onDone: () -> Unit) -> Unit,
     val onCancel: (reservationId: String, onDone: () -> Unit) -> Unit,
     val onClearError: () -> Unit = {},
 )
@@ -55,65 +54,75 @@ fun lendingText(cents: Int): String =
         stringResource(R.string.reservation_fee, formatEuro(cents))
     }
 
-/** My reservations of this item per game, each cancellable while open, and "Reservieren". */
+/**
+ * "Ausrüstung" on the game detail: my reserved items (cancellable while open) and "Ausrüstung
+ * reservieren". Before signing up it only says to sign up first.
+ */
 @Composable
 fun ReserveSection(
     reserve: ReserveUi,
     onOpenDialog: () -> Unit,
 ) {
-    val games = reserve.availability.data?.games
+    val data = reserve.availability.data
     CpaListTile(
         title = stringResource(R.string.reservation_title),
         modifier = Modifier.testTag("reserve_section"),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when {
-                games == null && reserve.availability.error != null -> {
+                data == null && reserve.availability.error != null -> {
                     Text(stringResource(reserve.availability.error), color = MaterialTheme.colorScheme.error)
                 }
 
-                games == null -> {
+                data == null -> {
                     Text(stringResource(R.string.reservation_loading), style = MaterialTheme.typography.bodyMedium)
                 }
 
-                games.isEmpty() -> {
-                    Text(
-                        stringResource(R.string.reservation_no_games),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.testTag("reserve_no_games"),
-                    )
+                !data.game.signedUp -> {
+                    Hint(R.string.reservation_signup_first, "reserve_signup_first")
                 }
 
                 else -> {
-                    for (game in myReservedGames(games)) {
-                        val mine = game.myReservation ?: continue
+                    for (item in myReservedItems(data.items)) {
+                        val mine = item.myReservation ?: continue
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth().testTag("reserve_mine_${game.gameId}"),
+                            modifier = Modifier.fillMaxWidth().testTag("reserve_mine_${item.id}"),
                         ) {
                             Text(
-                                stringResource(R.string.reservation_mine, formatGameDay(game.startsAt), mine.quantity),
+                                stringResource(R.string.reservation_mine, mine.quantity, item.name),
                                 style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.weight(1f),
                             )
-                            if (game.reservationOpen) {
+                            if (data.game.reservationOpen) {
                                 TextButton(
                                     onClick = { reserve.onCancel(mine.id) {} },
                                     enabled = !reserve.action.saving,
-                                    modifier = Modifier.testTag("reserve_cancel_${game.gameId}"),
+                                    modifier = Modifier.testTag("reserve_cancel_${item.id}"),
                                 ) { Text(stringResource(R.string.reservation_cancel)) }
                             }
                         }
                     }
-                    Button(
-                        onClick = {
-                            reserve.onClearError()
-                            onOpenDialog()
-                        },
-                        enabled = !reserve.action.saving && games.any { it.reservationOpen },
-                        modifier = Modifier.fillMaxWidth().testTag("reserve_open"),
-                    ) { Text(stringResource(R.string.reservation_reserve)) }
+                    when {
+                        !data.game.reservationOpen -> {
+                            Hint(R.string.reservation_closed_game, "reserve_closed")
+                        }
+
+                        data.items.isEmpty() -> {
+                            Hint(R.string.reservation_no_items, "reserve_no_items")
+                        }
+
+                        else -> {
+                            Button(
+                                onClick = {
+                                    reserve.onClearError()
+                                    onOpenDialog()
+                                },
+                                enabled = !reserve.action.saving,
+                                modifier = Modifier.fillMaxWidth().testTag("reserve_open"),
+                            ) { Text(stringResource(R.string.reservation_reserve)) }
+                        }
+                    }
                 }
             }
             reserve.action.error?.let {
@@ -128,57 +137,55 @@ fun ReserveSection(
     }
 }
 
+@Composable
+private fun Hint(
+    @StringRes text: Int,
+    tag: String,
+) {
+    Text(
+        stringResource(text),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.testTag(tag),
+    )
+}
+
 /**
- * Pick a game and a quantity for [itemName]. Games show their free units; the quantity is limited
- * to what I can still get. Without a sign-up the button says "Anmelden und reservieren".
+ * Pick an item and a quantity for the game. Items show their free units for this game; the
+ * quantity is limited to what I can still get (free plus what I already hold).
  */
 @Composable
 fun ReserveDialog(
-    itemName: String,
-    games: List<GameAvailabilityDto>,
-    lendingPriceCents: Int,
+    items: List<ReservableItemDto>,
     action: ReserveActionState,
     onDismiss: () -> Unit,
-    onConfirm: (gameId: String, quantity: Int, signUpFirst: Boolean) -> Unit,
+    onConfirm: (itemId: String, quantity: Int) -> Unit,
 ) {
-    val firstOpen = games.firstOrNull { it.reservationOpen && reservableMax(it) > 0 } ?: games.firstOrNull()
-    var gameId by rememberSaveable { mutableStateOf(firstOpen?.gameId) }
-    val game = games.firstOrNull { it.gameId == gameId }
-    val max = game?.let(::reservableMax) ?: 0
-    var quantity by rememberSaveable(gameId) {
-        mutableIntStateOf((game?.myReservation?.quantity ?: 1).coerceIn(minOf(1, max), maxOf(max, 1)))
+    val first = items.firstOrNull { reservableMax(it) > 0 }
+    var itemId by rememberSaveable { mutableStateOf(first?.id) }
+    val item = items.firstOrNull { it.id == itemId }
+    val max = item?.let(::reservableMax) ?: 0
+    var quantity by rememberSaveable(itemId) {
+        mutableIntStateOf((item?.myReservation?.quantity ?: 1).coerceIn(minOf(1, max), maxOf(max, 1)))
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(itemName) },
+        title = { Text(stringResource(R.string.reservation_reserve)) },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(stringResource(R.string.reservation_pick_game), style = MaterialTheme.typography.bodyMedium)
-                for (g in games) {
-                    GameOption(g, selected = g.gameId == gameId) { gameId = g.gameId }
+                for (option in items) {
+                    ItemOption(option, selected = option.id == itemId) { itemId = option.id }
                 }
-                if (game != null && game.reservationOpen) {
-                    QuantityStepper(
-                        quantity = quantity,
-                        max = max,
-                        onChange = { quantity = it },
-                    )
+                if (item != null && max > 0) {
+                    QuantityStepper(quantity = quantity, max = max, onChange = { quantity = it })
                     Text(
-                        lendingText(lendingCents(quantity, lendingPriceCents)),
+                        lendingText(lendingCents(quantity, item.lendingPriceCents)),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.testTag("reserve_fee"),
                     )
-                    if (!game.signedUp) {
-                        Text(
-                            stringResource(R.string.reservation_signup_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.testTag("reserve_signup_hint"),
-                        )
-                    }
                 }
                 action.error?.let {
                     Text(
@@ -191,55 +198,58 @@ fun ReserveDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { game?.let { onConfirm(it.gameId, quantity, !it.signedUp) } },
-                enabled = !action.saving && game != null && game.reservationOpen && quantity in 1..max,
+                onClick = { item?.let { onConfirm(it.id, quantity) } },
+                enabled = !action.saving && item != null && quantity in 1..max,
                 modifier = Modifier.testTag("reserve_confirm"),
-            ) { Text(stringResource(confirmLabel(game))) }
+            ) {
+                Text(
+                    stringResource(
+                        if (item?.myReservation !=
+                            null
+                        ) {
+                            R.string.action_save
+                        } else {
+                            R.string.reservation_reserve
+                        },
+                    ),
+                )
+            }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
 
-@StringRes
-private fun confirmLabel(game: GameAvailabilityDto?): Int =
-    when {
-        game == null -> R.string.reservation_reserve
-        !game.signedUp -> R.string.reservation_signup_and_reserve
-        game.myReservation != null -> R.string.action_save
-        else -> R.string.reservation_reserve
-    }
-
-/** One game in the picker: "SO 14.12.2026 · Waldgelände" and "3 frei" or why it's closed. */
+/** One item in the picker: "M4 Mietwaffe" and "Waffen · 2 frei · 15 €". */
 @Composable
-private fun GameOption(
-    game: GameAvailabilityDto,
+private fun ItemOption(
+    item: ReservableItemDto,
     selected: Boolean,
     onSelect: () -> Unit,
 ) {
+    val enabled = reservableMax(item) > 0
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier =
             Modifier
                 .fillMaxWidth()
-                .selectable(
-                    selected = selected,
-                    enabled = game.reservationOpen,
-                    role = Role.RadioButton,
-                    onClick = onSelect,
-                ).testTag("reserve_game_${game.gameId}"),
+                .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onSelect)
+                .testTag("reserve_item_${item.id}"),
     ) {
-        RadioButton(selected = selected, onClick = null, enabled = game.reservationOpen)
+        RadioButton(selected = selected, onClick = null, enabled = enabled)
         Column(Modifier.padding(start = 8.dp)) {
+            Text(item.name, style = MaterialTheme.typography.bodyMedium)
             Text(
-                "${formatGameDay(game.startsAt)} · ${game.fieldName}",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                if (game.reservationOpen) {
-                    stringResource(R.string.reservation_free, reservableMax(game))
-                } else {
-                    stringResource(R.string.reservation_closed)
-                },
+                listOf(
+                    item.categoryName,
+                    stringResource(R.string.reservation_free, reservableMax(item)),
+                    if (item.lendingPriceCents ==
+                        0
+                    ) {
+                        stringResource(R.string.inventory_free)
+                    } else {
+                        formatEuro(item.lendingPriceCents)
+                    },
+                ).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

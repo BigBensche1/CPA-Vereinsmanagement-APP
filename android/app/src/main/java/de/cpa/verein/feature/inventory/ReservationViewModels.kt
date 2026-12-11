@@ -5,13 +5,12 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
-import de.cpa.verein.core.network.AvailabilityDto
-import de.cpa.verein.core.network.CalendarApi
+import de.cpa.verein.core.network.GameAvailabilityDto
 import de.cpa.verein.core.network.InventoryApi
 import de.cpa.verein.core.network.ReservationGroupDto
 import de.cpa.verein.core.network.ReserveRequest
-import de.cpa.verein.core.network.SignupRequest
 import de.cpa.verein.core.network.apiErrorCode
+import de.cpa.verein.feature.calendar.GameDetailRoute
 import de.cpa.verein.feature.tokens.LoadViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -32,10 +31,9 @@ data class ReserveActionState(
     @StringRes val error: Int? = null,
 )
 
-/** Shared by the item detail and "Meine Reservierungen": saves or cancels, then reloads. */
+/** Shared by the game detail and "Meine Reservierungen": saves or cancels, then reloads. */
 private class ReservationActions(
     private val api: InventoryApi,
-    private val calendarApi: CalendarApi,
     private val scope: CoroutineScope,
     private val reload: () -> Unit,
 ) {
@@ -45,12 +43,8 @@ private class ReservationActions(
         gameId: String,
         itemId: String,
         quantity: Int,
-        signUpFirst: Boolean,
         onDone: () -> Unit,
-    ) = run(onDone) {
-        if (signUpFirst) calendarApi.signUp(gameId, SignupRequest(guests = 0))
-        api.reserve(ReserveRequest(gameId, itemId, quantity))
-    }
+    ) = run(onDone) { api.reserve(ReserveRequest(gameId, itemId, quantity)) }
 
     fun cancel(
         reservationId: String,
@@ -82,25 +76,25 @@ private class ReservationActions(
     }
 }
 
-/** Free units per game for the item on the detail screen, and reserving it (SPEC-reservations story 1). */
+/** Reservable items with free units for the game on the game detail (SPEC-reservations story 1). */
 @HiltViewModel
 class ReserveViewModel
     @Inject
     constructor(
         api: InventoryApi,
-        calendarApi: CalendarApi,
         savedStateHandle: SavedStateHandle,
-    ) : LoadViewModel<AvailabilityDto>({ api.availability(savedStateHandle.toRoute<ItemDetailRoute>().itemId) }) {
-        private val itemId = savedStateHandle.toRoute<ItemDetailRoute>().itemId
-        private val actions = ReservationActions(api, calendarApi, viewModelScope, ::reload)
+    ) : LoadViewModel<GameAvailabilityDto>(
+            { api.gameAvailability(savedStateHandle.toRoute<GameDetailRoute>().gameId) },
+        ) {
+        private val gameId = savedStateHandle.toRoute<GameDetailRoute>().gameId
+        private val actions = ReservationActions(api, viewModelScope, ::reload)
         val action: StateFlow<ReserveActionState> = actions.state.asStateFlow()
 
         fun reserve(
-            gameId: String,
+            itemId: String,
             quantity: Int,
-            signUpFirst: Boolean,
             onDone: () -> Unit,
-        ) = actions.reserve(gameId, itemId, quantity, signUpFirst, onDone)
+        ) = actions.reserve(gameId, itemId, quantity, onDone)
 
         fun cancel(
             reservationId: String,
@@ -116,9 +110,8 @@ class MyReservationsViewModel
     @Inject
     constructor(
         api: InventoryApi,
-        calendarApi: CalendarApi,
     ) : LoadViewModel<List<ReservationGroupDto>>({ api.myReservations() }) {
-        private val actions = ReservationActions(api, calendarApi, viewModelScope, ::reload)
+        private val actions = ReservationActions(api, viewModelScope, ::reload)
         val action: StateFlow<ReserveActionState> = actions.state.asStateFlow()
 
         fun change(
@@ -126,7 +119,7 @@ class MyReservationsViewModel
             itemId: String,
             quantity: Int,
             onDone: () -> Unit,
-        ) = actions.reserve(gameId, itemId, quantity, signUpFirst = false, onDone)
+        ) = actions.reserve(gameId, itemId, quantity, onDone)
 
         fun cancel(
             reservationId: String,
