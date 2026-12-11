@@ -57,6 +57,13 @@ const ENDPOINTS: { method: string; path: string; access: Access }[] = [
   { method: "POST", path: "/api/v1/inventory/categories", access: "inventory.write" },
   { method: "PATCH", path: "/api/v1/inventory/categories/:id", access: "inventory.write" },
   { method: "DELETE", path: "/api/v1/inventory/categories/:id", access: "inventory.write" },
+  { method: "GET", path: "/api/v1/inventory/items", access: "inventory.read" },
+  { method: "GET", path: "/api/v1/inventory/items/:id", access: "inventory.read" },
+  { method: "POST", path: "/api/v1/inventory/items", access: "inventory.write" },
+  { method: "PATCH", path: "/api/v1/inventory/items/:id", access: "inventory.write" },
+  { method: "POST", path: "/api/v1/inventory/items/:id/move", access: "inventory.write" },
+  { method: "POST", path: "/api/v1/inventory/items/:id/adjust", access: "inventory.write" },
+  { method: "DELETE", path: "/api/v1/inventory/items/:id", access: "inventory.write" },
 ];
 
 const COMBINATIONS: Role[][] = [
