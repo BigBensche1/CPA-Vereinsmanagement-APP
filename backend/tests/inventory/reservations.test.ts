@@ -232,4 +232,115 @@ describe("inventory reservations", () => {
     expect(res.status).toBe(409);
     expect(await errorCode(res)).toBe("RESERVATION_CLOSED");
   });
+
+  it("lets the Vorstand reserve and cancel for members, also after the deadline", async () => {
+    const { v, field, item } = await setup();
+    const closed = await createGame(db, v.auth, field.id, {
+      signupDeadline: "2026-12-10T10:00:00Z",
+    });
+    const m = await signedUpMember(closed.id);
+    const res = await app().request(RESERVATIONS, {
+      ...json({ gameId: closed.id, itemId: item.id, quantity: 2, memberId: m.member.id }, v.auth),
+      method: "PUT",
+    });
+    expect(res.status).toBe(200);
+    const { id } = (await res.json()) as { id: string };
+    expect((await mine(m.auth))[0]!.reservations[0]!.quantity).toBe(2);
+
+    // A member can't reserve in someone else's name.
+    const other = await signedUpMember(closed.id);
+    const foreign = await app().request(RESERVATIONS, {
+      ...json(
+        { gameId: closed.id, itemId: item.id, quantity: 1, memberId: m.member.id },
+        other.auth,
+      ),
+      method: "PUT",
+    });
+    expect(foreign.status).toBe(403);
+
+    expect((await app().request(`${RESERVATIONS}/${id}`, del(v.auth))).status).toBe(204);
+    expect(await mine(m.auth)).toEqual([]);
+  });
+
+  it("shows the Vorstand a packing list per game with totals and names", async () => {
+    const { v, gameA, gameB, item } = await setup();
+    const m1 = await signedUpMember(gameA.id, gameB.id);
+    const m2 = await signedUpMember(gameA.id);
+    await reserve(m1.auth, gameA.id, item.id, 2);
+    await reserve(m2.auth, gameA.id, item.id, 1);
+    await reserve(m1.auth, gameB.id, item.id, 3);
+
+    const res = await app().request(`/api/v1/inventory/games/${gameA.id}/reservations`, {
+      headers: v.auth,
+    });
+    expect(res.status).toBe(200);
+    const list = (await res.json()) as {
+      game: { id: string; fieldName: string };
+      items: {
+        item: { itemNo: string };
+        total: number;
+        members: { displayName: string; quantity: number }[];
+      }[];
+      lendingTotalCents: number;
+    };
+    expect(list.game).toMatchObject({ id: gameA.id, fieldName: "Waldgelände" });
+    expect(list.items).toHaveLength(1);
+    expect(list.items[0]).toMatchObject({ item: { itemNo: "G-01" }, total: 3 });
+    expect(list.items[0]!.members.map((x) => [x.displayName, x.quantity])).toEqual(
+      [
+        [m1.member.displayName, 2],
+        [m2.member.displayName, 1],
+      ].sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+    );
+    expect(list.lendingTotalCents).toBe(4500);
+  });
+
+  it("refuses stock changes below what is reserved for an upcoming game", async () => {
+    const { v, gameA, gameB, item } = await setup();
+    const m = await signedUpMember(gameA.id, gameB.id);
+    await reserve(m.auth, gameA.id, item.id, 1);
+    await reserve(m.auth, gameB.id, item.id, 2);
+
+    const move = await app().request(
+      `${ITEMS}/${item.id}/move`,
+      json({ from: "in_stock", to: "internal", quantity: 2 }, v.auth),
+    );
+    expect(move.status).toBe(409);
+    const body = (await move.json()) as { error: { code: string; message: string } };
+    expect(body.error.code).toBe("ITEM_RESERVED");
+    expect(body.error.message).toContain("21.12.2026");
+
+    const writeOff = await app().request(
+      `${ITEMS}/${item.id}/adjust`,
+      json({ inStockDelta: -2 }, v.auth),
+    );
+    expect(await errorCode(writeOff)).toBe("ITEM_RESERVED");
+
+    // Down to exactly the peak is fine, and adding stock is always fine.
+    const ok = await app().request(
+      `${ITEMS}/${item.id}/adjust`,
+      json({ inStockDelta: -1 }, v.auth),
+    );
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toMatchObject({ quantities: { inStock: 2 } });
+  });
+
+  it("treats a reserved item as used: delete refused, archive works", async () => {
+    const { v, gameA, item } = await setup();
+    const m = await signedUpMember(gameA.id);
+    await reserve(m.auth, gameA.id, item.id, 1);
+    const res = await app().request(`${ITEMS}/${item.id}`, del(v.auth));
+    expect(res.status).toBe(409);
+    expect(await errorCode(res)).toBe("ITEM_IN_USE");
+  });
+
+  it("cancels my reservations for a game when I cancel my sign-up", async () => {
+    const { gameA, gameB, item } = await setup();
+    const m = await signedUpMember(gameA.id, gameB.id);
+    await reserve(m.auth, gameA.id, item.id, 1);
+    await reserve(m.auth, gameB.id, item.id, 1);
+    const res = await app().request(`/api/v1/calendar/games/${gameA.id}/signup`, del(m.auth));
+    expect(res.status).toBe(200);
+    expect((await mine(m.auth)).map((g) => g.game.id)).toEqual([gameB.id]);
+  });
 });

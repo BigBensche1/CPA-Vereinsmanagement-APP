@@ -8,6 +8,7 @@ import {
   inventoryCategories,
   inventoryItems,
   inventoryReservations,
+  members,
 } from "../db/schema.js";
 import { gameNotFound } from "../calendar/errors.js";
 import {
@@ -239,4 +240,60 @@ export async function myReservations(db: Db, memberId: string, privileged: boole
     group.lendingTotalCents += lendingCents;
   }
   return [...groups.values()];
+}
+
+/** Packing list for the Vorstand: every reservation of a game, per item with member names. */
+export async function packingList(db: Db, gameId: string) {
+  const [game] = await db
+    .select({ game: games, fieldName: fields.name })
+    .from(games)
+    .innerJoin(fields, eq(games.fieldId, fields.id))
+    .where(eq(games.id, gameId));
+  if (!game) throw gameNotFound();
+  const rows = await db
+    .select({
+      reservation: inventoryReservations,
+      displayName: members.displayName,
+      item: {
+        id: inventoryItems.id,
+        itemNo: inventoryItems.itemNo,
+        name: inventoryItems.name,
+        lendingPriceCents: inventoryItems.lendingPriceCents,
+      },
+    })
+    .from(inventoryReservations)
+    .innerJoin(members, eq(inventoryReservations.memberId, members.id))
+    .innerJoin(inventoryItems, eq(inventoryReservations.itemId, inventoryItems.id))
+    .where(eq(inventoryReservations.gameId, gameId))
+    .orderBy(asc(inventoryItems.name), asc(inventoryItems.itemNo), asc(members.displayName));
+
+  type Line = {
+    item: (typeof rows)[number]["item"];
+    total: number;
+    members: { reservationId: string; memberId: string; displayName: string; quantity: number }[];
+  };
+  const lines = new Map<string, Line>();
+  let lendingTotalCents = 0;
+  for (const r of rows) {
+    const line = lines.get(r.item.id) ?? { item: r.item, total: 0, members: [] };
+    lines.set(r.item.id, line);
+    line.total += r.reservation.quantity;
+    line.members.push({
+      reservationId: r.reservation.id,
+      memberId: r.reservation.memberId,
+      displayName: r.displayName,
+      quantity: r.reservation.quantity,
+    });
+    lendingTotalCents += r.reservation.quantity * r.item.lendingPriceCents;
+  }
+  return {
+    game: {
+      id: game.game.id,
+      startsAt: game.game.startsAt,
+      fieldName: game.fieldName,
+      cancelled: game.game.cancelledAt !== null,
+    },
+    items: [...lines.values()],
+    lendingTotalCents,
+  };
 }

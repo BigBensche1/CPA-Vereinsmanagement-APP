@@ -72,6 +72,11 @@ const ENDPOINTS: { method: string; path: string; access: Access }[] = [
   { method: "GET", path: "/api/v1/inventory/reservations/mine", access: "inventory.reserve" },
   { method: "PUT", path: "/api/v1/inventory/reservations", access: "inventory.reserve" },
   { method: "DELETE", path: "/api/v1/inventory/reservations/:id", access: "inventory.reserve" },
+  {
+    method: "GET",
+    path: "/api/v1/inventory/games/:id/reservations",
+    access: "inventory.write",
+  },
 ];
 
 const COMBINATIONS: Role[][] = [
