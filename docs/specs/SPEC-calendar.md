@@ -1,6 +1,6 @@
 # Spec: calendar (Spielkalender)
 
-Status: APPROVED by Benji 2026-12-10 (his answers are in "Decisions" at the end)
+Status: DONE (merged 2026-12-11, PRs 41–47; phone check by Benji 2026-12-11). Approved by Benji 2026-12-10 (his answers are in "Decisions" at the end)
 Module map: [CAPABILITY-MAP.md](CAPABILITY-MAP.md), decisions 14, 18 and 20. Depends on identity-roles and app-shell (both done). Later used by inventory (reservations and hand-outs are always tied to a game, decisions 16/17), by the future **Vereinskalender** (decision 5 below) and by time-tracking (link an entry to a calendar date, time-tracking decision 5).
 
 ## Objective

@@ -115,6 +115,10 @@ object ApiModule {
 
     @Provides
     @Singleton
+    fun inventoryApi(client: OkHttpClient): InventoryApi = retrofit(client).create(InventoryApi::class.java)
+
+    @Provides
+    @Singleton
     fun authGateway(
         api: AuthApi,
         tokenStore: TokenStore,
