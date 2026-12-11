@@ -1,6 +1,6 @@
 # Spec: inventory (Bestand)
 
-Status: APPROVED by Benji 2026-12-11 (his answers are in "Decisions" at the end)
+Status: DONE (merged 2026-12-11, PRs 48–53; phone check by Benji 2026-12-11). Approved by Benji 2026-12-11 (his answers are in "Decisions" at the end)
 Module map: [CAPABILITY-MAP.md](CAPABILITY-MAP.md), decisions 15–20. Depends on identity-roles and app-shell (done). The calendar (done) is needed later for reservations and the game day.
 
 ## Scope
