@@ -1,7 +1,7 @@
 # Implementation Plan: inventory (stock list)
 
 Spec: [docs/specs/SPEC-inventory.md](../docs/specs/SPEC-inventory.md) · Module map: [docs/specs/CAPABILITY-MAP.md](../docs/specs/CAPABILITY-MAP.md)
-Status: DRAFT, waiting for Benji's approval. Tracker: `tasks/todo-inventory.md`.
+Status: APPROVED by Benji 2026-12-11. Tracker: `tasks/todo-inventory.md`.
 
 ## Overview
 
