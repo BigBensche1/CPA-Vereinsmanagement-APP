@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, lt, ne, sql, type SQL } from "drizzle-orm";
 import type { Db } from "../db/client.js";
-import { fields, gameSignups, games, members } from "../db/schema.js";
+import { fields, gameSignups, games, inventoryReservations, members } from "../db/schema.js";
 import { gameCancelled, gameFull, gameNotFound, notSignedUp, signupClosed } from "./errors.js";
 
 /** Members + their guests signed up for the game in the surrounding query. */
@@ -132,7 +132,10 @@ export async function saveSignup(
   });
 }
 
-/** Removes a member's sign-up; same deadline rule as saveSignup. A cancelled game may still be left. */
+/**
+ * Removes a member's sign-up and their gear reservations for that game (SPEC-reservations); same
+ * deadline rule as saveSignup. A cancelled game may still be left.
+ */
 export async function removeSignup(
   db: Db,
   args: { gameId: string; memberId: string; privileged: boolean; now: Date },
@@ -144,6 +147,14 @@ export async function removeSignup(
       .where(and(eq(gameSignups.gameId, args.gameId), eq(gameSignups.memberId, args.memberId)))
       .returning({ gameId: gameSignups.gameId });
     if (deleted.length === 0) throw notSignedUp();
+    await tx
+      .delete(inventoryReservations)
+      .where(
+        and(
+          eq(inventoryReservations.gameId, args.gameId),
+          eq(inventoryReservations.memberId, args.memberId),
+        ),
+      );
   });
 }
 

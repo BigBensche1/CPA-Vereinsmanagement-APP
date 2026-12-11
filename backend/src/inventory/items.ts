@@ -16,7 +16,14 @@ import {
   itemNotFound,
   jouleNotAllowed,
 } from "./errors.js";
-import { adjustInStock, findItem, listItems, MOVABLE, moveUnits } from "./service.js";
+import {
+  adjustInStock,
+  findItem,
+  hasReservations,
+  listItems,
+  MOVABLE,
+  moveUnits,
+} from "./service.js";
 
 const IdParam = z.object({ id: z.uuid() });
 const ItemNo = z.string().trim().min(1).max(20);
@@ -77,7 +84,7 @@ async function checkCategory(db: Db, categoryId: string, joule: number | null | 
 }
 
 /** Item detail for the caller: archived items exist only for the Vorstand. */
-export async function visibleItem(db: Db, id: string, canWrite: boolean) {
+async function visibleItem(db: Db, id: string, canWrite: boolean) {
   const item = await findItem(db, id);
   if (!item || (item.archived && !canWrite)) throw itemNotFound();
   return item;
@@ -177,8 +184,8 @@ export const itemRoutes = securedRouter()
     validate("json", MoveSchema),
     async (c) => {
       const id = c.req.valid("param").id;
-      const { from, to, quantity } = c.req.valid("json");
-      if (!(await moveUnits(c.var.db, id, from, to, quantity))) throw itemNotFound();
+      const moved = await moveUnits(c.var.db, id, c.req.valid("json"), c.var.config.now());
+      if (!moved) throw itemNotFound();
       return c.json(await findItem(c.var.db, id));
     },
   )
@@ -189,7 +196,8 @@ export const itemRoutes = securedRouter()
     validate("json", AdjustSchema),
     async (c) => {
       const id = c.req.valid("param").id;
-      if (!(await adjustInStock(c.var.db, id, c.req.valid("json").inStockDelta))) {
+      const { inStockDelta } = c.req.valid("json");
+      if (!(await adjustInStock(c.var.db, id, inStockDelta, c.var.config.now()))) {
         throw itemNotFound();
       }
       return c.json(await findItem(c.var.db, id));
@@ -200,8 +208,9 @@ export const itemRoutes = securedRouter()
     const db = c.var.db;
     const item = await findItem(db, id);
     if (!item) throw itemNotFound();
-    // "Used" until the reservation spec adds its own tables: ever reserved or handed out.
-    if (item.quantities.reserved + item.quantities.deducted > 0) throw itemInUse();
+    // "Used": ever reserved (SPEC-reservations) or handed out.
+    const used = item.quantities.reserved + item.quantities.deducted > 0;
+    if (used || (await hasReservations(db, id))) throw itemInUse();
     await db.delete(inventoryItems).where(eq(inventoryItems.id, id));
     return c.body(null, 204);
   });

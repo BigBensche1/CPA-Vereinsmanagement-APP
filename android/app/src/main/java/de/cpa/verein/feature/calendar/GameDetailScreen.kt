@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +37,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.cpa.verein.R
 import de.cpa.verein.core.network.GameDto
 import de.cpa.verein.core.network.SignupDto
+import de.cpa.verein.feature.inventory.ReserveDialog
+import de.cpa.verein.feature.inventory.ReserveSection
+import de.cpa.verein.feature.inventory.ReserveUi
+import de.cpa.verein.feature.inventory.ReserveViewModel
 import de.cpa.verein.feature.tokens.LoadUiState
 import de.cpa.verein.ui.components.CpaListTile
 import de.cpa.verein.ui.components.CpaScaffold
@@ -50,13 +55,20 @@ fun GameDetailScreen(
     tokens: TokenChipState?,
     onEdit: (() -> Unit)? = null,
     canManageSignups: Boolean = false,
+    canReserve: Boolean = false,
     viewModel: GameDetailViewModel = hiltViewModel(),
+    reserveViewModel: ReserveViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val signup by viewModel.signup.collectAsStateWithLifecycle()
     val members by viewModel.members.collectAsStateWithLifecycle()
+    val availability by reserveViewModel.state.collectAsStateWithLifecycle()
+    val reserveAction by reserveViewModel.action.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.reload() }
+    // Signing up or off changes what may be reserved (and signing off cancels reservations).
+    val game = state.data
+    LaunchedEffect(game?.id, game?.mySignup) { if (canReserve && game != null) reserveViewModel.reload() }
     GameDetailContent(
         state = state,
         onBack = onBack,
@@ -86,6 +98,18 @@ fun GameDetailScreen(
             } else {
                 null
             },
+        reserve =
+            if (canReserve) {
+                ReserveUi(
+                    availability = availability,
+                    action = reserveAction,
+                    onReserve = reserveViewModel::reserve,
+                    onCancel = reserveViewModel::cancel,
+                    onClearError = reserveViewModel::clearError,
+                )
+            } else {
+                null
+            },
     )
 }
 
@@ -106,9 +130,11 @@ fun GameDetailContent(
     onClearError: () -> Unit = {},
     onEdit: (() -> Unit)? = null,
     admin: SignupAdmin? = null,
+    reserve: ReserveUi? = null,
 ) {
     val game = state.data
     var editing by rememberSaveable { mutableStateOf(false) }
+    var reserving by rememberSaveable { mutableStateOf(false) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
     // The member the Vorstand signs up or changes; isChange false for a new sign-up.
@@ -160,6 +186,9 @@ fun GameDetailContent(
                                 )
                             }
                         }
+                        if (reserve != null && !game.cancelled) {
+                            item(key = "reserve") { ReserveSection(reserve, onOpenDialog = { reserving = true }) }
+                        }
                         gameDetails(game, onOpenMap)
                         val signups = game.signups
                         if (admin != null && signups != null) {
@@ -182,6 +211,15 @@ fun GameDetailContent(
                 }
             }
         }
+    }
+    val reservable = reserve?.availability?.data?.items
+    if (reserving && reserve != null && !reservable.isNullOrEmpty()) {
+        ReserveDialog(
+            items = reservable,
+            action = reserve.action,
+            onDismiss = { reserving = false },
+            onConfirm = { itemId, quantity -> reserve.onReserve(itemId, quantity) { reserving = false } },
+        )
     }
     if (game != null && onSignUp != null && editing) {
         SignupDialog(

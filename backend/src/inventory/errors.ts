@@ -47,3 +47,16 @@ export const notSignedUpForGame = () =>
     "NOT_SIGNED_UP",
     "Bitte melde dich zuerst für das Spiel an, dann kannst du reservieren.",
   );
+const gameDate = (d: Date) =>
+  d.toLocaleDateString("de-AT", {
+    timeZone: "Europe/Vienna",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+export const itemReserved = (startsAt: Date, reserved: number) =>
+  new ApiError(
+    409,
+    "ITEM_RESERVED",
+    `Für das Spiel am ${gameDate(startsAt)} ${reserved === 1 ? "ist 1 Stück" : `sind ${reserved} Stück`} reserviert. Bitte zuerst die Reservierungen ändern.`,
+  );

@@ -38,6 +38,10 @@ import de.cpa.verein.feature.inventory.ItemDetailRoute
 import de.cpa.verein.feature.inventory.ItemDetailScreen
 import de.cpa.verein.feature.inventory.ItemFormRoute
 import de.cpa.verein.feature.inventory.ItemFormScreen
+import de.cpa.verein.feature.inventory.MyReservationsRoute
+import de.cpa.verein.feature.inventory.MyReservationsScreen
+import de.cpa.verein.feature.inventory.PackingListRoute
+import de.cpa.verein.feature.inventory.PackingListScreen
 import de.cpa.verein.feature.inventory.StockListRoute
 import de.cpa.verein.feature.inventory.StockListScreen
 import de.cpa.verein.feature.members.MembersScreen
@@ -180,6 +184,7 @@ private fun LoggedInNavigation(
                 onEdit = if (canWrite) ({ nav.navigate(GameFormRoute(gameId)) }) else null,
                 // The member picker needs the member list too.
                 canManageSignups = canWrite && session.can("members.manage"),
+                canReserve = session.can("inventory.reserve"),
             )
         }
         composable<GameFormRoute> {
@@ -204,7 +209,16 @@ private fun LoggedInNavigation(
                 tokens = tokens,
                 onNewItem = if (canWrite) ({ nav.navigate(ItemFormRoute()) }) else null,
                 onOpenCategories = if (canWrite) ({ nav.navigate(CategoriesRoute) }) else null,
+                onOpenMyReservations =
+                    if (session.can("inventory.reserve")) ({ nav.navigate(MyReservationsRoute) }) else null,
+                onOpenPacking = if (canWrite) ({ nav.navigate(PackingListRoute) }) else null,
             )
+        }
+        composable<PackingListRoute> {
+            if (session.can("inventory.write")) PackingListScreen(onBack = { nav.popBackStack() }, tokens = tokens)
+        }
+        composable<MyReservationsRoute> {
+            MyReservationsScreen(onBack = { nav.popBackStack() }, tokens = tokens)
         }
         composable<ItemDetailRoute> { entry ->
             val itemId = entry.toRoute<ItemDetailRoute>().itemId

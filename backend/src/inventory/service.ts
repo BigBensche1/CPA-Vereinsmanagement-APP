@@ -1,7 +1,7 @@
-import { and, asc, eq, ilike, isNull, or, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, ilike, isNull, or, sql, type SQL } from "drizzle-orm";
 import type { Db } from "../db/client.js";
-import { inventoryCategories, inventoryItems } from "../db/schema.js";
-import { notEnoughStock } from "./errors.js";
+import { games, inventoryCategories, inventoryItems, inventoryReservations } from "../db/schema.js";
+import { itemReserved, notEnoughStock } from "./errors.js";
 
 /** Quantity buckets the Vorstand can move units between (reserved/deducted come with later specs). */
 export const MOVABLE = ["in_stock", "internal"] as const;
@@ -75,27 +75,64 @@ export async function findItem(db: Db, id: string) {
   return row ? toItem(row.item, row.category) : undefined;
 }
 
-/** Runs a quantity change on the locked item row, so parallel changes can't overdraw a count. */
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+/** The upcoming game with the most units of this item reserved (SPEC-reservations), if any. */
+async function peakReservation(tx: Tx, itemId: string, now: Date) {
+  const total = sql<number>`sum(${inventoryReservations.quantity})::int`;
+  const [peak] = await tx
+    .select({ startsAt: games.startsAt, total })
+    .from(inventoryReservations)
+    .innerJoin(games, eq(inventoryReservations.gameId, games.id))
+    .where(
+      and(
+        eq(inventoryReservations.itemId, itemId),
+        gt(games.startsAt, now),
+        isNull(games.cancelledAt),
+      ),
+    )
+    .groupBy(games.id, games.startsAt)
+    .orderBy(desc(total), asc(games.startsAt))
+    .limit(1);
+  return peak;
+}
+
+/**
+ * Runs a quantity change on the locked item row, so parallel changes can't overdraw a count. In
+ * Stock may not drop below what is reserved for any upcoming game (`ITEM_RESERVED`).
+ */
 async function withLockedItem(
   db: Db,
   id: string,
+  now: Date,
   change: (item: ItemRow) => Partial<Pick<ItemRow, "qtyInStock" | "qtyInternal">>,
 ): Promise<boolean> {
-  return db.transaction(async (tx) => {
+  return db.transaction(async (tx: Tx) => {
     const [item] = await tx
       .select()
       .from(inventoryItems)
       .where(eq(inventoryItems.id, id))
       .for("update");
     if (!item) return false;
-    await tx.update(inventoryItems).set(change(item)).where(eq(inventoryItems.id, id));
+    const next = change(item);
+    if (next.qtyInStock !== undefined && next.qtyInStock < item.qtyInStock) {
+      const peak = await peakReservation(tx, id, now);
+      if (peak && next.qtyInStock < peak.total) throw itemReserved(peak.startsAt, peak.total);
+    }
+    await tx.update(inventoryItems).set(next).where(eq(inventoryItems.id, id));
     return true;
   });
 }
 
 /** Moves units between In Stock and Internal; the total stays the same. */
-export function moveUnits(db: Db, id: string, from: Movable, to: Movable, quantity: number) {
-  return withLockedItem(db, id, (item) => {
+export function moveUnits(
+  db: Db,
+  id: string,
+  move: { from: Movable; to: Movable; quantity: number },
+  now: Date,
+) {
+  const { from, to, quantity } = move;
+  return withLockedItem(db, id, now, (item) => {
     const available = item[COLUMN[from]];
     if (available < quantity) {
       throw notEnoughStock(`Es sind nur ${available} Stück verfügbar.`);
@@ -108,8 +145,8 @@ export function moveUnits(db: Db, id: string, from: Movable, to: Movable, quanti
 }
 
 /** Adds bought units to In Stock or writes units off from it; at least one unit must remain. */
-export function adjustInStock(db: Db, id: string, delta: number) {
-  return withLockedItem(db, id, (item) => {
+export function adjustInStock(db: Db, id: string, delta: number, now: Date) {
+  return withLockedItem(db, id, now, (item) => {
     const inStock = item.qtyInStock + delta;
     if (inStock < 0) {
       throw notEnoughStock(`Es sind nur ${item.qtyInStock} Stück auf Lager.`);
@@ -121,4 +158,14 @@ export function adjustInStock(db: Db, id: string, delta: number) {
     if (inStock > 9999) throw notEnoughStock("Höchstens 9999 Stück auf Lager.");
     return { qtyInStock: inStock };
   });
+}
+
+/** Whether the item was ever reserved (also for past games): then it can only be archived. */
+export async function hasReservations(db: Db, itemId: string) {
+  const [row] = await db
+    .select({ id: inventoryReservations.id })
+    .from(inventoryReservations)
+    .where(eq(inventoryReservations.itemId, itemId))
+    .limit(1);
+  return row !== undefined;
 }
