@@ -38,13 +38,7 @@ object ApiModule {
             explicitNulls = false // the API treats a missing field and null differently
         }
 
-    private fun baseClient() =
-        OkHttpClient
-            .Builder()
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
-
-    private fun retrofit(client: OkHttpClient) =
+    private fun buildRetrofit(client: OkHttpClient) =
         Retrofit
             .Builder()
             .baseUrl(BuildConfig.API_BASE_URL)
@@ -66,13 +60,18 @@ object ApiModule {
     @Provides
     @Singleton
     @Named("plain")
-    fun plainClient(): OkHttpClient = baseClient().build()
+    fun plainClient(): OkHttpClient =
+        OkHttpClient
+            .Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .build()
 
     @Provides
     @Singleton
     fun refreshApi(
         @Named("plain") client: OkHttpClient,
-    ): RefreshApi = retrofit(client).create(RefreshApi::class.java)
+    ): RefreshApi = buildRetrofit(client).create(RefreshApi::class.java)
 
     @Provides
     @Singleton
@@ -82,40 +81,51 @@ object ApiModule {
         session: SessionManager,
     ) = TokenRefresher(tokenStore, refreshApi, session)
 
+    /**
+     * Built from the plain client with [OkHttpClient.newBuilder], so both share one connection pool
+     * and dispatcher (threads) and only differ in the auth interceptor and authenticator.
+     */
     @Provides
     @Singleton
     fun authenticatedClient(
+        @Named("plain") plain: OkHttpClient,
         tokenStore: TokenStore,
         refresher: TokenRefresher,
     ): OkHttpClient =
-        baseClient()
+        plain
+            .newBuilder()
             .addInterceptor(AuthInterceptor(tokenStore))
             .authenticator(TokenAuthenticator(refresher))
             .build()
 
+    /** One Retrofit for all logged-in APIs; [Retrofit.create] is cheap and meant to be reused. */
     @Provides
     @Singleton
-    fun authApi(client: OkHttpClient): AuthApi = retrofit(client).create(AuthApi::class.java)
+    fun retrofit(client: OkHttpClient): Retrofit = buildRetrofit(client)
 
     @Provides
     @Singleton
-    fun membersApi(client: OkHttpClient): MembersApi = retrofit(client).create(MembersApi::class.java)
+    fun authApi(retrofit: Retrofit): AuthApi = retrofit.create(AuthApi::class.java)
 
     @Provides
     @Singleton
-    fun timeApi(client: OkHttpClient): TimeApi = retrofit(client).create(TimeApi::class.java)
+    fun membersApi(retrofit: Retrofit): MembersApi = retrofit.create(MembersApi::class.java)
 
     @Provides
     @Singleton
-    fun tokensApi(client: OkHttpClient): TokensApi = retrofit(client).create(TokensApi::class.java)
+    fun timeApi(retrofit: Retrofit): TimeApi = retrofit.create(TimeApi::class.java)
 
     @Provides
     @Singleton
-    fun calendarApi(client: OkHttpClient): CalendarApi = retrofit(client).create(CalendarApi::class.java)
+    fun tokensApi(retrofit: Retrofit): TokensApi = retrofit.create(TokensApi::class.java)
 
     @Provides
     @Singleton
-    fun inventoryApi(client: OkHttpClient): InventoryApi = retrofit(client).create(InventoryApi::class.java)
+    fun calendarApi(retrofit: Retrofit): CalendarApi = retrofit.create(CalendarApi::class.java)
+
+    @Provides
+    @Singleton
+    fun inventoryApi(retrofit: Retrofit): InventoryApi = retrofit.create(InventoryApi::class.java)
 
     @Provides
     @Singleton
