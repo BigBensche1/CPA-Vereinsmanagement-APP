@@ -31,7 +31,7 @@ T2 + T3 ── T4 App: Vorstand packing list
 ### Phase 1: Backend
 
 ## Task 1: Member reservations API and migration
-**Description:** Migration `0006_reservations` with `inventory_reservations`; permission `inventory.reserve` for all roles. Routes `GET /inventory/items/{id}/availability`, `GET /inventory/reservations/mine`, `PUT /inventory/reservations`, `DELETE /inventory/reservations/{id}` (own only).
+**Description:** Migration `0006_reservations` with `inventory_reservations`; permission `inventory.reserve` for all roles. Routes `GET /inventory/games/{id}/availability` (all items for one game; replaces the per-item route, 2026-12-11), `GET /inventory/reservations/mine`, `PUT /inventory/reservations`, `DELETE /inventory/reservations/{id}` (own only).
 **Acceptance criteria:**
 - [ ] Availability per upcoming game; a reservation for game B doesn't reduce game A; over-reserving → `NOT_ENOUGH_AVAILABLE`; two parallel requests for the last unit → one 200, one 409
 - [ ] `RESERVATION_CLOSED` (deadline, started, cancelled), `ITEM_NOT_RESERVABLE` (archived, inactive category), `NOT_SIGNED_UP`; reserving again changes the quantity
@@ -56,7 +56,7 @@ T2 + T3 ── T4 App: Vorstand packing list
 ### Phase 2: App
 
 ## Task 3: App: reserve dialog and "Meine Reservierungen"
-**Description:** `InventoryApi` additions; "Reservieren" on the item detail opens a dialog: game picker (upcoming games with free count), quantity stepper limited to free units, lending total; if not signed up, the button says "Anmelden und reservieren". "Meine Reservierungen" from the stock list: tiles per game with items, quantities and "Leihgebühr 30 €, zahlbar am Spieltag"; change quantity and cancel until the deadline.
+**Description:** `InventoryApi` additions. On the game detail (once signed up), a "Ausrüstung" tile lists my reservations for the game and "Ausrüstung reservieren" opens a dialog: item picker with free units for that game, quantity stepper limited to free units, lending total (changed 2026-12-11: reserving starts from the game, not the item). "Meine Reservierungen" from the stock list: tiles per game with items, quantities and "Leihgebühr 30 €, zahlbar am Spieltag"; change quantity and cancel until the deadline.
 **Acceptance criteria:**
 - [ ] Unit tests for price totals and grouping; server errors in German
 - [ ] UI test: Mitglied reserves from item detail, sees it under "Meine Reservierungen", changes and cancels it; fits the 320 dp emulator
