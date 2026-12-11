@@ -6,6 +6,7 @@ import {
   date,
   index,
   integer,
+  numeric,
   pgEnum,
   pgTable,
   primaryKey,
@@ -219,5 +220,59 @@ export const gameSignups = pgTable(
   (t) => [
     primaryKey({ columns: [t.gameId, t.memberId] }),
     check("game_signups_guests_check", sql`${t.guests} between 0 and 10`),
+  ],
+);
+
+/** Stock categories (SPEC-inventory), maintained by the Vorstand; weapon categories allow joule. */
+export const inventoryCategories = pgTable(
+  "inventory_categories",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: citext("name").notNull().unique(),
+    isWeapon: boolean("is_weapon").notNull().default(false),
+    sortOrder: integer("sort_order").notNull(),
+    active: boolean("active").notNull().default(true),
+    ...timestamps,
+  },
+  (t) => [check("inventory_categories_name_check", sql`char_length(${t.name}) between 1 and 40`)],
+);
+
+/**
+ * Stock items. Quantities are kept per status; the total is their sum and never stored.
+ * Reserved and deducted are set by the later reservation and game-day specs.
+ */
+export const inventoryItems = pgTable(
+  "inventory_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => inventoryCategories.id, { onDelete: "restrict" }),
+    itemNo: citext("item_no").notNull().unique(),
+    name: text("name").notNull(),
+    joule: numeric("joule", { precision: 4, scale: 2, mode: "number" }),
+    valueCents: integer("value_cents").notNull(),
+    lendingPriceCents: integer("lending_price_cents").notNull().default(0),
+    notes: text("notes"),
+    qtyInStock: integer("qty_in_stock").notNull(),
+    qtyInternal: integer("qty_internal").notNull().default(0),
+    qtyReserved: integer("qty_reserved").notNull().default(0),
+    qtyDeducted: integer("qty_deducted").notNull().default(0),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdBy: uuid("created_by").references(() => members.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [
+    index("inventory_items_category_idx").on(t.categoryId),
+    check("inventory_items_item_no_check", sql`char_length(${t.itemNo}) between 1 and 20`),
+    check("inventory_items_name_check", sql`char_length(${t.name}) between 1 and 80`),
+    check("inventory_items_notes_check", sql`char_length(${t.notes}) <= 1000`),
+    check("inventory_items_joule_check", sql`${t.joule} >= 0`),
+    check("inventory_items_value_check", sql`${t.valueCents} between 0 and 9999999`),
+    check("inventory_items_lending_check", sql`${t.lendingPriceCents} between 0 and 9999999`),
+    check(
+      "inventory_items_qty_check",
+      sql`${t.qtyInStock} >= 0 and ${t.qtyInternal} >= 0 and ${t.qtyReserved} >= 0 and ${t.qtyDeducted} >= 0 and ${t.qtyInStock} + ${t.qtyInternal} + ${t.qtyReserved} + ${t.qtyDeducted} >= 1`,
+    ),
   ],
 );
