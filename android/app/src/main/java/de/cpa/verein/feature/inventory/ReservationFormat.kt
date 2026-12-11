@@ -1,10 +1,10 @@
 package de.cpa.verein.feature.inventory
 
 import de.cpa.verein.R
-import de.cpa.verein.core.network.GameAvailabilityDto
+import de.cpa.verein.core.network.ReservableItemDto
 
-/** Most units I can reserve for the game: what's free plus what I already hold for it. */
-fun reservableMax(game: GameAvailabilityDto): Int = game.free + (game.myReservation?.quantity ?: 0)
+/** Most units of [item] I can reserve for the game: what's free plus what I already hold. */
+fun reservableMax(item: ReservableItemDto): Int = item.free + (item.myReservation?.quantity ?: 0)
 
 /** Lending fee for [quantity] units at [priceCents] per unit and game day. */
 fun lendingCents(
@@ -12,9 +12,8 @@ fun lendingCents(
     priceCents: Int,
 ): Int = quantity * priceCents
 
-/** My reservations of this item, for the reservation tile on the item detail. */
-fun myReservedGames(games: List<GameAvailabilityDto>): List<GameAvailabilityDto> =
-    games.filter { it.myReservation != null }
+/** The items I reserved for the game, for the "Ausrüstung" tile on the game detail. */
+fun myReservedItems(items: List<ReservableItemDto>): List<ReservableItemDto> = items.filter { it.myReservation != null }
 
 /** Error texts for reserving (SPEC-reservations error codes). */
 fun reservationErrorMessage(code: String?): Int =

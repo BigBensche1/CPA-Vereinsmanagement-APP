@@ -17,7 +17,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import de.cpa.verein.R
 import de.cpa.verein.core.network.ActivityDto
-import de.cpa.verein.core.network.AvailabilityDto
 import de.cpa.verein.core.network.BookingDto
 import de.cpa.verein.core.network.CategoryDto
 import de.cpa.verein.core.network.FieldDto
@@ -37,9 +36,11 @@ import de.cpa.verein.core.network.PackingLineDto
 import de.cpa.verein.core.network.PackingListDto
 import de.cpa.verein.core.network.PackingMemberDto
 import de.cpa.verein.core.network.QuantitiesDto
+import de.cpa.verein.core.network.ReservableItemDto
 import de.cpa.verein.core.network.ReservationGameDto
 import de.cpa.verein.core.network.ReservationGroupDto
 import de.cpa.verein.core.network.ReservationLineDto
+import de.cpa.verein.core.network.ReserveGameDto
 import de.cpa.verein.core.network.ReservedItemDto
 import de.cpa.verein.core.network.SignupDto
 import de.cpa.verein.core.network.TimeEntryDto
@@ -768,34 +769,50 @@ class ScreenshotTest {
             )
         }
 
-    private val reserveGames =
+    private val reservable =
         listOf(
-            GameAvailabilityDto(
-                "g1",
-                "2026-12-13T09:00:00Z",
-                "Waldgelände",
-                reservationOpen = true,
-                signedUp = true,
+            ReservableItemDto(
+                "i1",
+                "G-01",
+                "M4 Mietwaffe",
+                "Waffen",
+                1500,
+                inStock = 3,
                 free = 1,
-                myReservation = MyReservationDto("r1", 2),
+                MyReservationDto("r1", 2),
             ),
-            GameAvailabilityDto("g2", "2026-12-20T09:00:00Z", "Halle Nord", true, signedUp = false, free = 3),
-            GameAvailabilityDto("g3", "2026-12-06T09:00:00Z", "Waldgelände", false, signedUp = true, free = 0),
+            ReservableItemDto("i2", "G-02", "AK Mietwaffe", "Waffen", 1500, inStock = 2, free = 0),
+            ReservableItemDto("i3", "S-01", "Vollmaske", "Schutzausrüstung", 0, inStock = 12, free = 10),
         )
 
     @Test
-    fun itemDetailReserve() =
-        shoot("26-artikel-reservieren") {
-            ItemDetailContent(
-                LoadUiState(data = stock.first(), loading = false),
+    fun gameDetailReserve() =
+        shoot("26-spiel-ausruestung") {
+            GameDetailContent(
+                LoadUiState(data = games.first().copy(mySignup = MySignupDto(1)), loading = false),
                 onBack = {},
                 onRetry = {},
                 tokens = TokenChipState(4, {}),
+                onSignUp = { _, _ -> },
                 reserve =
                     ReserveUi(
-                        availability = LoadUiState(data = AvailabilityDto("i1", 3, reserveGames), loading = false),
+                        availability =
+                            LoadUiState(
+                                data =
+                                    GameAvailabilityDto(
+                                        ReserveGameDto(
+                                            "g1",
+                                            "2026-12-13T09:00:00Z",
+                                            "Waldgelände",
+                                            true,
+                                            signedUp = true,
+                                        ),
+                                        reservable,
+                                    ),
+                                loading = false,
+                            ),
                         action = ReserveActionState(),
-                        onReserve = { _, _, _, _ -> },
+                        onReserve = { _, _, _ -> },
                         onCancel = { _, _ -> },
                     ),
             )
@@ -805,12 +822,10 @@ class ScreenshotTest {
     fun reserveDialog() =
         shootDialog("27-reservieren-dialog") {
             ReserveDialog(
-                itemName = "M4 Mietwaffe",
-                games = reserveGames.drop(1),
-                lendingPriceCents = 1500,
+                items = reservable,
                 action = ReserveActionState(),
                 onDismiss = {},
-                onConfirm = { _, _, _ -> },
+                onConfirm = { _, _ -> },
             )
         }
 

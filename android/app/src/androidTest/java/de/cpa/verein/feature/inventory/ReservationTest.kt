@@ -12,16 +12,18 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
-import de.cpa.verein.core.network.AvailabilityDto
 import de.cpa.verein.core.network.GameAvailabilityDto
-import de.cpa.verein.core.network.ItemCategoryDto
-import de.cpa.verein.core.network.ItemDto
+import de.cpa.verein.core.network.GameDto
+import de.cpa.verein.core.network.GameFieldDto
 import de.cpa.verein.core.network.MyReservationDto
-import de.cpa.verein.core.network.QuantitiesDto
+import de.cpa.verein.core.network.MySignupDto
+import de.cpa.verein.core.network.ReservableItemDto
 import de.cpa.verein.core.network.ReservationGameDto
 import de.cpa.verein.core.network.ReservationGroupDto
 import de.cpa.verein.core.network.ReservationLineDto
+import de.cpa.verein.core.network.ReserveGameDto
 import de.cpa.verein.core.network.ReservedItemDto
+import de.cpa.verein.feature.calendar.GameDetailContent
 import de.cpa.verein.feature.tokens.LoadUiState
 import de.cpa.verein.ui.theme.CpaVereinTheme
 import org.junit.Assert.assertEquals
@@ -32,55 +34,69 @@ class ReservationTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val gun =
-        ItemDto(
-            "i1",
-            "G-01",
-            "M4 Mietwaffe",
-            ItemCategoryDto("c1", "Waffen", true),
-            QuantitiesDto(inStock = 3, total = 3),
-            valueCents = 25000,
-            lendingPriceCents = 1500,
+    private fun gameOf(signedUp: Boolean = true) =
+        GameDto(
+            "g1",
+            "2026-12-13T09:00:00Z",
+            GameFieldDto("f1", "Waldgelände", "Waldweg 1"),
+            signedUpCount = 3,
+            mySignup = if (signedUp) MySignupDto(0) else null,
         )
 
-    private fun game(
-        id: String,
+    private fun gun(
         free: Int,
-        signedUp: Boolean = true,
-        open: Boolean = true,
         mine: MyReservationDto? = null,
-    ) = GameAvailabilityDto(id, "2026-12-13T09:00:00Z", "Waldgelände", open, signedUp, free, mine)
+    ) = ReservableItemDto("i1", "G-01", "M4 Mietwaffe", "Waffen", 1500, inStock = 3, free = free, myReservation = mine)
+
+    private fun mask() = ReservableItemDto("i2", "S-01", "Vollmaske", "Schutzausrüstung", 0, inStock = 2, free = 0)
+
+    private fun availability(
+        signedUp: Boolean,
+        items: List<ReservableItemDto>,
+    ) = GameAvailabilityDto(ReserveGameDto("g1", "2026-12-13T09:00:00Z", "Waldgelände", true, signedUp), items)
 
     @Test
-    fun mitgliedReservesForAGameAndSignsUpInOneStep() {
-        var availability by mutableStateOf(
-            AvailabilityDto(
-                "i1",
-                3,
-                listOf(game("g1", free = 2, signedUp = false), game("g2", free = 0, open = false)),
-            ),
-        )
-        val calls = mutableListOf<Triple<String, Int, Boolean>>()
+    fun notSignedUpMemberIsAskedToSignUpFirst() {
         compose.setContent {
             CpaVereinTheme {
-                ItemDetailContent(
-                    state = LoadUiState(data = gun, loading = false),
+                GameDetailContent(
+                    state = LoadUiState(data = gameOf(signedUp = false), loading = false),
                     onBack = {},
                     onRetry = {},
+                    onSignUp = { _, _ -> },
                     reserve =
                         ReserveUi(
-                            availability = LoadUiState(data = availability, loading = false),
+                            availability = LoadUiState(availability(false, listOf(gun(2))), loading = false),
                             action = ReserveActionState(),
-                            onReserve = { gameId, quantity, signUp, onDone ->
-                                calls += Triple(gameId, quantity, signUp)
-                                availability =
-                                    availability.copy(
-                                        games =
-                                            listOf(
-                                                game("g1", free = 0, mine = MyReservationDto("r1", quantity)),
-                                                game("g2", free = 0, open = false),
-                                            ),
-                                    )
+                            onReserve = { _, _, _ -> },
+                            onCancel = { _, _ -> },
+                        ),
+                )
+            }
+        }
+        compose.onNodeWithTag("game_detail").performScrollToNode(hasTestTag("reserve_section"))
+        compose.onNodeWithTag("reserve_signup_first", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("reserve_open").assertDoesNotExist()
+    }
+
+    @Test
+    fun signedUpMemberReservesGearOnTheGame() {
+        var data by mutableStateOf(availability(true, listOf(gun(free = 2), mask())))
+        val calls = mutableListOf<Pair<String, Int>>()
+        compose.setContent {
+            CpaVereinTheme {
+                GameDetailContent(
+                    state = LoadUiState(data = gameOf(), loading = false),
+                    onBack = {},
+                    onRetry = {},
+                    onSignUp = { _, _ -> },
+                    reserve =
+                        ReserveUi(
+                            availability = LoadUiState(data, loading = false),
+                            action = ReserveActionState(),
+                            onReserve = { itemId, quantity, onDone ->
+                                calls += itemId to quantity
+                                data = availability(true, listOf(gun(0, MyReservationDto("r1", quantity)), mask()))
                                 onDone()
                             },
                             onCancel = { _, _ -> },
@@ -88,19 +104,17 @@ class ReservationTest {
                 )
             }
         }
-        compose.onNodeWithTag("item_detail").performScrollToNode(hasTestTag("reserve_section"))
+        compose.onNodeWithTag("game_detail").performScrollToNode(hasTestTag("reserve_section"))
         compose.onNodeWithTag("reserve_open").performClick()
-        compose.onNodeWithTag("reserve_signup_hint").assertIsDisplayed()
-        compose.onNodeWithTag("reserve_confirm").assertTextEquals("Anmelden und reservieren")
+        compose.onNodeWithTag("reserve_item_i2").assertIsNotEnabled()
         compose.onNodeWithTag("reserve_plus").performClick()
         compose.onNodeWithTag("reserve_quantity").assertTextEquals("2")
         compose.onNodeWithTag("reserve_plus").assertIsNotEnabled()
         compose.onNodeWithTag("reserve_fee").assertTextEquals("Leihgebühr 30 €, zahlbar am Spieltag")
         compose.onNodeWithTag("reserve_confirm").performClick()
-        assertEquals(listOf(Triple("g1", 2, true)), calls)
+        assertEquals(listOf("i1" to 2), calls)
         compose.onNodeWithTag("reserve_confirm").assertDoesNotExist()
-        compose.onNodeWithTag("reserve_mine_g1").assertIsDisplayed()
-        compose.onNodeWithText("SO 13.12.2026: 2 Stück reserviert").assertIsDisplayed()
+        compose.onNodeWithText("2× M4 Mietwaffe").assertIsDisplayed()
     }
 
     @Test

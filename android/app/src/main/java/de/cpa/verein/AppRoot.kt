@@ -184,6 +184,7 @@ private fun LoggedInNavigation(
                 onEdit = if (canWrite) ({ nav.navigate(GameFormRoute(gameId)) }) else null,
                 // The member picker needs the member list too.
                 canManageSignups = canWrite && session.can("members.manage"),
+                canReserve = session.can("inventory.reserve"),
             )
         }
         composable<GameFormRoute> {
@@ -225,7 +226,6 @@ private fun LoggedInNavigation(
                 onBack = { nav.popBackStack() },
                 tokens = tokens,
                 onEdit = if (session.can("inventory.write")) ({ nav.navigate(ItemFormRoute(itemId)) }) else null,
-                canReserve = session.can("inventory.reserve"),
             )
         }
         composable<CategoriesRoute> {

@@ -143,48 +143,73 @@ export async function removeReservation(
   });
 }
 
-/** Upcoming, not cancelled games with the free units of the item and the member's own state. */
-export async function availability(
+/**
+ * Every reservable item (not archived, active category) with its free units for one game and the
+ * member's own reservation, ordered like the stock list (SPEC-reservations: starts from the game).
+ */
+export async function gameAvailability(
   db: Db,
-  item: { id: string; quantities: { inStock: number } },
+  gameId: string,
   memberId: string,
   privileged: boolean,
   now: Date,
 ) {
-  const reservedTotal = sql<number>`(select coalesce(sum(r."quantity"), 0)::int from "inventory_reservations" r where r."game_id" = "games"."id" and r."item_id" = ${item.id})`;
+  const [row] = await db
+    .select({ game: games, fieldName: fields.name })
+    .from(games)
+    .innerJoin(fields, eq(games.fieldId, fields.id))
+    .where(eq(games.id, gameId));
+  if (!row) throw gameNotFound();
+  const [signup] = await db
+    .select({ gameId: gameSignups.gameId })
+    .from(gameSignups)
+    .where(and(eq(gameSignups.gameId, gameId), eq(gameSignups.memberId, memberId)));
+
+  const reservedTotal = sql<number>`(select coalesce(sum(r."quantity"), 0)::int from "inventory_reservations" r where r."game_id" = ${gameId} and r."item_id" = "inventory_items"."id")`;
   const mine = sql<
     string | null
-  >`(select r."id" from "inventory_reservations" r where r."game_id" = "games"."id" and r."item_id" = ${item.id} and r."member_id" = ${memberId})`;
+  >`(select r."id" from "inventory_reservations" r where r."game_id" = ${gameId} and r."item_id" = "inventory_items"."id" and r."member_id" = ${memberId})`;
   const myQuantity = sql<
     number | null
-  >`(select r."quantity" from "inventory_reservations" r where r."game_id" = "games"."id" and r."item_id" = ${item.id} and r."member_id" = ${memberId})`;
-  const signedUp = sql<boolean>`exists (select 1 from "game_signups" s where s."game_id" = "games"."id" and s."member_id" = ${memberId})`;
-  const rows = await db
+  >`(select r."quantity" from "inventory_reservations" r where r."game_id" = ${gameId} and r."item_id" = "inventory_items"."id" and r."member_id" = ${memberId})`;
+  const items = await db
     .select({
-      game: games,
-      fieldName: fields.name,
+      item: inventoryItems,
+      categoryName: inventoryCategories.name,
       reservedTotal,
       myReservationId: mine,
       myQuantity,
-      signedUp,
     })
-    .from(games)
-    .innerJoin(fields, eq(games.fieldId, fields.id))
-    .where(and(gt(games.startsAt, now), isNull(games.cancelledAt)))
-    .orderBy(asc(games.startsAt));
-  return rows.map((r) => {
-    const free = Math.max(0, item.quantities.inStock - r.reservedTotal);
-    return {
-      gameId: r.game.id,
-      startsAt: r.game.startsAt,
-      fieldName: r.fieldName,
-      reservationOpen: reservationOpen(r.game, now, privileged),
-      signedUp: r.signedUp,
-      free,
+    .from(inventoryItems)
+    .innerJoin(inventoryCategories, eq(inventoryItems.categoryId, inventoryCategories.id))
+    .where(and(isNull(inventoryItems.archivedAt), eq(inventoryCategories.active, true)))
+    .orderBy(
+      asc(inventoryCategories.sortOrder),
+      asc(inventoryCategories.name),
+      asc(inventoryItems.name),
+      asc(inventoryItems.itemNo),
+    );
+
+  return {
+    game: {
+      id: row.game.id,
+      startsAt: row.game.startsAt,
+      fieldName: row.fieldName,
+      reservationOpen: reservationOpen(row.game, now, privileged),
+      signedUp: signup !== undefined,
+    },
+    items: items.map((r) => ({
+      id: r.item.id,
+      itemNo: r.item.itemNo,
+      name: r.item.name,
+      categoryName: r.categoryName,
+      lendingPriceCents: r.item.lendingPriceCents,
+      inStock: r.item.qtyInStock,
+      free: Math.max(0, r.item.qtyInStock - r.reservedTotal),
       myReservation:
         r.myReservationId === null ? null : { id: r.myReservationId, quantity: r.myQuantity ?? 0 },
-    };
-  });
+    })),
+  };
 }
 
 /** A member's reservations for games that haven't started yet, grouped by game, soonest first. */

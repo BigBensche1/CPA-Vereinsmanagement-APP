@@ -82,11 +82,11 @@ interface InventoryApi {
         @Path("id") id: String,
     )
 
-    /** Free units of the item per upcoming game, with my sign-up and reservation (SPEC-reservations). */
-    @GET("inventory/items/{id}/availability")
-    suspend fun availability(
-        @Path("id") itemId: String,
-    ): AvailabilityDto
+    /** Every reservable item with its free units for the game and my reservation (SPEC-reservations). */
+    @GET("inventory/games/{id}/availability")
+    suspend fun gameAvailability(
+        @Path("id") gameId: String,
+    ): GameAvailabilityDto
 
     /** My reservations for games that haven't started, grouped by game, soonest first. */
     @GET("inventory/reservations/mine")
@@ -156,23 +156,33 @@ data class MyReservationDto(
     val quantity: Int,
 )
 
-/** One upcoming game for an item: units still [free] for it and my own reservation, if any. */
+/** The game as seen for reserving: can I still reserve, and am I signed up. */
 @Serializable
-data class GameAvailabilityDto(
-    val gameId: String,
+data class ReserveGameDto(
+    val id: String,
     val startsAt: String,
     val fieldName: String,
     val reservationOpen: Boolean,
     val signedUp: Boolean,
+)
+
+/** One reservable item for the game: units still [free] for it and my own reservation, if any. */
+@Serializable
+data class ReservableItemDto(
+    val id: String,
+    val itemNo: String,
+    val name: String,
+    val categoryName: String,
+    val lendingPriceCents: Int = 0,
+    val inStock: Int,
     val free: Int,
     val myReservation: MyReservationDto? = null,
 )
 
 @Serializable
-data class AvailabilityDto(
-    val itemId: String,
-    val inStock: Int,
-    val games: List<GameAvailabilityDto>,
+data class GameAvailabilityDto(
+    val game: ReserveGameDto,
+    val items: List<ReservableItemDto>,
 )
 
 @Serializable
