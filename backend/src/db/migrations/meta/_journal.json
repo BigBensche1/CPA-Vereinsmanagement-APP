@@ -43,6 +43,13 @@
       "when": 1796994515678,
       "tag": "0005_inventory",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797009199118,
+      "tag": "0006_reservations",
+      "breakpoints": true
     }
   ]
 }

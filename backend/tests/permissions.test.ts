@@ -29,6 +29,7 @@ const SPEC_TABLE: Record<Permission, Role[]> = {
   "finance.read": ["KASSENWART", "VORSTAND"],
   "finance.write": ["KASSENWART"],
   "inventory.read": ["MITGLIED", "KASSENWART", "VORSTAND"],
+  "inventory.reserve": ["MITGLIED", "KASSENWART", "VORSTAND"],
   "inventory.write": ["VORSTAND"],
   "members.manage": ["VORSTAND"],
   "dashboard.view": ["VORSTAND"],

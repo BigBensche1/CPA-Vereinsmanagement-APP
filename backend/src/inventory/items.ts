@@ -77,7 +77,7 @@ async function checkCategory(db: Db, categoryId: string, joule: number | null | 
 }
 
 /** Item detail for the caller: archived items exist only for the Vorstand. */
-async function visibleItem(db: Db, id: string, canWrite: boolean) {
+export async function visibleItem(db: Db, id: string, canWrite: boolean) {
   const item = await findItem(db, id);
   if (!item || (item.archived && !canWrite)) throw itemNotFound();
   return item;

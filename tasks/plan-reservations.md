@@ -1,7 +1,7 @@
 # Implementation Plan: inventory reservations
 
 Spec: [docs/specs/SPEC-reservations.md](../docs/specs/SPEC-reservations.md) · Module map: [docs/specs/CAPABILITY-MAP.md](../docs/specs/CAPABILITY-MAP.md)
-Status: DRAFT, waiting for Benji's approval. Tracker: `tasks/todo-reservations.md`.
+Status: APPROVED by Benji 2026-12-11. Tracker: `tasks/todo-reservations.md`.
 
 ## Overview
 

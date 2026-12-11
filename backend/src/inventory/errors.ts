@@ -26,3 +26,24 @@ export const itemInUse = () =>
   );
 export const notEnoughStock = (message = "So viele Stück sind nicht vorhanden.") =>
   new ApiError(409, "NOT_ENOUGH_STOCK", message);
+export const reservationNotFound = () =>
+  new ApiError(404, "NOT_FOUND", "Reservierung nicht gefunden.");
+export const notEnoughAvailable = (free: number) =>
+  new ApiError(
+    409,
+    "NOT_ENOUGH_AVAILABLE",
+    free === 0
+      ? "Für dieses Spiel ist kein Stück mehr frei."
+      : `Für dieses Spiel ${free === 1 ? "ist nur noch 1 Stück" : `sind nur noch ${free} Stück`} frei.`,
+  );
+export const reservationClosed = (
+  message = "Für dieses Spiel kann nicht mehr reserviert werden.",
+) => new ApiError(409, "RESERVATION_CLOSED", message);
+export const itemNotReservable = () =>
+  new ApiError(409, "ITEM_NOT_RESERVABLE", "Dieser Artikel kann nicht reserviert werden.");
+export const notSignedUpForGame = () =>
+  new ApiError(
+    409,
+    "NOT_SIGNED_UP",
+    "Bitte melde dich zuerst für das Spiel an, dann kannst du reservieren.",
+  );
