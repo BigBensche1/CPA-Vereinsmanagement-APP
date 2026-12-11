@@ -345,4 +345,19 @@
     <string name="item_unarchive">Wiederherstellen</string>
     <string name="item_delete_title">Artikel löschen?</string>
     <string name="item_delete_text">„%1$s“ wird endgültig gelöscht.</string>
+    <string name="inventory_categories">Kategorien</string>
+    <string name="categories_title">Kategorien verwalten</string>
+    <string name="categories_new">Kategorie anlegen</string>
+    <string name="categories_edit">Bearbeiten</string>
+    <string name="categories_hint">Die Reihenfolge gilt auch für den Bestand. Deaktivierte Kategorien werden beim Anlegen von Artikeln nicht angeboten.</string>
+    <string name="categories_delete_title">„%1$s“ löschen?</string>
+    <string name="categories_weapon">Waffen-Kategorie (mit Joule)</string>
+    <string name="categories_weapon_check">Waffen-Kategorie (Artikel mit Joule)</string>
+    <string name="categories_inactive">Deaktiviert</string>
+    <string name="categories_up">Nach oben</string>
+    <string name="categories_down">Nach unten</string>
+    <string name="categories_deactivate">Deaktivieren</string>
+    <string name="categories_activate">Aktivieren</string>
+    <string name="categories_name">Name</string>
+    <string name="categories_error_name">Bitte einen Namen eingeben.</string>
 </resources>

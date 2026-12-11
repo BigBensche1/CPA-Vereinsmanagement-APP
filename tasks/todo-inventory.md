@@ -7,5 +7,5 @@ Plan: [plan-inventory.md](plan-inventory.md)
 - [ ] Checkpoint: Backend
 - [x] T3 App: stock list and item detail (M)
 - [x] T4 App: Vorstand item form, move/adjust, archive/delete (M)
-- [ ] T5 App: Vorstand categories screen (S)
+- [x] T5 App: Vorstand categories screen (S)
 - [ ] Checkpoint: inventory complete
