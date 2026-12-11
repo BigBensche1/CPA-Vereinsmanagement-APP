@@ -103,7 +103,35 @@ interface InventoryApi {
     suspend fun cancelReservation(
         @Path("id") id: String,
     )
+
+    /** Vorstand: what to pack for a game, per item with who reserved how many. */
+    @GET("inventory/games/{id}/reservations")
+    suspend fun packingList(
+        @Path("id") gameId: String,
+    ): PackingListDto
 }
+
+@Serializable
+data class PackingMemberDto(
+    val reservationId: String,
+    val memberId: String,
+    val displayName: String,
+    val quantity: Int,
+)
+
+@Serializable
+data class PackingLineDto(
+    val item: ReservedItemDto,
+    val total: Int,
+    val members: List<PackingMemberDto>,
+)
+
+@Serializable
+data class PackingListDto(
+    val game: ReservationGameDto,
+    val items: List<PackingLineDto>,
+    val lendingTotalCents: Int = 0,
+)
 
 @Serializable
 data class ReserveRequest(

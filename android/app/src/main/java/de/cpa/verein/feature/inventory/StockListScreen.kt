@@ -50,6 +50,7 @@ fun StockListScreen(
     onNewItem: (() -> Unit)? = null,
     onOpenCategories: (() -> Unit)? = null,
     onOpenMyReservations: (() -> Unit)? = null,
+    onOpenPacking: (() -> Unit)? = null,
     viewModel: StockListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -66,6 +67,7 @@ fun StockListScreen(
         onShowArchived = if (onNewItem != null) viewModel::setShowArchived else null,
         onOpenCategories = onOpenCategories,
         onOpenMyReservations = onOpenMyReservations,
+        onOpenPacking = onOpenPacking,
     )
 }
 
@@ -83,6 +85,7 @@ fun StockListContent(
     onShowArchived: ((Boolean) -> Unit)? = null,
     onOpenCategories: (() -> Unit)? = null,
     onOpenMyReservations: (() -> Unit)? = null,
+    onOpenPacking: (() -> Unit)? = null,
 ) {
     CpaScaffold(
         title = stringResource(R.string.inventory_title),
@@ -155,6 +158,14 @@ fun StockListContent(
                             onClick = onOpenMyReservations,
                             modifier = Modifier.fillMaxWidth().testTag("stock_my_reservations"),
                         ) { Text(stringResource(R.string.reservation_my_title)) }
+                    }
+                }
+                if (onOpenPacking != null) {
+                    item(key = "packing") {
+                        OutlinedButton(
+                            onClick = onOpenPacking,
+                            modifier = Modifier.fillMaxWidth().testTag("stock_packing"),
+                        ) { Text(stringResource(R.string.packing_title)) }
                     }
                 }
                 if (onShowArchived != null || onOpenCategories != null) {
