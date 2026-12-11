@@ -1,7 +1,12 @@
 package de.cpa.verein.core.network
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.PATCH
+import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -12,6 +17,7 @@ interface InventoryApi {
     suspend fun items(
         @Query("category") categoryId: String? = null,
         @Query("q") query: String? = null,
+        @Query("archived") archived: Boolean? = null,
     ): List<ItemDto>
 
     @GET("inventory/items/{id}")
@@ -19,10 +25,57 @@ interface InventoryApi {
         @Path("id") id: String,
     ): ItemDto
 
-    /** Active categories in the Vorstand's order. */
+    /** Vorstand: [body] from [de.cpa.verein.feature.inventory.ItemInput.toJson]. */
+    @POST("inventory/items")
+    suspend fun createItem(
+        @Body body: JsonObject,
+    ): ItemDto
+
+    /** Vorstand: changed fields; joule null clears it, notes "" clears them, archived true/false. */
+    @PATCH("inventory/items/{id}")
+    suspend fun updateItem(
+        @Path("id") id: String,
+        @Body body: JsonObject,
+    ): ItemDto
+
+    /** Vorstand: moves units between "in_stock" and "internal". */
+    @POST("inventory/items/{id}/move")
+    suspend fun move(
+        @Path("id") id: String,
+        @Body body: MoveRequest,
+    ): ItemDto
+
+    /** Vorstand: adds bought units to In Stock (positive) or writes units off (negative). */
+    @POST("inventory/items/{id}/adjust")
+    suspend fun adjust(
+        @Path("id") id: String,
+        @Body body: AdjustRequest,
+    ): ItemDto
+
+    /** Vorstand: only items never reserved or handed out (else ITEM_IN_USE, archive instead). */
+    @DELETE("inventory/items/{id}")
+    suspend fun deleteItem(
+        @Path("id") id: String,
+    )
+
+    /** Active categories in the Vorstand's order; with [all] (Vorstand) also inactive ones and inUse. */
     @GET("inventory/categories")
-    suspend fun categories(): List<CategoryDto>
+    suspend fun categories(
+        @Query("all") all: Boolean? = null,
+    ): List<CategoryDto>
 }
+
+@Serializable
+data class MoveRequest(
+    val from: String,
+    val to: String,
+    val quantity: Int,
+)
+
+@Serializable
+data class AdjustRequest(
+    val inStockDelta: Int,
+)
 
 @Serializable
 data class CategoryDto(

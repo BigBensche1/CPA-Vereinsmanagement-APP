@@ -34,6 +34,8 @@ import de.cpa.verein.feature.home.HomeContent
 import de.cpa.verein.feature.home.HomeDestination
 import de.cpa.verein.feature.inventory.ItemDetailRoute
 import de.cpa.verein.feature.inventory.ItemDetailScreen
+import de.cpa.verein.feature.inventory.ItemFormRoute
+import de.cpa.verein.feature.inventory.ItemFormScreen
 import de.cpa.verein.feature.inventory.StockListRoute
 import de.cpa.verein.feature.inventory.StockListScreen
 import de.cpa.verein.feature.members.MembersScreen
@@ -193,14 +195,24 @@ private fun LoggedInNavigation(
             if (session.can("calendar.write")) FieldsScreen(onBack = { nav.popBackStack() }, tokens = tokens)
         }
         composable<StockListRoute> {
+            val canWrite = session.can("inventory.write")
             StockListScreen(
                 onBack = { nav.popBackStack() },
                 onOpenItem = { nav.navigate(ItemDetailRoute(it.id)) },
                 tokens = tokens,
+                onNewItem = if (canWrite) ({ nav.navigate(ItemFormRoute()) }) else null,
             )
         }
-        composable<ItemDetailRoute> {
-            ItemDetailScreen(onBack = { nav.popBackStack() }, tokens = tokens)
+        composable<ItemDetailRoute> { entry ->
+            val itemId = entry.toRoute<ItemDetailRoute>().itemId
+            ItemDetailScreen(
+                onBack = { nav.popBackStack() },
+                tokens = tokens,
+                onEdit = if (session.can("inventory.write")) ({ nav.navigate(ItemFormRoute(itemId)) }) else null,
+            )
+        }
+        composable<ItemFormRoute> {
+            if (session.can("inventory.write")) ItemFormScreen(onBack = { nav.popBackStack() }, tokens = tokens)
         }
         composable<MembersRoute> {
             // Guard for deep links / stale back stacks: the server checks again anyway.
