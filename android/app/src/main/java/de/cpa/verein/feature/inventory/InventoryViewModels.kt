@@ -1,13 +1,16 @@
 package de.cpa.verein.feature.inventory
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.cpa.verein.core.network.AdjustRequest
 import de.cpa.verein.core.network.CategoryDto
 import de.cpa.verein.core.network.InventoryApi
 import de.cpa.verein.core.network.ItemDto
+import de.cpa.verein.core.network.MoveRequest
 import de.cpa.verein.core.network.apiErrorCode
 import de.cpa.verein.feature.time.loadError
 import de.cpa.verein.feature.tokens.LoadUiState
@@ -21,6 +24,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import javax.inject.Inject
 
 @Serializable
@@ -35,6 +40,8 @@ data class ItemDetailRoute(
 data class StockListUiState(
     val query: String = "",
     val categoryId: String? = null,
+    /** Vorstand: also list archived items. */
+    val showArchived: Boolean = false,
     val categories: List<CategoryDto> = emptyList(),
     val items: LoadUiState<List<ItemDto>> = LoadUiState(),
 )
@@ -63,6 +70,12 @@ class StockListViewModel
             load()
         }
 
+        fun setShowArchived(show: Boolean) {
+            if (show == state.value.showArchived) return
+            mutableState.update { it.copy(showArchived = show) }
+            load()
+        }
+
         fun reload() = load()
 
         private fun load(delayMs: Long = 0) {
@@ -74,7 +87,12 @@ class StockListViewModel
                     val current = state.value
                     try {
                         val categories = if (current.categories.isEmpty()) api.categories() else current.categories
-                        val items = api.items(current.categoryId, current.query.trim().ifEmpty { null })
+                        val items =
+                            api.items(
+                                current.categoryId,
+                                current.query.trim().ifEmpty { null },
+                                archived = if (current.showArchived) true else null,
+                            )
                         mutableState.update {
                             it.copy(categories = categories, items = it.items.copy(data = items, loading = false))
                         }
@@ -89,10 +107,67 @@ class StockListViewModel
         }
     }
 
+/** Vorstand actions on the item detail: busy flag, last error, and whether the item was deleted. */
+data class ItemActionUiState(
+    val saving: Boolean = false,
+    @StringRes val error: Int? = null,
+    val deleted: Boolean = false,
+)
+
 @HiltViewModel
 class ItemDetailViewModel
     @Inject
     constructor(
-        api: InventoryApi,
+        private val api: InventoryApi,
         savedStateHandle: SavedStateHandle,
-    ) : LoadViewModel<ItemDto>({ api.item(savedStateHandle.toRoute<ItemDetailRoute>().itemId) })
+    ) : LoadViewModel<ItemDto>({ api.item(savedStateHandle.toRoute<ItemDetailRoute>().itemId) }) {
+        private val itemId = savedStateHandle.toRoute<ItemDetailRoute>().itemId
+        private val mutableAction = MutableStateFlow(ItemActionUiState())
+        val action: StateFlow<ItemActionUiState> = mutableAction.asStateFlow()
+
+        fun move(
+            from: String,
+            to: String,
+            quantity: Int,
+            onDone: () -> Unit,
+        ) = act(onDone) { api.move(itemId, MoveRequest(from, to, quantity)) }
+
+        fun adjust(
+            delta: Int,
+            onDone: () -> Unit,
+        ) = act(onDone) { api.adjust(itemId, AdjustRequest(delta)) }
+
+        fun setArchived(archived: Boolean) =
+            act { api.updateItem(itemId, buildJsonObject { put("archived", archived) }) }
+
+        fun delete() {
+            act {
+                api.deleteItem(itemId)
+                mutableAction.update { it.copy(deleted = true) }
+                null
+            }
+        }
+
+        fun clearError() = mutableAction.update { it.copy(error = null) }
+
+        /** Runs [block]; a returned item replaces the shown one, [onDone] closes the dialog. */
+        private fun act(
+            onDone: () -> Unit = {},
+            block: suspend () -> ItemDto?,
+        ) {
+            if (mutableAction.value.saving) return
+            mutableAction.update { it.copy(saving = true, error = null) }
+            viewModelScope.launch {
+                try {
+                    block()?.let { item -> mutableState.update { it.copy(data = item) } }
+                    onDone()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    mutableAction.update { it.copy(error = inventoryErrorMessage(e.apiErrorCode())) }
+                } finally {
+                    mutableAction.update { it.copy(saving = false) }
+                }
+            }
+        }
+    }

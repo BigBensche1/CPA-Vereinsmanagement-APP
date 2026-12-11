@@ -52,9 +52,16 @@ import de.cpa.verein.feature.calendar.GameListUiState
 import de.cpa.verein.feature.calendar.SignupAdmin
 import de.cpa.verein.feature.calendar.toInput
 import de.cpa.verein.feature.home.HomeContent
+import de.cpa.verein.feature.inventory.CategoriesContent
+import de.cpa.verein.feature.inventory.CategoriesUiState
+import de.cpa.verein.feature.inventory.ItemActionUiState
+import de.cpa.verein.feature.inventory.ItemAdmin
 import de.cpa.verein.feature.inventory.ItemDetailContent
+import de.cpa.verein.feature.inventory.ItemFormContent
+import de.cpa.verein.feature.inventory.ItemFormUiState
 import de.cpa.verein.feature.inventory.StockListContent
 import de.cpa.verein.feature.inventory.StockListUiState
+import de.cpa.verein.feature.inventory.toInput
 import de.cpa.verein.feature.members.MembersContent
 import de.cpa.verein.feature.members.MembersUiState
 import de.cpa.verein.feature.members.ShownCode
@@ -661,6 +668,69 @@ class ScreenshotTest {
                 LoadUiState(data = stock.first(), loading = false),
                 onBack = {},
                 onRetry = {},
+                tokens = TokenChipState(4, {}),
+            )
+        }
+
+    @Test
+    fun itemForm() =
+        shoot("23-artikel-bearbeiten") {
+            ItemFormContent(
+                ItemFormUiState(
+                    isEdit = true,
+                    input = stock.first().toInput(),
+                    categories =
+                        listOf(CategoryDto("c1", "Waffen", isWeapon = true), CategoryDto("c2", "Schutzausrüstung")),
+                    loading = false,
+                    loaded = true,
+                ),
+                onBack = {},
+                onChange = {},
+                onSave = {},
+                tokens = TokenChipState(4, {}),
+            )
+        }
+
+    @Test
+    fun itemDetailVorstand() =
+        shoot("24-artikel-vorstand") {
+            ItemDetailContent(
+                LoadUiState(data = stock.last(), loading = false),
+                onBack = {},
+                onRetry = {},
+                tokens = TokenChipState(4, {}),
+                admin =
+                    ItemAdmin(
+                        action = ItemActionUiState(),
+                        onEdit = {},
+                        onMove = { _, _, _, _ -> },
+                        onAdjust = { _, _ -> },
+                        onSetArchived = {},
+                        onDelete = {},
+                    ),
+            )
+        }
+
+    @Test
+    fun categories() =
+        shoot("25-kategorien") {
+            CategoriesContent(
+                CategoriesUiState(
+                    categories =
+                        listOf(
+                            CategoryDto("c1", "Waffen", isWeapon = true, sortOrder = 1, inUse = true),
+                            CategoryDto("c2", "Schutzausrüstung", sortOrder = 2, inUse = true),
+                            CategoryDto("c3", "BBs & Gas", sortOrder = 3),
+                            CategoryDto("c4", "Zubehör", sortOrder = 4, active = false),
+                        ),
+                    loading = false,
+                ),
+                onBack = {},
+                onAdd = { _, _ -> true },
+                onEdit = { _, _, _ -> true },
+                onSetActive = { _, _ -> },
+                onMove = { _, _ -> },
+                onDelete = {},
                 tokens = TokenChipState(4, {}),
             )
         }

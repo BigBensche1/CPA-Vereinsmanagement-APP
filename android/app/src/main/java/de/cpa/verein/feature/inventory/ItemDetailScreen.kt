@@ -8,13 +8,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -36,11 +43,31 @@ import de.cpa.verein.ui.theme.CpaDimens
 fun ItemDetailScreen(
     onBack: () -> Unit,
     tokens: TokenChipState?,
+    onEdit: (() -> Unit)? = null,
     viewModel: ItemDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val action by viewModel.action.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.reload() }
-    ItemDetailContent(state = state, onBack = onBack, onRetry = viewModel::reload, tokens = tokens)
+    LaunchedEffect(action.deleted) { if (action.deleted) onBack() }
+    ItemDetailContent(
+        state = state,
+        onBack = onBack,
+        onRetry = viewModel::reload,
+        tokens = tokens,
+        admin =
+            onEdit?.let {
+                ItemAdmin(
+                    action = action,
+                    onEdit = it,
+                    onMove = viewModel::move,
+                    onAdjust = viewModel::adjust,
+                    onSetArchived = viewModel::setArchived,
+                    onDelete = viewModel::delete,
+                    onClearError = viewModel::clearError,
+                )
+            },
+    )
 }
 
 /** One item: all fields, the quantities per status and the notes (SPEC-inventory story 3). */
@@ -50,12 +77,21 @@ fun ItemDetailContent(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     tokens: TokenChipState? = null,
+    admin: ItemAdmin? = null,
 ) {
     val shown = state.data
+    var dialog by rememberSaveable { mutableStateOf<ItemDialog?>(null) }
     CpaScaffold(
         title = shown?.name ?: stringResource(R.string.inventory_item),
         tokens = tokens,
         onBack = onBack,
+        actions = {
+            if (admin != null && shown != null) {
+                IconButton(onClick = admin.onEdit, modifier = Modifier.testTag("item_edit")) {
+                    Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.item_form_edit))
+                }
+            }
+        },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (state.loading && shown != null) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -76,6 +112,7 @@ fun ItemDetailContent(
                     ) {
                         item(key = "head") {
                             CpaListTile(title = shown.name, subtitle = shown.category.name) {
+                                if (shown.archived) ArchivedBadge()
                                 DetailRow(stringResource(R.string.inventory_item_no), shown.itemNo, "item_no")
                                 shown.joule?.let {
                                     DetailRow(stringResource(R.string.inventory_joule), formatJoule(it), "item_joule")
@@ -127,6 +164,14 @@ fun ItemDetailContent(
                                 )
                             }
                         }
+                        if (admin != null) {
+                            item(key = "admin") {
+                                ItemAdminSection(shown, admin) {
+                                    admin.onClearError()
+                                    dialog = it
+                                }
+                            }
+                        }
                         shown.notes?.let { notes ->
                             item(key = "notes") {
                                 CpaListTile(
@@ -141,6 +186,10 @@ fun ItemDetailContent(
                 }
             }
         }
+    }
+    val current = dialog
+    if (admin != null && shown != null && current != null) {
+        ItemAdminDialog(current, shown, admin, onClose = { dialog = null })
     }
 }
 

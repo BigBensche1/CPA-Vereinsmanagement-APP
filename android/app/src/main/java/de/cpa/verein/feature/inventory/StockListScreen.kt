@@ -3,22 +3,28 @@ package de.cpa.verein.feature.inventory
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -40,6 +46,8 @@ fun StockListScreen(
     onBack: () -> Unit,
     onOpenItem: (ItemDto) -> Unit,
     tokens: TokenChipState?,
+    onNewItem: (() -> Unit)? = null,
+    onOpenCategories: (() -> Unit)? = null,
     viewModel: StockListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -52,6 +60,9 @@ fun StockListScreen(
         onCategory = viewModel::setCategory,
         onOpenItem = onOpenItem,
         tokens = tokens,
+        onNewItem = onNewItem,
+        onShowArchived = if (onNewItem != null) viewModel::setShowArchived else null,
+        onOpenCategories = onOpenCategories,
     )
 }
 
@@ -65,8 +76,25 @@ fun StockListContent(
     onCategory: (String?) -> Unit,
     onOpenItem: (ItemDto) -> Unit,
     tokens: TokenChipState? = null,
+    onNewItem: (() -> Unit)? = null,
+    onShowArchived: ((Boolean) -> Unit)? = null,
+    onOpenCategories: (() -> Unit)? = null,
 ) {
-    CpaScaffold(title = stringResource(R.string.inventory_title), tokens = tokens, onBack = onBack) { padding ->
+    CpaScaffold(
+        title = stringResource(R.string.inventory_title),
+        tokens = tokens,
+        onBack = onBack,
+        floatingActionButton = {
+            if (onNewItem != null) {
+                ExtendedFloatingActionButton(
+                    onClick = onNewItem,
+                    icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+                    text = { Text(stringResource(R.string.item_form_new)) },
+                    modifier = Modifier.testTag("stock_new_item"),
+                )
+            }
+        },
+    ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             if (state.items.loading && state.items.data != null) {
                 LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter))
@@ -113,6 +141,31 @@ fun StockListContent(
                                     label = { Text(category.name) },
                                     modifier = Modifier.testTag("stock_chip_${category.id}"),
                                 )
+                            }
+                        }
+                    }
+                }
+                if (onShowArchived != null || onOpenCategories != null) {
+                    item(key = "vorstand") {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(CpaDimens.TileGap),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (onShowArchived != null) {
+                                FilterChip(
+                                    selected = state.showArchived,
+                                    onClick = { onShowArchived(!state.showArchived) },
+                                    label = { Text(stringResource(R.string.inventory_show_archived)) },
+                                    modifier = Modifier.testTag("stock_show_archived"),
+                                )
+                            }
+                            if (onOpenCategories != null) {
+                                TextButton(
+                                    onClick = onOpenCategories,
+                                    modifier = Modifier.testTag("stock_categories"),
+                                ) {
+                                    Text(stringResource(R.string.inventory_categories))
+                                }
                             }
                         }
                     }
@@ -174,6 +227,7 @@ fun ItemTile(
             style = MaterialTheme.typography.bodyMedium,
         )
         AvailabilityText(item, Modifier.testTag("item_available_${item.id}"))
+        if (item.archived) ArchivedBadge()
     }
 }
 
@@ -200,3 +254,19 @@ fun lendingPriceText(item: ItemDto): String =
     } else {
         formatEuro(item.lendingPriceCents)
     }
+
+/** "Archiviert" label on items the Vorstand archived. */
+@Composable
+fun ArchivedBadge() {
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        modifier = Modifier.testTag("badge_archived"),
+    ) {
+        Text(
+            stringResource(R.string.inventory_archived),
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+    }
+}
