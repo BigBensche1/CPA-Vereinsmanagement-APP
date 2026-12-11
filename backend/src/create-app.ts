@@ -9,6 +9,7 @@ import { fieldRoutes } from "./calendar/fields.js";
 import { gameRoutes } from "./calendar/games.js";
 import { signupRoutes } from "./calendar/signups.js";
 import { categoryRoutes } from "./inventory/categories.js";
+import { itemRoutes } from "./inventory/items.js";
 import { setupRoutes } from "./setup/routes.js";
 import { tokenRoutes } from "./tokens/routes.js";
 import { activityRoutes } from "./time/activities.js";
@@ -68,6 +69,7 @@ export function createApp(db: Db, config: Partial<AppConfig> & Pick<AppConfig, "
   app.route("/calendar/games", signupRoutes); // /calendar/games/:id/signup // /time/overview, /time/members/:id/entries
 
   app.route("/inventory/categories", categoryRoutes);
+  app.route("/inventory/items", itemRoutes);
 
   return app;
 }
