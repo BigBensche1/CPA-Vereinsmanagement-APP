@@ -209,7 +209,7 @@
     <string name="calendar_edit_guests">Gäste ändern</string>
     <string name="calendar_leave">Abmelden</string>
     <string name="calendar_stay">Dabei bleiben</string>
-    <string name="calendar_leave_confirm">Wirklich vom Spiel abmelden? Deine Gäste werden mit abgemeldet.</string>
+    <string name="calendar_leave_confirm">Wirklich vom Spiel abmelden? Deine Gäste und deine reservierte Ausrüstung werden mit storniert.</string>
     <string name="calendar_guests_question">Wie viele Gäste bringst du mit?</string>
     <string name="calendar_guests_minus">Ein Gast weniger</string>
     <string name="calendar_guests_plus">Ein Gast mehr</string>
@@ -236,7 +236,7 @@
     <string name="signups_add_member">Mitglied anmelden</string>
     <string name="signups_edit">Gäste ändern</string>
     <string name="signups_remove">Abmelden</string>
-    <string name="signups_remove_confirm">%1$s vom Spiel abmelden? Die Gäste werden mit abgemeldet.</string>
+    <string name="signups_remove_confirm">%1$s vom Spiel abmelden? Gäste und Reservierungen werden mit storniert.</string>
     <string name="signups_pick_member">Mitglied wählen</string>
     <string name="signups_all_signed_up">Alle aktiven Mitglieder sind schon angemeldet.</string>
     <string name="calendar_new_game">Spiel anlegen</string>
@@ -390,4 +390,14 @@
     <string name="reservation_error_not_signed_up">Bitte melde dich zuerst für das Spiel an.</string>
     <string name="reservation_error_game_full">Das Spiel ist ausgebucht.</string>
     <string name="reservation_error_not_found">Reservierung nicht gefunden.</string>
+    <string name="packing_title">Reservierungen je Spiel</string>
+    <string name="packing_add">Reservierung hinzufügen</string>
+    <string name="packing_no_games">Keine kommenden Spiele.</string>
+    <string name="packing_empty">Für dieses Spiel ist nichts reserviert.</string>
+    <string name="packing_total_units">%1$d Stück</string>
+    <string name="packing_member">%1$s: %2$d</string>
+    <string name="packing_cancel_text">%2$d× %3$s von %1$s wird storniert.</string>
+    <string name="packing_pick_member">Mitglied wählen</string>
+    <string name="packing_pick_item">Artikel wählen</string>
+    <string name="packing_no_signups">Noch niemand angemeldet</string>
 </resources>

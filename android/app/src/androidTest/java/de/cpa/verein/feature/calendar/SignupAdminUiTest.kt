@@ -102,7 +102,10 @@ class SignupAdminUiTest {
         show(admin)
         scrollTo("signup_m1")
         compose.onNodeWithTag("signup_remove_m1", useUnmergedTree = true).performClick()
-        compose.onNodeWithText("Anna Berger vom Spiel abmelden? Die Gäste werden mit abgemeldet.").assertIsDisplayed()
+        compose
+            .onNodeWithText(
+                "Anna Berger vom Spiel abmelden? Gäste und Reservierungen werden mit storniert.",
+            ).assertIsDisplayed()
         compose.onNodeWithTag("signup_leave_confirm").performClick()
         assertEquals(listOf("remove m1"), calls)
     }

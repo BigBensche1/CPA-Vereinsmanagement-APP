@@ -33,6 +33,9 @@ import de.cpa.verein.core.network.MemberTokensDto
 import de.cpa.verein.core.network.MonthMinutesDto
 import de.cpa.verein.core.network.MyReservationDto
 import de.cpa.verein.core.network.MySignupDto
+import de.cpa.verein.core.network.PackingLineDto
+import de.cpa.verein.core.network.PackingListDto
+import de.cpa.verein.core.network.PackingMemberDto
 import de.cpa.verein.core.network.QuantitiesDto
 import de.cpa.verein.core.network.ReservationGameDto
 import de.cpa.verein.core.network.ReservationGroupDto
@@ -68,6 +71,8 @@ import de.cpa.verein.feature.inventory.ItemDetailContent
 import de.cpa.verein.feature.inventory.ItemFormContent
 import de.cpa.verein.feature.inventory.ItemFormUiState
 import de.cpa.verein.feature.inventory.MyReservationsContent
+import de.cpa.verein.feature.inventory.PackingListContent
+import de.cpa.verein.feature.inventory.PackingListUiState
 import de.cpa.verein.feature.inventory.ReserveActionState
 import de.cpa.verein.feature.inventory.ReserveDialog
 import de.cpa.verein.feature.inventory.ReserveUi
@@ -854,6 +859,49 @@ class ScreenshotTest {
                 onBack = {},
                 onRetry = {},
                 onChange = { _, _, _, _ -> },
+                onCancel = { _, _ -> },
+                tokens = TokenChipState(4, {}),
+            )
+        }
+
+    @Test
+    fun packingList() =
+        shoot("29-reservierungen-je-spiel") {
+            PackingListContent(
+                state =
+                    PackingListUiState(
+                        games =
+                            listOf(
+                                GameDto("g1", "2026-12-13T09:00:00Z", field, signedUpCount = 14),
+                                GameDto("g2", "2026-12-20T09:00:00Z", field, signedUpCount = 6),
+                            ),
+                        gameId = "g1",
+                        list =
+                            PackingListDto(
+                                ReservationGameDto("g1", "2026-12-13T09:00:00Z", "Waldgelände"),
+                                listOf(
+                                    PackingLineDto(
+                                        ReservedItemDto("i1", "G-01", "M4 Mietwaffe", 1500),
+                                        3,
+                                        listOf(
+                                            PackingMemberDto("r1", "m1", "Anna Berger", 2),
+                                            PackingMemberDto("r2", "m2", "Ben Huber", 1),
+                                        ),
+                                    ),
+                                    PackingLineDto(
+                                        ReservedItemDto("i3", "S-01", "Vollmaske", 0),
+                                        2,
+                                        listOf(PackingMemberDto("r3", "m1", "Anna Berger", 2)),
+                                    ),
+                                ),
+                                4500,
+                            ),
+                        loading = false,
+                    ),
+                onBack = {},
+                onRetry = {},
+                onSelectGame = {},
+                onSave = { _, _, _, _ -> },
                 onCancel = { _, _ -> },
                 tokens = TokenChipState(4, {}),
             )

@@ -40,6 +40,8 @@ import de.cpa.verein.feature.inventory.ItemFormRoute
 import de.cpa.verein.feature.inventory.ItemFormScreen
 import de.cpa.verein.feature.inventory.MyReservationsRoute
 import de.cpa.verein.feature.inventory.MyReservationsScreen
+import de.cpa.verein.feature.inventory.PackingListRoute
+import de.cpa.verein.feature.inventory.PackingListScreen
 import de.cpa.verein.feature.inventory.StockListRoute
 import de.cpa.verein.feature.inventory.StockListScreen
 import de.cpa.verein.feature.members.MembersScreen
@@ -208,7 +210,11 @@ private fun LoggedInNavigation(
                 onOpenCategories = if (canWrite) ({ nav.navigate(CategoriesRoute) }) else null,
                 onOpenMyReservations =
                     if (session.can("inventory.reserve")) ({ nav.navigate(MyReservationsRoute) }) else null,
+                onOpenPacking = if (canWrite) ({ nav.navigate(PackingListRoute) }) else null,
             )
+        }
+        composable<PackingListRoute> {
+            if (session.can("inventory.write")) PackingListScreen(onBack = { nav.popBackStack() }, tokens = tokens)
         }
         composable<MyReservationsRoute> {
             MyReservationsScreen(onBack = { nav.popBackStack() }, tokens = tokens)
