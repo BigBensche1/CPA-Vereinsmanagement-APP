@@ -10,6 +10,7 @@ import { gameRoutes } from "./calendar/games.js";
 import { signupRoutes } from "./calendar/signups.js";
 import { categoryRoutes } from "./inventory/categories.js";
 import { itemRoutes } from "./inventory/items.js";
+import { inventoryGameRoutes, reservationRoutes } from "./inventory/reservations.js";
 import { setupRoutes } from "./setup/routes.js";
 import { tokenRoutes } from "./tokens/routes.js";
 import { activityRoutes } from "./time/activities.js";
@@ -70,6 +71,8 @@ export function createApp(db: Db, config: Partial<AppConfig> & Pick<AppConfig, "
 
   app.route("/inventory/categories", categoryRoutes);
   app.route("/inventory/items", itemRoutes);
+  app.route("/inventory/reservations", reservationRoutes);
+  app.route("/inventory/games", inventoryGameRoutes); // /inventory/games/:id/availability, /:id/reservations
 
   return app;
 }

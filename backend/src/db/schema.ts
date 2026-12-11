@@ -12,6 +12,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -274,5 +275,35 @@ export const inventoryItems = pgTable(
       "inventory_items_qty_check",
       sql`${t.qtyInStock} >= 0 and ${t.qtyInternal} >= 0 and ${t.qtyReserved} >= 0 and ${t.qtyDeducted} >= 0 and ${t.qtyInStock} + ${t.qtyInternal} + ${t.qtyReserved} + ${t.qtyDeducted} >= 1`,
     ),
+  ],
+);
+
+/**
+ * Equipment reservations (SPEC-reservations): a member reserves units of an item for one game, for
+ * themselves and their guests. Free units per game are computed (In Stock minus that game's
+ * reservations); the item counters are not touched until the game day hands units out.
+ */
+export const inventoryReservations = pgTable(
+  "inventory_reservations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => inventoryItems.id, { onDelete: "restrict" }),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    quantity: integer("quantity").notNull(),
+    createdBy: uuid("created_by").references(() => members.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [
+    unique("inventory_reservations_game_item_member_unique").on(t.gameId, t.itemId, t.memberId),
+    index("inventory_reservations_item_idx").on(t.itemId),
+    index("inventory_reservations_member_idx").on(t.memberId),
+    check("inventory_reservations_quantity_check", sql`${t.quantity} between 1 and 9999`),
   ],
 );

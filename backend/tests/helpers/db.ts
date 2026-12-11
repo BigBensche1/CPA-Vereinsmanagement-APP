@@ -29,7 +29,7 @@ export function useTestDb() {
   const { db, pool } = createDb(TEST_DATABASE_URL);
   beforeEach(async () => {
     await db.execute(
-      sql`truncate members, member_roles, access_codes, refresh_tokens, login_attempts, time_entries, token_bookings, game_signups, games, fields, inventory_items cascade`,
+      sql`truncate members, member_roles, access_codes, refresh_tokens, login_attempts, time_entries, token_bookings, game_signups, games, fields, inventory_reservations, inventory_items cascade`,
     );
     // Categories seeded by migration 0005, restored to their starting state before each test.
     await db.execute(sql`delete from inventory_categories`);

@@ -114,6 +114,7 @@ fun inventoryErrorMessage(code: String?): Int =
         "CATEGORY_INACTIVE" -> R.string.item_error_category_inactive
         "NOT_ENOUGH_STOCK" -> R.string.item_error_not_enough
         "ITEM_IN_USE" -> R.string.item_error_in_use
+        "ITEM_RESERVED" -> R.string.item_error_reserved
         "CATEGORY_EXISTS" -> R.string.category_error_exists
         "CATEGORY_IN_USE" -> R.string.category_error_in_use
         "NOT_FOUND" -> R.string.item_error_not_found

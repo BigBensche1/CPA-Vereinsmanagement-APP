@@ -9,7 +9,7 @@ Members who need gear for a game (e.g. a rental gun and a mask for themselves or
 
 ### User stories
 
-1. As **any member**, on an item in the stock list I tap **"Reservieren"**, pick an upcoming **game** and a **quantity**, and see right away how many units are still free **for that game**.
+1. As **any member**, I first sign up for a game in the Spielkalender. On that game's detail I then tap **"Ausrüstung reservieren"**, see every reservable item with how many units are still free **for that game**, and pick items and quantities.
 2. As **any member**, I see **"Meine Reservierungen"** in Bestand: per game the items and quantities I reserved, and the lending price total ("Leihgebühr 30 €, zahlbar am Spieltag").
 3. As **any member**, I change the quantity or **cancel** a reservation until the game's sign-up deadline.
 4. As **any member**, I can reserve gear for my **guests** too; it's simply counted on my reservation.
@@ -23,7 +23,7 @@ Members who need gear for a game (e.g. a rental gun and a mask for themselves or
 - **Only In-Stock units** can be reserved; Internal units, archived items and items in inactive categories can't.
 - **No double-booking**: reserving locks the item row and checks the free quantity in one transaction; two members can't get the last unit.
 - **One reservation per member, game and item**; reserving the same item again changes the quantity.
-- **Sign-up**: reserving needs a sign-up for the game; if I'm not signed up yet, the app offers "Anmelden und reservieren" in one step. Cancelling my sign-up cancels my reservations for that game (after a confirmation).
+- **Starts from the game** (Benji, 2026-12-11 evening): reserving is only offered on the game detail, after signing up for that game; the stock list shows the gear but has no "Reservieren". Cancelling my sign-up cancels my reservations for that game (after a confirmation).
 - **When stock shrinks** (Vorstand moves units to Internal or writes them off) below what's reserved for a game, the server refuses the change with `ITEM_RESERVED` and says for which game, so the Vorstand cancels or shifts reservations first.
 - **Lending price**: shown per reservation and as a total (quantity × lending price per game day). No payment in the app; that comes with `finances`.
 - Members see only **their own** reservations and the free quantities, never other members' names (as in the calendar).
@@ -39,7 +39,7 @@ Unchanged: backend `pnpm lint && pnpm typecheck && pnpm test`; Android `./gradle
 ## Project Structure
 
 - `backend/src/inventory/reservations.ts` (+ rules in `service.ts`), migration `0006_reservations.sql`, tests in `backend/tests/inventory/reservations.test.ts`
-- `android/.../feature/inventory/` – `ReserveDialog`, `MyReservationsScreen`, `GameReservationsScreen` (Vorstand), ViewModels, `InventoryApi` additions
+- `android/.../feature/inventory/` – `GameReservationsSection` + `ReserveDialog` (on the game detail), `MyReservationsScreen`, `GameReservationsScreen` (Vorstand), ViewModels, `InventoryApi` additions
 
 ### Permissions
 
@@ -60,7 +60,7 @@ Later the game-day spec adds hand-out and return data per reservation. The "used
 
 | Method & path | Permission | Purpose |
 |---|---|---|
-| `GET /inventory/items/{id}/availability` | `inventory.read` | free quantity per upcoming game for this item |
+| `GET /inventory/games/{gameId}/availability` | `inventory.reserve` | every reservable item with its free units for this game and my own reservation |
 | `GET /inventory/reservations/mine` | `inventory.reserve` | my reservations, grouped by game, with price totals |
 | `PUT /inventory/reservations` | `inventory.reserve` | `{gameId, itemId, quantity, memberId?}`: create or change (memberId only with `inventory.write`) |
 | `DELETE /inventory/reservations/{id}` | `inventory.reserve` | cancel my own (Vorstand: any) |
@@ -73,7 +73,7 @@ New error codes: `NOT_ENOUGH_AVAILABLE` (more than free for that game), `RESERVA
 - **Permission matrix**: every new endpoint × role combination.
 - **Backend integration**: availability per game (reservation for game B doesn't reduce game A); last unit with two parallel requests → one 200, one 409; deadline, started and cancelled games; archived/inactive items; change quantity; cancel; cancelling the sign-up cancels reservations; Vorstand move/write-off blocked by `ITEM_RESERVED`; members never see other names.
 - **Android unit**: price totals, grouping by game.
-- **Android UI**: Mitglied reserves from item detail (game picker, quantity limited to free units), sees and cancels it under "Meine Reservierungen"; Vorstand sees the packing list. Fits the 320 dp CI emulator.
+- **Android UI**: Mitglied signs up and reserves on the game detail (items with free units for that game, quantity limited to free units), sees and cancels it under "Meine Reservierungen"; Vorstand sees the packing list. Fits the 320 dp CI emulator.
 - **Screenshots**: reserve dialog, my reservations, packing list.
 
 ## Boundaries
@@ -84,7 +84,7 @@ New error codes: `NOT_ENOUGH_AVAILABLE` (more than free for that game), `RESERVA
 
 ## Success Criteria
 
-1. Members reserve In-Stock items for an upcoming game from the stock list, see the free quantity for that game, and change or cancel until the deadline.
+1. Members sign up for a game, reserve In-Stock items on that game's detail, see the free quantity for that game, and change or cancel until the deadline.
 2. The Vorstand sees a packing list per game and manages everyone's reservations.
 3. No game is ever over-booked (parallel test); stock changes can't drop below what's reserved.
 4. All tests pass in CI; screenshots show the new screens.
@@ -94,7 +94,7 @@ New error codes: `NOT_ENOUGH_AVAILABLE` (more than free for that game), `RESERVA
 1. **Availability per game**: yes, counted per game day. A reservation for one game doesn't block the item for other games; item counters don't change when reserving.
 2. **Approval**: none. Reservations count immediately; the Vorstand can cancel any.
 3. **Lending fee**: only shown ("zahlbar am Spieltag"); payment and tracing come later with finances.
-4. **Sign-up required**: yes, with "Anmelden und reservieren" in one step.
+4. **Sign-up required**: yes. Changed the same evening: reserving starts from the game (sign up first, then "Ausrüstung reservieren" on the game detail), not from the stock list.
 5. **Deadline**: reserve, change and cancel until the game's sign-up deadline (or its start).
 6. **Limits**: none for now beyond what's free.
 7. **Guests**: yes, members reserve gear for their guests on their own reservation.

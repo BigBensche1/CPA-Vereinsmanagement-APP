@@ -22,6 +22,7 @@ export const PERMISSIONS = [
   "finance.read",
   "finance.write",
   "inventory.read",
+  "inventory.reserve",
   "inventory.write",
   "members.manage",
   "dashboard.view",
@@ -37,6 +38,7 @@ const MITGLIED: Permission[] = [
   "announcements.read",
   "helpbox.submit",
   "inventory.read",
+  "inventory.reserve",
 ];
 
 /** Single source of truth for role → permission mapping (SPEC-identity-roles, "Roles and permissions"). */
