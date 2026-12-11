@@ -283,4 +283,25 @@
     <string name="fields_error_required">Bitte Name und Adresse angeben.</string>
     <string name="fields_error_exists">Ein Spielfeld mit diesem Namen gibt es schon.</string>
     <string name="fields_error_in_use">Auf diesem Spielfeld sind Spiele geplant. Deaktiviere es stattdessen.</string>
+    <!-- Inventory (SPEC-inventory) -->
+    <string name="inventory_title">Bestand</string>
+    <string name="inventory_search">Suche nach Name oder Nummer</string>
+    <string name="inventory_all">Alle</string>
+    <string name="inventory_empty">Noch keine Artikel im Bestand.</string>
+    <string name="inventory_no_match">Keine passenden Artikel.</string>
+    <string name="inventory_value_price">Wert %1$s · Leihe %2$s</string>
+    <string name="inventory_available">%1$d von %2$d verfügbar</string>
+    <string name="inventory_free">kostenlos</string>
+    <string name="inventory_item">Artikel</string>
+    <string name="inventory_item_no">Artikelnummer</string>
+    <string name="inventory_joule">Joule</string>
+    <string name="inventory_value">Wert pro Stück</string>
+    <string name="inventory_lending_price">Leihpreis pro Stück und Spieltag</string>
+    <string name="inventory_quantities">Stückzahlen</string>
+    <string name="inventory_in_stock">Auf Lager</string>
+    <string name="inventory_internal">Intern (z. B. Reparatur)</string>
+    <string name="inventory_reserved">Reserviert</string>
+    <string name="inventory_deducted">Ausgegeben</string>
+    <string name="inventory_total">Gesamt</string>
+    <string name="inventory_notes">Notizen</string>
 </resources>

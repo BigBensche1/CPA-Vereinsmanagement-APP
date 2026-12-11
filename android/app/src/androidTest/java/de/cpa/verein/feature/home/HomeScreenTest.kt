@@ -90,4 +90,13 @@ class HomeScreenTest {
         compose.onNodeWithTag("tile_calendar").performClick()
         assertEquals(listOf(HomeDestination.CALENDAR), opened)
     }
+
+    @Test
+    fun mitglied_opensBestand() {
+        val opened = mutableListOf<HomeDestination>()
+        show(listOf("MITGLIED"), mitglied) { opened += it }
+        scrollTo("tile_inventory")
+        compose.onNodeWithTag("tile_inventory").performClick()
+        assertEquals(listOf(HomeDestination.INVENTORY), opened)
+    }
 }

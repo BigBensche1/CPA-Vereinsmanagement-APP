@@ -17,15 +17,19 @@ import androidx.test.platform.app.InstrumentationRegistry
 import de.cpa.verein.R
 import de.cpa.verein.core.network.ActivityDto
 import de.cpa.verein.core.network.BookingDto
+import de.cpa.verein.core.network.CategoryDto
 import de.cpa.verein.core.network.FieldDto
 import de.cpa.verein.core.network.GameDto
 import de.cpa.verein.core.network.GameFieldDto
+import de.cpa.verein.core.network.ItemCategoryDto
+import de.cpa.verein.core.network.ItemDto
 import de.cpa.verein.core.network.MeResponse
 import de.cpa.verein.core.network.MemberDto
 import de.cpa.verein.core.network.MemberHoursDto
 import de.cpa.verein.core.network.MemberTokensDto
 import de.cpa.verein.core.network.MonthMinutesDto
 import de.cpa.verein.core.network.MySignupDto
+import de.cpa.verein.core.network.QuantitiesDto
 import de.cpa.verein.core.network.SignupDto
 import de.cpa.verein.core.network.TimeEntryDto
 import de.cpa.verein.core.network.TimeOverviewDto
@@ -48,6 +52,9 @@ import de.cpa.verein.feature.calendar.GameListUiState
 import de.cpa.verein.feature.calendar.SignupAdmin
 import de.cpa.verein.feature.calendar.toInput
 import de.cpa.verein.feature.home.HomeContent
+import de.cpa.verein.feature.inventory.ItemDetailContent
+import de.cpa.verein.feature.inventory.StockListContent
+import de.cpa.verein.feature.inventory.StockListUiState
 import de.cpa.verein.feature.members.MembersContent
 import de.cpa.verein.feature.members.MembersUiState
 import de.cpa.verein.feature.members.ShownCode
@@ -597,6 +604,63 @@ class ScreenshotTest {
                 onEdit = { _, _ -> true },
                 onSetActive = { _, _ -> },
                 onDelete = {},
+                tokens = TokenChipState(4, {}),
+            )
+        }
+
+    private val weapons = ItemCategoryDto("c1", "Waffen", isWeapon = true)
+    private val protection = ItemCategoryDto("c2", "Schutzausrüstung")
+    private val stock =
+        listOf(
+            ItemDto(
+                "i1",
+                "G-01",
+                "M4 Mietwaffe",
+                weapons,
+                QuantitiesDto(inStock = 1, total = 1),
+                valueCents = 25000,
+                lendingPriceCents = 1500,
+                joule = 1.14,
+                notes = "Akku und Magazin liegen im Koffer.",
+            ),
+            ItemDto(
+                "i2",
+                "G-02",
+                "AK Mietwaffe",
+                weapons,
+                QuantitiesDto(inStock = 0, internal = 1, total = 1),
+                valueCents = 22000,
+                lendingPriceCents = 1500,
+                joule = 1.02,
+            ),
+            ItemDto("i3", "S-01", "Vollmaske", protection, QuantitiesDto(inStock = 12, internal = 2, total = 14), 4000),
+        )
+
+    @Test
+    fun stockList() =
+        shoot("21-bestand") {
+            StockListContent(
+                StockListUiState(
+                    categories =
+                        listOf(CategoryDto("c1", "Waffen", isWeapon = true), CategoryDto("c2", "Schutzausrüstung")),
+                    items = LoadUiState(data = stock, loading = false),
+                ),
+                onBack = {},
+                onRetry = {},
+                onQueryChange = {},
+                onCategory = {},
+                onOpenItem = {},
+                tokens = TokenChipState(4, {}),
+            )
+        }
+
+    @Test
+    fun itemDetail() =
+        shoot("22-artikel") {
+            ItemDetailContent(
+                LoadUiState(data = stock.first(), loading = false),
+                onBack = {},
+                onRetry = {},
                 tokens = TokenChipState(4, {}),
             )
         }
