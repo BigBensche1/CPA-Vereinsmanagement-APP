@@ -109,7 +109,7 @@ class ItemAdminTest {
         }
         compose.onNodeWithTag("item_edit").performClick()
         assertEquals(1, edits)
-        compose.onNodeWithTag("item_detail").performScrollToNode(hasTestTag("item_admin"))
+        compose.onNodeWithTag("item_detail").performScrollToNode(hasTestTag("item_move"))
         compose.onNodeWithTag("item_move").performClick()
         compose.onNodeWithTag("item_dialog_hint").assertTextEquals("Höchstens 3 Stück.")
         compose.onNodeWithTag("item_dialog_quantity").performTextClearance()
@@ -143,7 +143,7 @@ class ItemAdminTest {
                 )
             }
         }
-        compose.onNodeWithTag("item_detail").performScrollToNode(hasTestTag("item_admin"))
+        compose.onNodeWithTag("item_detail").performScrollToNode(hasTestTag("item_admin_error"))
         compose.onNodeWithTag("item_admin_error", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithTag("item_adjust").performClick()
         compose.onNodeWithTag("item_adjust_remove").performClick()
@@ -152,6 +152,38 @@ class ItemAdminTest {
         compose.onNodeWithTag("item_dialog_quantity").performTextInput("2")
         compose.onNodeWithTag("item_dialog_confirm").performClick()
         assertEquals(listOf(-2), deltas)
+    }
+
+    @Test
+    fun deleteIsInTheMenuAndAsksFirst() {
+        var deletes = 0
+        compose.setContent {
+            CpaVereinTheme {
+                ItemDetailContent(
+                    LoadUiState(gun, loading = false),
+                    onBack = {},
+                    onRetry = {},
+                    admin =
+                        ItemAdmin(
+                            action = ItemActionUiState(),
+                            onEdit = {},
+                            onMove = { _, _, _, _ -> },
+                            onAdjust = { _, _ -> },
+                            onSetArchived = {},
+                            onDelete = { deletes++ },
+                        ),
+                )
+            }
+        }
+        compose.onNodeWithTag("item_detail").performScrollToNode(hasTestTag("item_admin"))
+        compose.onNodeWithTag("item_actions").performClick()
+        compose.onNodeWithTag("item_delete").performClick()
+        compose.onNodeWithTag("item_delete_dismiss").performClick()
+        assertEquals(0, deletes)
+        compose.onNodeWithTag("item_actions").performClick()
+        compose.onNodeWithTag("item_delete").performClick()
+        compose.onNodeWithTag("item_delete_confirm").performClick()
+        assertEquals(1, deletes)
     }
 
     @Test
