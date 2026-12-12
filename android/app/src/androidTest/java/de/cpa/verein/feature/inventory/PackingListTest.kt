@@ -5,7 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -155,8 +157,12 @@ class PackingListTest {
         compose.onNodeWithTag("packing_view_persons").performClick()
         compose.onNodeWithTag("packing_person_total_m1", useUnmergedTree = true).assertTextEquals("3 Stück")
         compose.onNodeWithTag("packing_person_total_m2", useUnmergedTree = true).assertTextEquals("2 Stück")
-        compose.onNodeWithText("Leihgebühr 15 €, zahlbar am Spieltag").assertExists()
-        compose.onNodeWithText("Leihgebühr: kostenlos").assertExists()
+        compose
+            .onNode(hasText("Leihgebühr 30 €, zahlbar am Spieltag") and hasAnyAncestor(hasTestTag("packing_person_m1")))
+            .assertExists()
+        compose
+            .onNode(hasText("Leihgebühr: kostenlos") and hasAnyAncestor(hasTestTag("packing_person_m2")))
+            .assertExists()
         compose.onNodeWithTag("packing_list").performScrollToNode(hasTestTag("packing_person_m1"))
         compose.onNodeWithTag("packing_edit_r3", useUnmergedTree = true).performClick()
         compose.onNodeWithTag("reserve_plus").performClick()
