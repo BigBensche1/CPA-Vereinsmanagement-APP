@@ -1,0 +1,336 @@
+import { hash, verify } from "@node-rs/argon2";
+import { and, asc, eq, sql } from "drizzle-orm";
+import { gameNotFound } from "../calendar/errors.js";
+import { findGame } from "../calendar/service.js";
+import type { Db } from "../db/client.js";
+import {
+  gameDayAccess,
+  gameDayPayments,
+  gameDays,
+  games,
+  inventoryItems,
+  inventoryLendings,
+  inventoryReservations,
+  members,
+} from "../db/schema.js";
+import {
+  gameDayClosed,
+  gameDayNotClosed,
+  notGameDay,
+  pinLocked,
+  pinNotSet,
+  pinWrong,
+} from "./errors.js";
+import { viennaMidnightAfter } from "./time.js";
+
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+export type GameRow = typeof games.$inferSelect;
+export type GameDayRow = typeof gameDays.$inferSelect;
+
+/** Wrong PIN tries before a member is locked out of the game day, and for how long. */
+export const MAX_PIN_TRIES = 5;
+export const PIN_LOCK_MINUTES = 15;
+
+/**
+ * When the game day closes by itself (SPEC-game-day decision 3): at the end of the day after the
+ * game, or after the day of the last reopen if that is later.
+ */
+export function autoCloseAt(game: Pick<GameRow, "startsAt">, gameDay?: GameDayRow | null): Date {
+  const reopened = gameDay?.reopenedAt;
+  const base = reopened && reopened > game.startsAt ? reopened : game.startsAt;
+  return viennaMidnightAfter(base, 2);
+}
+
+export function isClosed(game: Pick<GameRow, "startsAt">, gameDay: GameDayRow | null, now: Date) {
+  return gameDay?.closedAt != null || now >= autoCloseAt(game, gameDay);
+}
+
+/** True from 00:00 (Vienna) on the day of the game. */
+export function hasStarted(game: Pick<GameRow, "startsAt">, now: Date) {
+  return now >= viennaMidnightAfter(game.startsAt, 0);
+}
+
+export async function loadGame(db: Db | Tx, gameId: string): Promise<GameRow> {
+  const [game] = await db.select().from(games).where(eq(games.id, gameId));
+  if (!game) throw gameNotFound();
+  return game;
+}
+
+export async function loadGameDay(db: Db | Tx, gameId: string): Promise<GameDayRow | null> {
+  const [row] = await db.select().from(gameDays).where(eq(gameDays.gameId, gameId));
+  return row ?? null;
+}
+
+/**
+ * Whether the member may see borrowers and record hand-outs: the Vorstand (`privileged`) always,
+ * others after unlocking with the day PIN, until the game day is closed.
+ */
+export async function hasAccess(
+  db: Db | Tx,
+  args: {
+    game: GameRow;
+    gameDay: GameDayRow | null;
+    memberId: string;
+    privileged: boolean;
+    now: Date;
+  },
+) {
+  const { game, gameDay, memberId, privileged, now } = args;
+  if (privileged) return true;
+  if (!gameDay?.pinHash || isClosed(game, gameDay, now)) return false;
+  const [row] = await db
+    .select({ grantedAt: gameDayAccess.grantedAt })
+    .from(gameDayAccess)
+    .where(and(eq(gameDayAccess.gameId, game.id), eq(gameDayAccess.memberId, memberId)));
+  return row?.grantedAt != null;
+}
+
+/** Sets or changes the day PIN (Vorstand). Earlier unlocks stop working with a new PIN. */
+export async function setPin(db: Db, args: { gameId: string; pin: string; by: string; now: Date }) {
+  const { gameId, pin, by, now } = args;
+  const game = await loadGame(db, gameId);
+  if (isClosed(game, await loadGameDay(db, gameId), now)) throw gameDayClosed();
+  const pinHash = await hash(pin);
+  await db.transaction(async (tx: Tx) => {
+    await tx
+      .insert(gameDays)
+      .values({ gameId, pinHash, pinSetBy: by, pinSetAt: now })
+      .onConflictDoUpdate({
+        target: gameDays.gameId,
+        set: { pinHash, pinSetBy: by, pinSetAt: now, updatedAt: now },
+      });
+    await tx.delete(gameDayAccess).where(eq(gameDayAccess.gameId, gameId));
+  });
+}
+
+type UnlockResult = { kind: "ok" } | { kind: "locked" } | { kind: "wrong"; left: number };
+
+/**
+ * Unlocks the game day for a member with the day PIN. Wrong tries are counted on the member's
+ * access row (locked, so parallel tries count too); the 5th wrong try locks them out for 15 min.
+ */
+export async function unlock(
+  db: Db,
+  args: { gameId: string; memberId: string; pin: string; now: Date },
+) {
+  const { gameId, memberId, pin, now } = args;
+  const game = await loadGame(db, gameId);
+  const gameDay = await loadGameDay(db, gameId);
+  if (!gameDay?.pinHash) throw pinNotSet();
+  if (isClosed(game, gameDay, now)) throw gameDayClosed();
+  if (!hasStarted(game, now)) throw notGameDay();
+  const pinHash = gameDay.pinHash;
+  const result = await db.transaction(async (tx: Tx): Promise<UnlockResult> => {
+    await tx.insert(gameDayAccess).values({ gameId, memberId }).onConflictDoNothing();
+    const where = and(eq(gameDayAccess.gameId, gameId), eq(gameDayAccess.memberId, memberId));
+    const [row] = await tx.select().from(gameDayAccess).where(where).for("update");
+    if (!row) return { kind: "wrong", left: MAX_PIN_TRIES };
+    if (row.lockedUntil && row.lockedUntil > now) return { kind: "locked" };
+    if (await verify(pinHash, pin)) {
+      await tx
+        .update(gameDayAccess)
+        .set({ grantedAt: row.grantedAt ?? now, failedTries: 0, lockedUntil: null, updatedAt: now })
+        .where(where);
+      return { kind: "ok" };
+    }
+    const tries = row.failedTries + 1;
+    if (tries >= MAX_PIN_TRIES) {
+      const lockedUntil = new Date(now.getTime() + PIN_LOCK_MINUTES * 60_000);
+      await tx
+        .update(gameDayAccess)
+        .set({ failedTries: 0, lockedUntil, updatedAt: now })
+        .where(where);
+      return { kind: "locked" };
+    }
+    await tx.update(gameDayAccess).set({ failedTries: tries, updatedAt: now }).where(where);
+    return { kind: "wrong", left: MAX_PIN_TRIES - tries };
+  });
+  // Thrown after the transaction, so the counted try is kept.
+  if (result.kind === "locked") throw pinLocked();
+  if (result.kind === "wrong") throw pinWrong(result.left);
+}
+
+/** Reopens a closed game day (Vorstand only); it then stays open until the end of the next day. */
+export async function reopen(db: Db, args: { gameId: string; now: Date }) {
+  const { gameId, now } = args;
+  const game = await loadGame(db, gameId);
+  if (!isClosed(game, await loadGameDay(db, gameId), now)) throw gameDayNotClosed();
+  await db
+    .insert(gameDays)
+    .values({ gameId, reopenedAt: now })
+    .onConflictDoUpdate({
+      target: gameDays.gameId,
+      set: { closedAt: null, closedBy: null, reopenedAt: now, updatedAt: now },
+    });
+}
+
+type BorrowerItem = {
+  itemId: string;
+  itemNo: string;
+  name: string;
+  lendingPriceCents: number;
+  reservationId: string | null;
+  reserved: number;
+  lendings: {
+    id: string;
+    quantity: number;
+    handedOutAt: Date;
+    returned: { returned: number; repair: number; lost: number; at: Date } | null;
+  }[];
+};
+
+type ItemInfo = Pick<BorrowerItem, "itemId" | "itemNo" | "name" | "lendingPriceCents">;
+
+type Borrower = {
+  memberId: string;
+  displayName: string;
+  items: BorrowerItem[];
+  feeCents: number;
+  paid: { amountCents: number; markedBy: string | null; markedAt: Date } | null;
+};
+
+/** Everyone with reservations or hand-outs for the game, with their items, fee and "bezahlt". */
+export async function listBorrowers(db: Db | Tx, gameId: string): Promise<Borrower[]> {
+  const item = {
+    itemId: inventoryItems.id,
+    itemNo: inventoryItems.itemNo,
+    name: inventoryItems.name,
+    lendingPriceCents: inventoryItems.lendingPriceCents,
+  };
+  const reservations = await db
+    .select({
+      ...item,
+      id: inventoryReservations.id,
+      quantity: inventoryReservations.quantity,
+      memberId: members.id,
+      displayName: members.displayName,
+    })
+    .from(inventoryReservations)
+    .innerJoin(inventoryItems, eq(inventoryReservations.itemId, inventoryItems.id))
+    .innerJoin(members, eq(inventoryReservations.memberId, members.id))
+    .where(eq(inventoryReservations.gameId, gameId));
+  const lendings = await db
+    .select({
+      ...item,
+      lending: inventoryLendings,
+      displayName: members.displayName,
+    })
+    .from(inventoryLendings)
+    .innerJoin(inventoryItems, eq(inventoryLendings.itemId, inventoryItems.id))
+    .innerJoin(members, eq(inventoryLendings.memberId, members.id))
+    .where(eq(inventoryLendings.gameId, gameId))
+    .orderBy(asc(inventoryLendings.handedOutAt));
+  const marker = sql<
+    string | null
+  >`(select m."display_name" from "members" m where m."id" = ${gameDayPayments.markedBy})`;
+  const payments = await db
+    .select({
+      memberId: gameDayPayments.memberId,
+      amountCents: gameDayPayments.amountCents,
+      markedAt: gameDayPayments.markedAt,
+      markedBy: marker,
+    })
+    .from(gameDayPayments)
+    .where(eq(gameDayPayments.gameId, gameId));
+
+  const borrowers = new Map<string, Borrower & { byItem: Map<string, BorrowerItem> }>();
+  const borrower = (memberId: string, displayName: string) => {
+    let b = borrowers.get(memberId);
+    if (!b) {
+      b = { memberId, displayName, items: [], feeCents: 0, paid: null, byItem: new Map() };
+      borrowers.set(memberId, b);
+    }
+    return b;
+  };
+  const line = (b: ReturnType<typeof borrower>, i: ItemInfo) => {
+    let l = b.byItem.get(i.itemId);
+    if (!l) {
+      l = {
+        itemId: i.itemId,
+        itemNo: i.itemNo,
+        name: i.name,
+        lendingPriceCents: i.lendingPriceCents,
+        reservationId: null,
+        reserved: 0,
+        lendings: [],
+      };
+      b.byItem.set(i.itemId, l);
+      b.items.push(l);
+    }
+    return l;
+  };
+  for (const r of reservations) {
+    const l = line(borrower(r.memberId, r.displayName), r);
+    l.reservationId = r.id;
+    l.reserved = r.quantity;
+  }
+  for (const r of lendings) {
+    const b = borrower(r.lending.memberId, r.displayName);
+    const l = line(b, r);
+    const x = r.lending;
+    l.lendings.push({
+      id: x.id,
+      quantity: x.quantity,
+      handedOutAt: x.handedOutAt,
+      returned:
+        x.returnedAt === null
+          ? null
+          : {
+              returned: x.returnedQty ?? 0,
+              repair: x.repairQty ?? 0,
+              lost: x.lostQty ?? 0,
+              at: x.returnedAt,
+            },
+    });
+    b.feeCents += x.quantity * r.lendingPriceCents;
+  }
+  for (const p of payments) {
+    const b = borrowers.get(p.memberId);
+    if (b) b.paid = { amountCents: p.amountCents, markedBy: p.markedBy, markedAt: p.markedAt };
+  }
+  return [...borrowers.values()]
+    .map((b): Borrower => ({
+      memberId: b.memberId,
+      displayName: b.displayName,
+      items: b.items.sort((a, c) => a.name.localeCompare(c.name, "de")),
+      feeCents: b.feeCents,
+      paid: b.paid,
+    }))
+    .sort((a, c) => a.displayName.localeCompare(c.displayName, "de"));
+}
+
+/** The game-day screen: header for everyone; PIN info and borrowers only with access. */
+export async function gameDayView(
+  db: Db,
+  args: { gameId: string; memberId: string; privileged: boolean; now: Date },
+) {
+  const { gameId, memberId, privileged, now } = args;
+  const header = await findGame(db, gameId, memberId, now);
+  if (!header) throw gameNotFound();
+  const game = await loadGame(db, gameId);
+  const gameDay = await loadGameDay(db, gameId);
+  const access = await hasAccess(db, { game, gameDay, memberId, privileged, now });
+  const base = {
+    game: header,
+    isGameDay: hasStarted(game, now),
+    closed: isClosed(game, gameDay, now),
+    closesAt: gameDay?.closedAt ?? autoCloseAt(game, gameDay),
+    pinSet: gameDay?.pinHash != null,
+    unlocked: access,
+  };
+  if (!access) return base;
+  let pinSetBy: string | null = null;
+  if (gameDay?.pinSetBy) {
+    const [m] = await db
+      .select({ name: members.displayName })
+      .from(members)
+      .where(eq(members.id, gameDay.pinSetBy));
+    pinSetBy = m?.name ?? null;
+  }
+  return {
+    ...base,
+    pinSetBy,
+    pinSetAt: gameDay?.pinSetAt ?? null,
+    borrowers: await listBorrowers(db, gameId),
+  };
+}

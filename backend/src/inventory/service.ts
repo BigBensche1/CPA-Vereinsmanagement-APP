@@ -1,6 +1,12 @@
 import { and, asc, desc, eq, gt, ilike, isNull, or, sql, type SQL } from "drizzle-orm";
 import type { Db } from "../db/client.js";
-import { games, inventoryCategories, inventoryItems, inventoryReservations } from "../db/schema.js";
+import {
+  games,
+  inventoryCategories,
+  inventoryItems,
+  inventoryLendings,
+  inventoryReservations,
+} from "../db/schema.js";
 import { itemReserved, notEnoughStock } from "./errors.js";
 
 /** Quantity buckets the Vorstand can move units between (reserved/deducted come with later specs). */
@@ -161,11 +167,18 @@ export function adjustInStock(db: Db, id: string, delta: number, now: Date) {
 }
 
 /** Whether the item was ever reserved (also for past games): then it can only be archived. */
+/** Whether the item was ever reserved or handed out on a game day (then it can only be archived). */
 export async function hasReservations(db: Db, itemId: string) {
   const [row] = await db
     .select({ id: inventoryReservations.id })
     .from(inventoryReservations)
     .where(eq(inventoryReservations.itemId, itemId))
     .limit(1);
-  return row !== undefined;
+  if (row) return true;
+  const [lent] = await db
+    .select({ id: inventoryLendings.id })
+    .from(inventoryLendings)
+    .where(eq(inventoryLendings.itemId, itemId))
+    .limit(1);
+  return lent !== undefined;
 }

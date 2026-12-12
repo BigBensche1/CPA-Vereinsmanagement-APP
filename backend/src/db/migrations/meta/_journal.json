@@ -50,6 +50,13 @@
       "when": 1797009199118,
       "tag": "0006_reservations",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797088275439,
+      "tag": "0007_game_day",
+      "breakpoints": true
     }
   ]
 }
