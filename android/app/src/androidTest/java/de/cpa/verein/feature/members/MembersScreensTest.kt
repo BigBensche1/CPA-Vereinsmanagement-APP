@@ -1,7 +1,7 @@
 package de.cpa.verein.feature.members
 
-import androidx.compose.ui.test.assertHeightIsAtMost
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -16,6 +16,7 @@ import de.cpa.verein.core.network.MeResponse
 import de.cpa.verein.core.network.MemberDto
 import de.cpa.verein.feature.home.HomeContent
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -112,7 +113,8 @@ class MembersScreensTest {
                 onOpenTokens = {},
             )
         }
-        compose.onNodeWithTag("member_anna.mustermann@cpa.example").assertHeightIsAtMost(120.dp)
+        val tile = compose.onNodeWithTag("member_anna.mustermann@cpa.example").getUnclippedBoundsInRoot()
+        assertTrue("tile is ${tile.height} high", tile.height <= 120.dp)
 
         compose.onNodeWithTag("member_actions_1").performClick()
         compose.onNodeWithTag("member_reset_code").performClick()
