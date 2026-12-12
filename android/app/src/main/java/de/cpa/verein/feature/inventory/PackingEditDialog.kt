@@ -109,7 +109,7 @@ internal fun PackingEditDialog(
 
 /** A dropdown; [groups] are (header, options) pairs, and an empty header shows none. */
 @Composable
-private fun Picker(
+internal fun Picker(
     label: String,
     groups: List<Pair<String, List<Pair<String, String>>>>,
     tag: String,

@@ -77,6 +77,21 @@ const ENDPOINTS: { method: string; path: string; access: Access }[] = [
     path: "/api/v1/inventory/games/:id/reservations",
     access: "inventory.write",
   },
+  // Game day (SPEC-game-day): borrowers and writes additionally need the day PIN (tests/gameday).
+  { method: "GET", path: "/api/v1/gameday/games/:id", access: "calendar.read" },
+  { method: "PUT", path: "/api/v1/gameday/games/:id/pin", access: "inventory.write" },
+  { method: "POST", path: "/api/v1/gameday/games/:id/unlock", access: "calendar.read" },
+  { method: "POST", path: "/api/v1/gameday/games/:id/reopen", access: "inventory.write" },
+  { method: "POST", path: "/api/v1/gameday/games/:id/handouts", access: "calendar.read" },
+  { method: "PUT", path: "/api/v1/gameday/games/:id/payments/:memberId", access: "calendar.read" },
+  {
+    method: "DELETE",
+    path: "/api/v1/gameday/games/:id/payments/:memberId",
+    access: "calendar.read",
+  },
+  { method: "POST", path: "/api/v1/gameday/games/:id/close", access: "calendar.read" },
+  { method: "DELETE", path: "/api/v1/gameday/lendings/:id", access: "calendar.read" },
+  { method: "POST", path: "/api/v1/gameday/lendings/:id/return", access: "calendar.read" },
 ];
 
 const COMBINATIONS: Role[][] = [
@@ -89,7 +104,8 @@ const COMBINATIONS: Role[][] = [
 const db = useTestDb();
 
 /** Concrete URL for a route pattern (a random, non-existing id is fine: we only test 401/403). */
-const url = (path: string) => path.replace(":id", "00000000-0000-4000-8000-000000000000");
+const url = (path: string) =>
+  path.replace(/:id|:memberId/g, "00000000-0000-4000-8000-000000000000");
 
 describe("permission matrix", () => {
   it("covers every registered endpoint", () => {

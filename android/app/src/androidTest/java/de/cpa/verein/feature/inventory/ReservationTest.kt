@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -81,6 +82,36 @@ class ReservationTest {
     }
 
     @Test
+    fun reservingAsksForPaymentAndCancellationFirst() {
+        compose.setContent {
+            CpaVereinTheme {
+                GameDetailContent(
+                    state = LoadUiState(data = gameOf().copy(signupDeadline = "2026-12-11T17:00:00Z"), loading = false),
+                    onBack = {},
+                    onRetry = {},
+                    onSignUp = { _, _ -> },
+                    reserve =
+                        ReserveUi(
+                            availability = LoadUiState(availability(true, listOf(gun(2))), loading = false),
+                            action = ReserveActionState(),
+                            onReserve = { _, _, _ -> },
+                            onCancel = { _, _ -> },
+                        ),
+                )
+            }
+        }
+        compose.onNodeWithTag("game_detail").performScrollToNode(hasTestTag("reserve_section"))
+        compose.onNodeWithTag("reserve_open").performClick()
+        compose
+            .onNodeWithTag(
+                "reserve_confirm_text",
+            ).assertTextContains("bis FR 11.12.2026, 18:00 Uhr", substring = true)
+        compose.onNodeWithTag("reserve_confirm_cancel").performClick()
+        compose.onNodeWithTag("reserve_confirm_dialog").assertDoesNotExist()
+        compose.onNodeWithTag("reserve_quantity").assertDoesNotExist()
+    }
+
+    @Test
     fun signedUpMemberReservesGearOnTheGame() {
         var data by mutableStateOf(availability(true, listOf(gun(free = 2), mask())))
         val calls = mutableListOf<Pair<String, Int>>()
@@ -107,6 +138,9 @@ class ReservationTest {
         }
         compose.onNodeWithTag("game_detail").performScrollToNode(hasTestTag("reserve_section"))
         compose.onNodeWithTag("reserve_open").performClick()
+        // First the payment and cancellation confirmation; the picker opens only after "Bestätigen".
+        compose.onNodeWithTag("reserve_confirm_text").assertTextContains("vor Spielbeginn", substring = true)
+        compose.onNodeWithTag("reserve_confirm_ok").performClick()
         compose.onNodeWithTag("reserve_group_Waffen").assertIsDisplayed()
         compose.onNodeWithTag("reserve_group_Schutzausrüstung").assertIsDisplayed()
         compose.onNodeWithTag("reserve_item_i2").assertIsNotEnabled()

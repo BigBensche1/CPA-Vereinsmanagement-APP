@@ -37,17 +37,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.cpa.verein.R
 import de.cpa.verein.core.network.GameDto
 import de.cpa.verein.core.network.SignupDto
+import de.cpa.verein.feature.inventory.ReserveConfirmDialog
 import de.cpa.verein.feature.inventory.ReserveDialog
 import de.cpa.verein.feature.inventory.ReserveSection
 import de.cpa.verein.feature.inventory.ReserveUi
 import de.cpa.verein.feature.inventory.ReserveViewModel
+import de.cpa.verein.feature.time.clubToday
 import de.cpa.verein.feature.tokens.LoadUiState
+import de.cpa.verein.ui.components.CpaButton
 import de.cpa.verein.ui.components.CpaListTile
 import de.cpa.verein.ui.components.CpaScaffold
 import de.cpa.verein.ui.components.ErrorState
 import de.cpa.verein.ui.components.LoadingState
 import de.cpa.verein.ui.components.TokenChipState
 import de.cpa.verein.ui.theme.CpaDimens
+import java.time.LocalDate
 
 @Composable
 fun GameDetailScreen(
@@ -56,6 +60,8 @@ fun GameDetailScreen(
     onEdit: (() -> Unit)? = null,
     canManageSignups: Boolean = false,
     canReserve: Boolean = false,
+    onOpenGameDay: (() -> Unit)? = null,
+    gameDayAlways: Boolean = false,
     viewModel: GameDetailViewModel = hiltViewModel(),
     reserveViewModel: ReserveViewModel = hiltViewModel(),
 ) {
@@ -110,6 +116,8 @@ fun GameDetailScreen(
             } else {
                 null
             },
+        onOpenGameDay = onOpenGameDay,
+        gameDayAlways = gameDayAlways,
     )
 }
 
@@ -131,10 +139,14 @@ fun GameDetailContent(
     onEdit: (() -> Unit)? = null,
     admin: SignupAdmin? = null,
     reserve: ReserveUi? = null,
+    onOpenGameDay: (() -> Unit)? = null,
+    gameDayAlways: Boolean = false,
+    today: LocalDate = clubToday(),
 ) {
     val game = state.data
     var editing by rememberSaveable { mutableStateOf(false) }
     var reserving by rememberSaveable { mutableStateOf(false) }
+    var confirmingReserve by rememberSaveable { mutableStateOf(false) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
     // The member the Vorstand signs up or changes; isChange false for a new sign-up.
@@ -187,7 +199,19 @@ fun GameDetailContent(
                             }
                         }
                         if (reserve != null && !game.cancelled) {
-                            item(key = "reserve") { ReserveSection(reserve, onOpenDialog = { reserving = true }) }
+                            item(
+                                key = "reserve",
+                            ) { ReserveSection(reserve, onOpenDialog = { confirmingReserve = true }) }
+                        }
+                        if (onOpenGameDay != null && !game.cancelled &&
+                            (gameDayAlways || isGameDayWindow(game, today))
+                        ) {
+                            item(key = "gameday") {
+                                CpaButton(
+                                    onClick = onOpenGameDay,
+                                    modifier = Modifier.fillMaxWidth().testTag("game_day_open"),
+                                ) { Text(stringResource(R.string.gameday_open)) }
+                            }
                         }
                         gameDetails(game)
                         val signups = game.signups
@@ -211,6 +235,16 @@ fun GameDetailContent(
                 }
             }
         }
+    }
+    if (confirmingReserve && game != null) {
+        ReserveConfirmDialog(
+            deadline = game.signupDeadline?.let(::formatDateTime),
+            onDismiss = { confirmingReserve = false },
+            onConfirm = {
+                confirmingReserve = false
+                reserving = true
+            },
+        )
     }
     val reservable = reserve?.availability?.data?.items
     if (reserving && reserve != null && !reservable.isNullOrEmpty()) {
@@ -275,6 +309,18 @@ fun GameDetailContent(
             },
         )
     }
+}
+
+/**
+ * Members see "Spieltag öffnen" on the day of the game and the day after (until the automatic close,
+ * SPEC-game-day decision 3); the Vorstand always.
+ */
+fun isGameDayWindow(
+    game: GameDto,
+    today: LocalDate,
+): Boolean {
+    val day = clubTime(game.startsAt).toLocalDate()
+    return !today.isBefore(day) && !today.isAfter(day.plusDays(1))
 }
 
 /** Game notes below the top tile; field, address, map and deadline are in the top tile. */
