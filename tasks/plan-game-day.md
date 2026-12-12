@@ -1,7 +1,7 @@
 # Implementation Plan: game day with hand-outs and returns
 
 Spec: [docs/specs/SPEC-game-day.md](../docs/specs/SPEC-game-day.md) · Module map: [docs/specs/CAPABILITY-MAP.md](../docs/specs/CAPABILITY-MAP.md)
-Status: DRAFT 2026-12-12, waiting for Benji's approval. Tracker: `tasks/todo-game-day.md`.
+Status: APPROVED by Benji 2026-12-12. Tracker: `tasks/todo-game-day.md`.
 
 ## Overview
 
