@@ -2,8 +2,6 @@ package de.cpa.verein.feature.calendar
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,11 +30,13 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.cpa.verein.R
 import de.cpa.verein.core.network.FieldDto
+import de.cpa.verein.ui.components.CpaActionMenu
 import de.cpa.verein.ui.components.CpaListTile
 import de.cpa.verein.ui.components.CpaScaffold
 import de.cpa.verein.ui.components.EmptyState
 import de.cpa.verein.ui.components.LoadingState
 import de.cpa.verein.ui.components.TokenChipState
+import de.cpa.verein.ui.components.adminListActions
 import de.cpa.verein.ui.theme.CpaDimens
 
 @Composable
@@ -70,7 +70,6 @@ fun FieldsContent(
 ) {
     var adding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<FieldDto?>(null) }
-    var deleting by remember { mutableStateOf<FieldDto?>(null) }
 
     CpaScaffold(
         title = stringResource(R.string.fields_title),
@@ -108,7 +107,7 @@ fun FieldsContent(
                             start = CpaDimens.ScreenPadding,
                             top = CpaDimens.ScreenPadding,
                             end = CpaDimens.ScreenPadding,
-                            bottom = 88.dp,
+                            bottom = CpaDimens.FabClearance,
                         ),
                     verticalArrangement = Arrangement.spacedBy(CpaDimens.TileGap),
                 ) {
@@ -121,7 +120,7 @@ fun FieldsContent(
                             enabled = !state.busy,
                             onEdit = { editing = field },
                             onSetActive = { onSetActive(field, it) },
-                            onDelete = { deleting = field },
+                            onDelete = { onDelete(field) },
                         )
                     }
                 }
@@ -147,27 +146,9 @@ fun FieldsContent(
             onSave = { if (onEdit(field, it)) editing = null },
         )
     }
-    deleting?.let { field ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text(stringResource(R.string.fields_delete_title, field.name)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onDelete(field)
-                        deleting = null
-                    },
-                    modifier = Modifier.testTag("fields_delete_confirm"),
-                ) { Text(stringResource(R.string.time_delete)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.action_cancel)) }
-            },
-        )
-    }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Tap edits; Deaktivieren/Aktivieren and Löschen are in the ⋮ menu. */
 @Composable
 private fun FieldTile(
     field: FieldDto,
@@ -182,31 +163,23 @@ private fun FieldTile(
             field.notes,
             if (!field.active) stringResource(R.string.fields_inactive) else null,
         ).joinToString(" · ")
+    val actions =
+        adminListActions(
+            kind = "field",
+            key = field.name,
+            name = field.name,
+            active = field.active,
+            canDelete = !field.inUse,
+            onSetActive = onSetActive,
+            onDelete = onDelete,
+        )
     CpaListTile(
         title = field.name,
         subtitle = subtitle,
+        onClick = if (enabled) onEdit else null,
         modifier = Modifier.testTag("field_${field.name}"),
-    ) {
-        FlowRow {
-            TextButton(onClick = onEdit, enabled = enabled, modifier = Modifier.testTag("field_edit_${field.name}")) {
-                Text(stringResource(R.string.fields_edit))
-            }
-            TextButton(
-                onClick = { onSetActive(!field.active) },
-                enabled = enabled,
-                modifier = Modifier.testTag("field_toggle_${field.name}"),
-            ) {
-                Text(stringResource(if (field.active) R.string.activities_deactivate else R.string.activities_activate))
-            }
-            if (!field.inUse) {
-                TextButton(
-                    onClick = onDelete,
-                    enabled = enabled,
-                    modifier = Modifier.testTag("field_delete_${field.name}"),
-                ) { Text(stringResource(R.string.time_delete), color = MaterialTheme.colorScheme.error) }
-            }
-        }
-    }
+        trailing = { CpaActionMenu(actions, enabled = enabled, tag = "field_actions_${field.name}") },
+    )
 }
 
 @Composable

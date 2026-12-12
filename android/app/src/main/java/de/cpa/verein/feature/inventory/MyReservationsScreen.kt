@@ -3,7 +3,6 @@ package de.cpa.verein.feature.inventory
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,7 +19,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -80,7 +78,6 @@ fun MyReservationsContent(
     tokens: TokenChipState? = null,
 ) {
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
-    var cancellingId by rememberSaveable { mutableStateOf<String?>(null) }
     val groups = state.data
     CpaScaffold(title = stringResource(R.string.reservation_my_title), tokens = tokens, onBack = onBack) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
@@ -123,7 +120,7 @@ fun MyReservationsContent(
                                 },
                                 onCancel = {
                                     onClearError()
-                                    cancellingId = it
+                                    onCancel(it) {}
                                 },
                             )
                         }
@@ -139,25 +136,6 @@ fun MyReservationsContent(
             action = action,
             onDismiss = { editingId = null },
             onConfirm = { quantity -> onChange(gameId, line.item.id, quantity) { editingId = null } },
-        )
-    }
-    all.firstOrNull { it.second.id == cancellingId }?.let { (_, line) ->
-        AlertDialog(
-            onDismissRequest = { cancellingId = null },
-            title = { Text(stringResource(R.string.reservation_cancel_title)) },
-            text = { Text(stringResource(R.string.reservation_cancel_text, line.quantity, line.item.name)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        cancellingId = null
-                        onCancel(line.id) {}
-                    },
-                    modifier = Modifier.testTag("reservation_cancel_confirm"),
-                ) { Text(stringResource(R.string.reservation_cancel)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { cancellingId = null }) { Text(stringResource(R.string.action_back)) }
-            },
         )
     }
 }
@@ -208,7 +186,7 @@ private fun ReservationGroupTile(
     }
 }
 
-/** "2× M4 Mietwaffe · 30 €" with "Ändern" and "Stornieren" while allowed (cancelled games: cancel only). */
+/** "2× M4 Mietwaffe · 30 €": tap to change, Stornieren in ⋮, while allowed (cancelled games: cancel only). */
 @Composable
 private fun ReservationLine(
     line: ReservationLineDto,
@@ -218,33 +196,21 @@ private fun ReservationLine(
     onEdit: (String) -> Unit,
     onCancel: (String) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().testTag("reservation_${line.id}")) {
-        Text(
+    ReservationActionLine(
+        text =
             stringResource(
                 R.string.reservation_line,
                 line.quantity,
                 line.item.name,
                 if (line.lendingCents == 0) stringResource(R.string.inventory_free) else formatEuro(line.lendingCents),
             ),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        if (canCancel) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (canEdit) {
-                    TextButton(
-                        onClick = { onEdit(line.id) },
-                        enabled = !busy,
-                        modifier = Modifier.testTag("reservation_edit_${line.id}"),
-                    ) { Text(stringResource(R.string.reservation_change)) }
-                }
-                TextButton(
-                    onClick = { onCancel(line.id) },
-                    enabled = !busy,
-                    modifier = Modifier.testTag("reservation_cancel_${line.id}"),
-                ) { Text(stringResource(R.string.reservation_cancel), color = MaterialTheme.colorScheme.error) }
-            }
-        }
-    }
+        tagPrefix = "reservation",
+        id = line.id,
+        busy = busy,
+        onEdit = if (canCancel && canEdit) ({ onEdit(line.id) }) else null,
+        cancelText = stringResource(R.string.reservation_cancel_text, line.quantity, line.item.name),
+        onCancel = if (canCancel) ({ onCancel(line.id) }) else null,
+    )
 }
 
 @Composable

@@ -103,7 +103,7 @@ fun GameCalendarContent(
                         start = CpaDimens.ScreenPadding,
                         top = CpaDimens.ScreenPadding,
                         end = CpaDimens.ScreenPadding,
-                        bottom = 88.dp,
+                        bottom = CpaDimens.FabClearance,
                     ),
                 verticalArrangement = Arrangement.spacedBy(CpaDimens.TileGap),
             ) {
@@ -127,7 +127,7 @@ fun GameCalendarContent(
                 if (onOpenFields != null) {
                     item {
                         TextButton(onClick = onOpenFields, modifier = Modifier.testTag("calendar_fields")) {
-                            Text(stringResource(R.string.fields_title))
+                            Text(stringResource(R.string.fields_manage))
                         }
                     }
                 }

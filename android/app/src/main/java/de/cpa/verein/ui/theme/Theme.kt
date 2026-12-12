@@ -1,17 +1,21 @@
 package de.cpa.verein.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 internal val CpaColorScheme =
     darkColorScheme(
-        primary = CpaRed,
-        onPrimary = CpaOffWhite,
-        primaryContainer = CpaDarkRed,
+        // primary is used for text (text buttons, red values, radio buttons): the light text red.
+        primary = CpaTextRed,
+        onPrimary = CpaBlack,
+        // Filled red areas with off-white text: buttons, FAB, date bars, badges.
+        primaryContainer = CpaBarRed,
         onPrimaryContainer = CpaOffWhite,
         secondary = CpaSmokeLight,
         onSecondary = CpaOffWhite,
@@ -30,7 +34,8 @@ internal val CpaColorScheme =
         surfaceContainer = CpaCharcoal,
         surfaceContainerHigh = CpaSmoke,
         surfaceContainerHighest = CpaSmokeLight,
-        outline = CpaSmokeLight,
+        // Borders of outlined buttons and text fields must be visible on the tiles.
+        outline = CpaMuted,
         outlineVariant = CpaSmoke,
         error = CpaErrorRed,
         onError = CpaBlack,
@@ -44,6 +49,12 @@ private val CpaShapes =
         large = RoundedCornerShape(16.dp),
         extraLarge = RoundedCornerShape(24.dp),
     )
+
+/**
+ * The flyer red for decoration only (tile icons, accent bars, the poker chip, the calendar
+ * headline): never for text, which uses [ColorScheme.primary].
+ */
+val ColorScheme.brand: Color get() = CpaRed
 
 /** The CPA look: always dark, whatever the phone's light/dark setting (CAPABILITY-MAP decision 13). */
 @Composable

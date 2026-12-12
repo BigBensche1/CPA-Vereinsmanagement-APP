@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import de.cpa.verein.core.network.CategoryDto
 import de.cpa.verein.feature.tokens.LoadUiState
+import de.cpa.verein.ui.components.assertLastItemAboveFab
 import de.cpa.verein.ui.theme.CpaVereinTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -55,20 +56,47 @@ class CategoriesTest {
         compose.onNodeWithTag("category_up_c2").performClick()
         assertEquals(listOf("c2" to -1), moved)
 
+        compose.onNodeWithTag("category_actions_c2").performClick()
         compose.onNodeWithTag("category_toggle_c2").performClick()
+        compose.onNodeWithTag("category_toggle_c2_confirm").performClick()
         assertEquals(listOf("c2" to false), active)
 
-        // Waffen has items: no delete; BBs & Gas can be deleted.
-        compose.onNodeWithTag("category_delete_c1").assertDoesNotExist()
+        // BBs & Gas can be deleted (asks first); Waffen has items: no delete.
+        compose.onNodeWithTag("category_actions_c2").performClick()
         compose.onNodeWithTag("category_delete_c2").performClick()
-        compose.onNodeWithTag("categories_delete_confirm").performClick()
+        compose.onNodeWithTag("category_delete_c2_confirm").performClick()
         assertEquals(listOf("c2"), deleted)
+        compose.onNodeWithTag("category_actions_c1").performClick()
+        compose.onNodeWithTag("category_delete_c1").assertDoesNotExist()
+        compose.onNodeWithTag("category_toggle_c1").performClick()
+        compose.onNodeWithTag("category_toggle_c1_dismiss").performClick()
 
-        compose.onNodeWithTag("category_edit_c1").performClick()
+        // Tapping the tile edits it.
+        compose.onNodeWithTag("category_c1").performClick()
         compose.onNodeWithTag("category_name").performTextClearance()
         compose.onNodeWithTag("category_name").performTextInput("Mietwaffen")
         compose.onNodeWithTag("category_save").performClick()
         assertEquals(listOf(Triple("c1", "Mietwaffen", true)), edited)
+    }
+
+    @Test
+    fun lastCategoryStaysAboveTheButton() {
+        val many = (1..12).map { CategoryDto("k$it", "Kategorie $it", sortOrder = it) }
+        compose.setContent {
+            CpaVereinTheme {
+                CategoriesContent(
+                    CategoriesUiState(categories = many, loading = false),
+                    onBack = {},
+                    onAdd = { _, _ -> true },
+                    onEdit = { _, _, _ -> true },
+                    onSetActive = { _, _ -> },
+                    onMove = { _, _ -> },
+                    onDelete = {},
+                )
+            }
+        }
+        // Index 0 is the hint text.
+        compose.assertLastItemAboveFab("categories_list", many.size, "category_k12", "categories_add")
     }
 
     @Test

@@ -47,6 +47,8 @@
     <string name="members_reset_code">Reset-Code</string>
     <string name="members_deactivate">Deaktivieren</string>
     <string name="members_activate">Aktivieren</string>
+    <string name="members_deactivate_title">Mitglied deaktivieren?</string>
+    <string name="members_deactivate_text">%1$s kann sich danach nicht mehr anmelden. Du kannst das Mitglied später wieder aktivieren.</string>
     <string name="members_invite_for">Einladung für %1$s</string>
     <string name="members_reset_for">Reset-Code für %1$s</string>
     <string name="members_code_once">Der Code wird nur jetzt angezeigt und ist 7 Tage gültig. Teile ihn direkt mit dem Mitglied.</string>
@@ -63,6 +65,8 @@
     <string name="field_name">Name</string>
     <string name="action_back">Zurück</string>
     <string name="action_cancel">Abbrechen</string>
+    <string name="action_more">Aktionen</string>
+    <string name="state_loading">Wird geladen</string>
     <string name="action_save">Speichern</string>
     <string name="action_done">Fertig</string>
     <string name="action_retry">Erneut versuchen</string>
@@ -155,6 +159,12 @@
     <string name="time_note_optional">Notiz (optional)</string>
     <string name="time_note_required">Notiz (Pflicht)</string>
     <string name="time_delete">Löschen</string>
+    <string name="admin_activate">Aktivieren</string>
+    <string name="admin_deactivate">Deaktivieren</string>
+    <string name="admin_deactivate_title">„%1$s“ deaktivieren?</string>
+    <string name="admin_deactivate_text">Danach ist der Eintrag nicht mehr auswählbar. Bestehende Daten bleiben erhalten, und du kannst ihn jederzeit wieder aktivieren.</string>
+    <string name="admin_delete_title">„%1$s“ löschen?</string>
+    <string name="admin_delete_text">Das kann nicht rückgängig gemacht werden.</string>
     <string name="time_delete_title">Eintrag löschen?</string>
     <string name="time_delete_text">Der Eintrag wird endgültig gelöscht.</string>
     <string name="time_error_future">Das Datum liegt in der Zukunft.</string>
@@ -176,11 +186,8 @@
     <string name="activities_name">Name</string>
     <string name="activities_note_required">Notiz Pflicht</string>
     <string name="activities_inactive">deaktiviert</string>
-    <string name="activities_activate">Aktivieren</string>
-    <string name="activities_deactivate">Deaktivieren</string>
     <string name="activities_up">Nach oben</string>
     <string name="activities_down">Nach unten</string>
-    <string name="activities_delete_title">„%1$s“ löschen?</string>
     <string name="activities_hint">Mitglieder wählen aus den aktiven Tätigkeiten in dieser Reihenfolge. Verwendete Tätigkeiten können nur deaktiviert werden.</string>
     <string name="activities_error_name">Bitte einen Namen eingeben.</string>
     <string name="activities_error_exists">Diese Tätigkeit gibt es bereits.</string>
@@ -197,6 +204,12 @@
     <string name="calendar_signed_up">%1$s angemeldet</string>
     <string name="calendar_my_signup">Du bist dabei</string>
     <string name="calendar_my_signup_guests">Du bist dabei (+%1$d)</string>
+    <string name="calendar_your_signup">Deine Anmeldung</string>
+    <string name="calendar_no_guests">Ohne Gäste</string>
+    <plurals name="calendar_with_guests">
+        <item quantity="one">Mit %1$d Gast</item>
+        <item quantity="other">Mit %1$d Gästen</item>
+    </plurals>
     <string name="calendar_cancelled">Abgesagt</string>
     <string name="calendar_full">Ausgebucht</string>
     <string name="calendar_closed">Anmeldung geschlossen</string>
@@ -272,7 +285,8 @@
     <string name="game_form_error_times">Bitte Beginn, Ende und Anmeldeschluss prüfen.</string>
     <string name="game_form_error_has_signups">Für dieses Spiel gibt es schon Anmeldungen. Sag es stattdessen ab.</string>
     <string name="game_form_error_not_found">Das gibt es nicht mehr.</string>
-    <string name="fields_title">Spielfelder verwalten</string>
+    <string name="fields_title">Spielfelder</string>
+    <string name="fields_manage">Spielfelder verwalten</string>
     <string name="fields_new">Neues Spielfeld</string>
     <string name="fields_edit">Bearbeiten</string>
     <string name="fields_name">Name</string>
@@ -280,7 +294,6 @@
     <string name="fields_notes">Hinweise (optional)</string>
     <string name="fields_inactive">deaktiviert</string>
     <string name="fields_empty">Noch keine Spielfelder.</string>
-    <string name="fields_delete_title">„%1$s“ löschen?</string>
     <string name="fields_error_required">Bitte Name und Adresse angeben.</string>
     <string name="fields_error_exists">Ein Spielfeld mit diesem Namen gibt es schon.</string>
     <string name="fields_error_in_use">Auf diesem Spielfeld sind Spiele geplant. Deaktiviere es stattdessen.</string>
@@ -347,18 +360,15 @@
     <string name="item_delete_title">Artikel löschen?</string>
     <string name="item_delete_text">„%1$s“ wird endgültig gelöscht.</string>
     <string name="inventory_categories">Kategorien</string>
-    <string name="categories_title">Kategorien verwalten</string>
+    <string name="categories_title">Kategorien</string>
     <string name="categories_new">Kategorie anlegen</string>
     <string name="categories_edit">Bearbeiten</string>
     <string name="categories_hint">Die Reihenfolge gilt auch für den Bestand. Deaktivierte Kategorien werden beim Anlegen von Artikeln nicht angeboten.</string>
-    <string name="categories_delete_title">„%1$s“ löschen?</string>
     <string name="categories_weapon">Waffen-Kategorie (mit Joule)</string>
     <string name="categories_weapon_check">Waffen-Kategorie (Artikel mit Joule)</string>
     <string name="categories_inactive">Deaktiviert</string>
     <string name="categories_up">Nach oben</string>
     <string name="categories_down">Nach unten</string>
-    <string name="categories_deactivate">Deaktivieren</string>
-    <string name="categories_activate">Aktivieren</string>
     <string name="categories_name">Name</string>
     <string name="categories_error_name">Bitte einen Namen eingeben.</string>
     <string name="item_error_reserved">Für ein kommendes Spiel ist mehr reserviert. Bitte zuerst die Reservierungen ändern.</string>
@@ -391,7 +401,8 @@
     <string name="reservation_error_not_signed_up">Bitte melde dich zuerst für das Spiel an.</string>
     <string name="reservation_error_game_full">Das Spiel ist ausgebucht.</string>
     <string name="reservation_error_not_found">Reservierung nicht gefunden.</string>
-    <string name="packing_title">Reservierungen je Spiel</string>
+    <string name="packing_title">Reservierungen</string>
+    <string name="packing_open">Reservierungen je Spiel</string>
     <string name="packing_add">Reservierung hinzufügen</string>
     <string name="packing_no_games">Keine kommenden Spiele.</string>
     <string name="packing_empty">Für dieses Spiel ist nichts reserviert.</string>

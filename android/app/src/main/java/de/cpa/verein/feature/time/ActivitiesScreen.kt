@@ -2,8 +2,6 @@ package de.cpa.verein.feature.time
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,10 +34,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.cpa.verein.R
 import de.cpa.verein.core.network.ActivityDto
+import de.cpa.verein.ui.components.CpaActionMenu
 import de.cpa.verein.ui.components.CpaListTile
 import de.cpa.verein.ui.components.CpaScaffold
 import de.cpa.verein.ui.components.LoadingState
 import de.cpa.verein.ui.components.TokenChipState
+import de.cpa.verein.ui.components.adminListActions
 import de.cpa.verein.ui.theme.CpaDimens
 
 @Composable
@@ -75,7 +75,6 @@ fun ActivitiesContent(
 ) {
     var adding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<ActivityDto?>(null) }
-    var deleting by remember { mutableStateOf<ActivityDto?>(null) }
 
     CpaScaffold(
         title = stringResource(R.string.time_activities_title),
@@ -103,7 +102,14 @@ fun ActivitiesContent(
                 LoadingState()
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(CpaDimens.ScreenPadding),
+                    modifier = Modifier.testTag("activities_list"),
+                    contentPadding =
+                        PaddingValues(
+                            start = CpaDimens.ScreenPadding,
+                            top = CpaDimens.ScreenPadding,
+                            end = CpaDimens.ScreenPadding,
+                            bottom = CpaDimens.FabClearance,
+                        ),
                     verticalArrangement = Arrangement.spacedBy(CpaDimens.TileGap),
                 ) {
                     item {
@@ -122,7 +128,7 @@ fun ActivitiesContent(
                             onMove = { onMove(activity, it) },
                             onEdit = { editing = activity },
                             onSetActive = { onSetActive(activity, it) },
-                            onDelete = { deleting = activity },
+                            onDelete = { onDelete(activity) },
                         )
                     }
                 }
@@ -148,27 +154,9 @@ fun ActivitiesContent(
             onSave = { name, note -> if (onEdit(activity, name, note)) editing = null },
         )
     }
-    deleting?.let { activity ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text(stringResource(R.string.activities_delete_title, activity.name)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onDelete(activity)
-                        deleting = null
-                    },
-                    modifier = Modifier.testTag("activities_delete_confirm"),
-                ) { Text(stringResource(R.string.time_delete)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.action_cancel)) }
-            },
-        )
-    }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Tap edits; the arrows reorder; Deaktivieren/Aktivieren and Löschen are in the ⋮ menu. */
 @Composable
 private fun ActivityTile(
     activity: ActivityDto,
@@ -185,9 +173,20 @@ private fun ActivityTile(
             if (activity.noteRequired) stringResource(R.string.activities_note_required) else null,
             if (!activity.active) stringResource(R.string.activities_inactive) else null,
         )
+    val actions =
+        adminListActions(
+            kind = "activity",
+            key = activity.name,
+            name = activity.name,
+            active = activity.active,
+            canDelete = !activity.inUse,
+            onSetActive = onSetActive,
+            onDelete = onDelete,
+        )
     CpaListTile(
         title = activity.name,
         subtitle = details.joinToString(" · ").ifEmpty { null },
+        onClick = if (enabled) onEdit else null,
         modifier = Modifier.testTag("activity_${activity.name}"),
         trailing = {
             Column {
@@ -202,30 +201,9 @@ private fun ActivityTile(
                     modifier = Modifier.testTag("activity_down_${activity.name}"),
                 ) { Icon(painterResource(R.drawable.ic_arrow_downward), stringResource(R.string.activities_down)) }
             }
+            CpaActionMenu(actions, enabled = enabled, tag = "activity_actions_${activity.name}")
         },
-    ) {
-        FlowRow {
-            TextButton(onClick = onEdit, enabled = enabled) { Text(stringResource(R.string.activities_edit)) }
-            TextButton(
-                onClick = { onSetActive(!activity.active) },
-                enabled = enabled,
-                modifier = Modifier.testTag("activity_toggle_${activity.name}"),
-            ) {
-                Text(
-                    stringResource(
-                        if (activity.active) R.string.activities_deactivate else R.string.activities_activate,
-                    ),
-                )
-            }
-            if (!activity.inUse) {
-                TextButton(
-                    onClick = onDelete,
-                    enabled = enabled,
-                    modifier = Modifier.testTag("activity_delete_${activity.name}"),
-                ) { Text(stringResource(R.string.time_delete), color = MaterialTheme.colorScheme.error) }
-            }
-        }
-    }
+    )
 }
 
 @Composable

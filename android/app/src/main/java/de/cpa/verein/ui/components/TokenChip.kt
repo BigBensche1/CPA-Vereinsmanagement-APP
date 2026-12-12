@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.cpa.verein.R
+import de.cpa.verein.ui.theme.brand
 
 private const val EDGE_SEGMENTS = 8
 
@@ -42,7 +43,7 @@ fun PokerChip(
     modifier: Modifier = Modifier,
     size: Dp = 28.dp,
 ) {
-    val red = MaterialTheme.colorScheme.primary
+    val red = MaterialTheme.colorScheme.brand
     val white = MaterialTheme.colorScheme.onBackground
     val black = MaterialTheme.colorScheme.background
     Box(modifier.size(size), contentAlignment = Alignment.Center) {

@@ -14,6 +14,7 @@ import de.cpa.verein.core.network.FieldDto
 import de.cpa.verein.core.network.GameDto
 import de.cpa.verein.core.network.GameFieldDto
 import de.cpa.verein.feature.tokens.LoadUiState
+import de.cpa.verein.ui.components.assertLastItemAboveFab
 import de.cpa.verein.ui.theme.CpaVereinTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -147,6 +148,7 @@ class GameAdminTest {
     @Test
     fun fieldsAddAndOnlyUnusedCanBeDeleted() {
         val added = mutableListOf<FieldInput>()
+        val activated = mutableListOf<Pair<String, Boolean>>()
         compose.setContent {
             CpaVereinTheme {
                 FieldsContent(
@@ -157,19 +159,47 @@ class GameAdminTest {
                         true
                     },
                     onEdit = { _, _ -> true },
-                    onSetActive = { _, _ -> },
+                    onSetActive = { f, a -> activated += f.id to a },
                     onDelete = {},
                 )
             }
         }
         compose.onNodeWithText("Industriestraße 5 · deaktiviert").assertIsDisplayed()
-        compose.onNodeWithTag("field_delete_Waldgelände", useUnmergedTree = true).assertDoesNotExist()
-        compose.onNodeWithTag("field_delete_Halle Nord", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("field_actions_Halle Nord", useUnmergedTree = true).performClick()
+        compose.onNodeWithTag("field_delete_Halle Nord").assertExists()
+        compose.onNodeWithTag("field_toggle_Halle Nord").performClick()
+        compose.onNodeWithTag("field_actions_Waldgelände", useUnmergedTree = true).performClick()
+        compose.onNodeWithTag("field_delete_Waldgelände").assertDoesNotExist()
+        compose.onNodeWithTag("field_toggle_Waldgelände").performClick()
+        compose.onNodeWithTag("field_toggle_Waldgelände_dismiss").performClick()
         compose.onNodeWithTag("fields_add").performClick()
         compose.onNodeWithTag("field_name").performTextInput("Steinbruch")
         compose.onNodeWithTag("field_address").performTextInput("Am Bruch 1")
         compose.onNodeWithTag("field_save").performClick()
         assertEquals(listOf(FieldInput("Steinbruch", "Am Bruch 1", "")), added)
         compose.onNodeWithTag("field_name").assertDoesNotExist()
+        assertEquals(listOf("f2" to true), activated)
+
+        // Tapping a field edits it.
+        compose.onNodeWithTag("field_Waldgelände").performClick()
+        compose.onNodeWithTag("field_name").assertIsDisplayed()
+    }
+
+    @Test
+    fun lastFieldStaysAboveTheButton() {
+        val many = (1..10).map { FieldDto("x$it", "Feld $it", "Straße $it") }
+        compose.setContent {
+            CpaVereinTheme {
+                FieldsContent(
+                    state = FieldsUiState(fields = many, loading = false),
+                    onBack = {},
+                    onAdd = { true },
+                    onEdit = { _, _ -> true },
+                    onSetActive = { _, _ -> },
+                    onDelete = {},
+                )
+            }
+        }
+        compose.assertLastItemAboveFab("fields_list", many.lastIndex, "field_Feld 10", "fields_add")
     }
 }

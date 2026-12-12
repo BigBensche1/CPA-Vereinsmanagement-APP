@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
@@ -44,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.cpa.verein.R
+import de.cpa.verein.ui.components.CpaButton
 import de.cpa.verein.ui.components.CpaScaffold
 import de.cpa.verein.ui.components.TokenChipState
 import de.cpa.verein.ui.theme.CpaDimens
@@ -123,7 +123,7 @@ fun TimeEntryFormContent(
                         modifier = Modifier.testTag("time_form_error"),
                     )
                 }
-                Button(
+                CpaButton(
                     onClick = onSave,
                     enabled = !state.saving,
                     modifier = Modifier.fillMaxWidth().testTag("time_save"),
