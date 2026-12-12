@@ -1,6 +1,6 @@
 # Spec: UI and code polish (UI-Feinschliff)
 
-Status: DRAFT, waiting for Benji's approval
+Status: APPROVED by Benji 2026-12-12 (his answers are in "Decisions" at the end)
 Module map: [CAPABILITY-MAP.md](CAPABILITY-MAP.md). This is not a new module: it is a cross-cutting pass over `app-shell` and the finished screens (time-tracking, cpa-tokens, calendar, inventory, reservations). It comes **before** the next module (game day / hand-outs). Source: the UI review of 2026-12-12, checked against the 30 CI screenshots that Benji posted.
 
 ## Objective
@@ -91,8 +91,11 @@ As before: content composables take state plus callbacks, colours only from `Mat
 - No source file in `feature/` is over 400 lines.
 - CI green, and Benji's phone check is OK.
 
+## Decisions (Benji, 2026-12-12)
+1. ⋮ menus: yes. Rare actions (Rollen, Reset-Code, Deaktivieren, Löschen, Stornieren) move into a ⋮ menu on each tile.
+2. Home: "Bald verfügbar" tiles move to the end and are not hidden.
+3. Red tones: #FF6B70 for red text and #C8050E for date bars and badges.
+4. Hours: keep "10 Std 15 Min" and use a smaller size so it doesn't wrap.
+
 ## Open Questions
-1. **⋮ menus (section C):** OK to move rare actions (Rollen, Reset-Code, Deaktivieren, Löschen, Stornieren) into a ⋮ menu on each tile? Recommendation: yes. It's the main fix for crowded tiles and gives the game-day screens a clean pattern.
-2. **Home:** should "Bald verfügbar" tiles move to the end (recommended) or be hidden completely until the module exists?
-3. **Red tones:** OK with #FF6B70 for red text and #C8050E for the date bars? Both keep the flyer look. I'll show a before/after screenshot in the first PR.
-4. **Hours format:** "10 Std 15 Min" in a smaller size (recommended, keeps the wording), or the shorter "10:15 h"?
+None.
