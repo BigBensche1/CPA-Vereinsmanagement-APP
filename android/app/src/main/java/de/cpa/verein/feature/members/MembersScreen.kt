@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -167,7 +168,6 @@ private fun MemberTile(
     val actions = memberActions(member, onEditRoles, onSetActive, onResetCode)
     CpaListTile(
         title = member.displayName,
-        subtitle = member.email,
         modifier = Modifier.testTag("member_${member.email}"),
         trailing = {
             // The member's CPA Token balance; tapping opens their tokens (bookings) for the Vorstand.
@@ -177,9 +177,19 @@ private fun MemberTile(
             CpaActionMenu(actions, enabled = enabled, tag = "member_actions_${member.id}")
         },
     ) {
+        // One line each, so the tile stays compact on narrow phones (SPEC-ui-polish B).
+        Text(
+            member.email,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         Text(
             listOf(roleNames(member.roles), statusName(member.status)).joinToString(" · "),
             style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
