@@ -236,7 +236,18 @@ private fun LoggedInNavigation(
         }
         composable<MembersRoute> {
             // Guard for deep links / stale back stacks: the server checks again anyway.
-            if (session.can("members.manage")) MembersScreen(onBack = { nav.popBackStack() }, tokens = tokens)
+            if (session.can("members.manage")) {
+                MembersScreen(
+                    onBack = { nav.popBackStack() },
+                    tokens = tokens,
+                    onOpenTokens =
+                        if (session.can("tokens.all.read")) {
+                            { member -> nav.navigate(MemberTokensRoute(member.id, member.displayName)) }
+                        } else {
+                            null
+                        },
+                )
+            }
         }
         composable<ProfileRoute> {
             ProfileScreen(me = session.me, onBack = { nav.popBackStack() }, onLogout = onLogout, tokens = tokens)
@@ -284,7 +295,13 @@ private fun LoggedInNavigation(
             TokensScreen(
                 onBack = { nav.popBackStack() },
                 tokens = tokens.copy(onClick = null),
-                onOpenOverview = if (session.can("tokens.all.read")) ({ nav.navigate(TokenOverviewRoute) }) else null,
+                // The Vorstand sees balances under "Mitglieder"; the Kassenwart (no member list) keeps the overview.
+                onOpenOverview =
+                    if (session.can("tokens.all.read") && !session.can("members.manage")) {
+                        { nav.navigate(TokenOverviewRoute) }
+                    } else {
+                        null
+                    },
             )
         }
         composable<TokenOverviewRoute> {

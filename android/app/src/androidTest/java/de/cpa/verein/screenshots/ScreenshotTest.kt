@@ -210,7 +210,11 @@ class ScreenshotTest {
     fun members() =
         shoot("04-mitglieder") {
             MembersContent(
-                MembersUiState(members = members, loading = false),
+                MembersUiState(
+                    members = members,
+                    loading = false,
+                    tokenBalances = mapOf("1" to 25, "2" to 7, "3" to 0, "4" to 3),
+                ),
                 {},
                 { _, _, _ -> true },
                 { _, _ -> },
@@ -218,6 +222,7 @@ class ScreenshotTest {
                 {},
                 {},
                 tokens = TokenChipState(25, {}),
+                onOpenTokens = {},
             )
         }
 

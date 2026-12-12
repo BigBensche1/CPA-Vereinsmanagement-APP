@@ -3,6 +3,7 @@ package de.cpa.verein.feature.members
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -67,6 +68,27 @@ class MembersScreensTest {
         compose.onNodeWithTag("role_VORSTAND").performClick()
         compose.onNodeWithTag("invite_submit").performClick()
         assertEquals(listOf(Triple("bob@cpa.example", "Bob", setOf("VORSTAND"))), invites)
+    }
+
+    @Test
+    fun members_vorstandSeesTokenBalanceAndOpensTokens() {
+        val opened = mutableListOf<String>()
+        val anna = MemberDto("1", "anna@cpa.example", "Anna", "active", listOf("MITGLIED"))
+        compose.setContent {
+            MembersContent(
+                state = MembersUiState(members = listOf(anna), loading = false, tokenBalances = mapOf("1" to 7)),
+                onBack = {},
+                onInvite = { _, _, _ -> true },
+                onSetRoles = { _, _ -> },
+                onSetActive = { _, _ -> },
+                onResetCode = {},
+                onDismissCode = {},
+                onOpenTokens = { opened += it.id },
+            )
+        }
+        compose.onNodeWithTag("member_tokens_1", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("CPA Tokens: 7", useUnmergedTree = true).performClick()
+        assertEquals(listOf("1"), opened)
     }
 
     @Test

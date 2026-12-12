@@ -12,7 +12,7 @@ Members earn CPA Tokens for the hours they log (**1 token per 3 hours**, decisio
 1. As **any member**, I see my real token balance in the chip top right on every screen (today it always shows 0).
 2. As **any member**, I tap the chip and see my token overview: balance big, below "verdient" (from hours) and "ausgegeben", and my history: one line per month with tokens earned from hours, plus every booking (spend, bonus, correction) with date, amount, reason and who booked it.
 3. As **any member**, when I log, change or delete hours, my balance follows right away (it's computed from my total hours).
-4. As **Vorstand or Kassenwart**, I open "Tokens – alle Mitglieder": one tile per member with balance, earned and spent, sorted by balance, plus club totals.
+4. As **Vorstand or Kassenwart**, I open "Tokens – alle Mitglieder": one tile per member with balance, earned and spent, sorted by balance, plus club totals. Changed by Benji 2026-12-12: the Vorstand no longer has this entry on "Meine CPA Tokens". Instead, each member tile under "Mitglieder" shows the balance as a token chip, and tapping it opens that member's tokens and bookings. The Kassenwart has no member list, so they keep "Tokens – alle Mitglieder".
 5. As **Vorstand or Kassenwart**, I open a member and book an **Ausgabe** (spend, free text reason, e.g. "Leihgebühr Spieltag 14.12."). As **Vorstand** I can also book a **Bonus** (extra tokens) or a **Korrektur** (plus or minus). Each booking needs an amount and a reason.
 6. As **Vorstand**, I can cancel (storno) any wrong booking; as **Kassenwart**, spends only. A cancelled booking stays visible as cancelled in the history.
 7. As **Mitglied**, I can't book anything and can't see other members' tokens.
