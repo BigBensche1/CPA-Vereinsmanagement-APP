@@ -204,6 +204,12 @@
     <string name="calendar_signed_up">%1$s angemeldet</string>
     <string name="calendar_my_signup">Du bist dabei</string>
     <string name="calendar_my_signup_guests">Du bist dabei (+%1$d)</string>
+    <string name="calendar_your_signup">Deine Anmeldung</string>
+    <string name="calendar_no_guests">Ohne Gäste</string>
+    <plurals name="calendar_with_guests">
+        <item quantity="one">Mit %1$d Gast</item>
+        <item quantity="other">Mit %1$d Gästen</item>
+    </plurals>
     <string name="calendar_cancelled">Abgesagt</string>
     <string name="calendar_full">Ausgebucht</string>
     <string name="calendar_closed">Anmeldung geschlossen</string>

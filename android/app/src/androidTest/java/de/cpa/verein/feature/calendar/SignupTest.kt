@@ -3,10 +3,12 @@ package de.cpa.verein.feature.calendar
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import de.cpa.verein.core.network.GameDto
 import de.cpa.verein.core.network.GameFieldDto
 import de.cpa.verein.core.network.MySignupDto
@@ -77,6 +79,11 @@ class SignupTest {
         val signedUp = mutableListOf<Int>()
         val left = mutableListOf<Unit>()
         show(open.copy(mySignup = MySignupDto(1)), signedUp, left)
+        compose.onNodeWithTag("game_detail").performScrollToNode(hasTestTag("signup_section"))
+        // The title does not repeat the "Du bist dabei" badge of the top tile.
+        compose.onNodeWithText("Deine Anmeldung").assertIsDisplayed()
+        compose.onNodeWithText("Mit 1 Gast").assertIsDisplayed()
+        compose.onNodeWithTag("game_detail").performScrollToNode(hasTestTag("signup_leave"))
         compose.onNodeWithTag("signup_leave").assertIsDisplayed()
         compose.onNodeWithTag("signup_edit").performClick()
         compose.onNodeWithTag("signup_guests").assertTextEquals("1")

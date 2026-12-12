@@ -9,6 +9,6 @@ Plan: [plan-ui-polish.md](plan-ui-polish.md)
 - [x] T4 Admin lists: Tätigkeiten, Kategorien, Spielfelder (M)
 - [x] T5 Reservations screens (M)
 - [ ] Checkpoint: Screens part 1
-- [ ] T6 Game screens (M)
+- [x] T6 Game screens (M)
 - [ ] T7 Home, titles, hours and item detail (M)
 - [ ] Checkpoint: Complete
