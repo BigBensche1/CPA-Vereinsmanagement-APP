@@ -188,7 +188,7 @@ fun ReserveDialog(
     var quantity by rememberSaveable(itemId) {
         mutableIntStateOf((item?.myReservation?.quantity ?: 1).coerceIn(minOf(1, max), maxOf(max, 1)))
     }
-    val groups = groupByCategory(items)
+    val groups = groupReservable(items)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.reservation_reserve)) },

@@ -18,7 +18,7 @@ fun lendingCents(
 fun myReservedItems(items: List<ReservableItemDto>): List<ReservableItemDto> = items.filter { it.myReservation != null }
 
 /** Items grouped by category, keeping the server's order (category sort order, then name). */
-fun groupByCategory(items: List<ReservableItemDto>): List<Pair<String, List<ReservableItemDto>>> =
+fun groupReservable(items: List<ReservableItemDto>): List<Pair<String, List<ReservableItemDto>>> =
     items.groupBy { it.categoryName }.toList()
 
 /** Units and lending fee of everything reserved, e.g. my gear for one game. */

@@ -51,7 +51,7 @@ class ReservationFormatTest {
     fun groupsKeepTheServerOrder() {
         val items =
             listOf(item("a", 1), item("b", 1), item("c", 1, category = "Masken"), item("d", 1, category = "Masken"))
-        val groups = groupByCategory(items)
+        val groups = groupReservable(items)
         assertEquals(listOf("Waffen", "Masken"), groups.map { it.first })
         assertEquals(listOf("c", "d"), groups[1].second.map { it.id })
     }
