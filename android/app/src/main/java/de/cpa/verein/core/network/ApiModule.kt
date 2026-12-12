@@ -129,6 +129,10 @@ object ApiModule {
 
     @Provides
     @Singleton
+    fun gameDayApi(retrofit: Retrofit): GameDayApi = retrofit.create(GameDayApi::class.java)
+
+    @Provides
+    @Singleton
     fun authGateway(
         api: AuthApi,
         tokenStore: TokenStore,

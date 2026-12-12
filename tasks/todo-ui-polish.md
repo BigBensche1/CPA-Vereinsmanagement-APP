@@ -15,4 +15,4 @@ Plan: [plan-ui-polish.md](plan-ui-polish.md)
 
 ## Follow-ups (requested 2026-12-12)
 
-- [ ] Reservation confirmation popup: tapping "Ausrüstung reservieren" on the game detail first shows a dialog. The member confirms that the reserved amount is paid on game day and that the reservation must be cancelled before the sign-up deadline (show the date) if no longer wanted. Only after "Bestätigen" does the picker open; "Abbrechen" closes it. Covered by a UI test (confirm opens the picker, cancel does not).
+- [x] Reservation confirmation popup: tapping "Ausrüstung reservieren" on the game detail first shows a dialog. The member confirms that the reserved amount is paid on game day and that the reservation must be cancelled before the sign-up deadline (show the date) if no longer wanted. Only after "Bestätigen" does the picker open; "Abbrechen" closes it. Covered by a UI test (confirm opens the picker, cancel does not).

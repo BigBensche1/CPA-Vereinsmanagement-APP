@@ -273,7 +273,7 @@ export const inventoryItems = pgTable(
     check("inventory_items_lending_check", sql`${t.lendingPriceCents} between 0 and 9999999`),
     check(
       "inventory_items_qty_check",
-      sql`${t.qtyInStock} >= 0 and ${t.qtyInternal} >= 0 and ${t.qtyReserved} >= 0 and ${t.qtyDeducted} >= 0 and ${t.qtyInStock} + ${t.qtyInternal} + ${t.qtyReserved} + ${t.qtyDeducted} >= 1`,
+      sql`${t.qtyInStock} >= 0 and ${t.qtyInternal} >= 0 and ${t.qtyReserved} >= 0 and ${t.qtyDeducted} >= 0 and (${t.qtyInStock} + ${t.qtyInternal} + ${t.qtyReserved} + ${t.qtyDeducted} >= 1 or ${t.archivedAt} is not null)`,
     ),
   ],
 );
@@ -305,5 +305,103 @@ export const inventoryReservations = pgTable(
     index("inventory_reservations_item_idx").on(t.itemId),
     index("inventory_reservations_member_idx").on(t.memberId),
     check("inventory_reservations_quantity_check", sql`${t.quantity} between 1 and 9999`),
+  ],
+);
+
+/**
+ * Game day of one game (SPEC-game-day): the day PIN the Vorstand set (hash only, with who set it and
+ * when) and whether the day was closed. A game day also counts as closed from the end of the day
+ * after the game (or after a reopen), computed in src/gameday/service.ts.
+ */
+export const gameDays = pgTable("game_days", {
+  gameId: uuid("game_id")
+    .primaryKey()
+    .references(() => games.id, { onDelete: "cascade" }),
+  pinHash: text("pin_hash"),
+  pinSetBy: uuid("pin_set_by").references(() => members.id, { onDelete: "set null" }),
+  pinSetAt: timestamp("pin_set_at", { withTimezone: true }),
+  closedAt: timestamp("closed_at", { withTimezone: true }),
+  closedBy: uuid("closed_by").references(() => members.id, { onDelete: "set null" }),
+  reopenedAt: timestamp("reopened_at", { withTimezone: true }),
+  ...timestamps,
+});
+
+/** A member's PIN unlock for a game day (`grantedAt`), and their wrong tries and lock-out. */
+export const gameDayAccess = pgTable(
+  "game_day_access",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => gameDays.gameId, { onDelete: "cascade" }),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    grantedAt: timestamp("granted_at", { withTimezone: true }),
+    failedTries: integer("failed_tries").notNull().default(0),
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [primaryKey({ columns: [t.gameId, t.memberId] })],
+);
+
+/**
+ * Gear handed out on a game day and its return (SPEC-game-day): Zurück goes back to In Stock,
+ * Reparatur to Internal, Verloren leaves the stock.
+ */
+export const inventoryLendings = pgTable(
+  "inventory_lendings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "restrict" }),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "restrict" }),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => inventoryItems.id, { onDelete: "restrict" }),
+    reservationId: uuid("reservation_id").references(() => inventoryReservations.id, {
+      onDelete: "set null",
+    }),
+    quantity: integer("quantity").notNull(),
+    handedOutBy: uuid("handed_out_by").references(() => members.id, { onDelete: "set null" }),
+    handedOutAt: timestamp("handed_out_at", { withTimezone: true }).notNull().defaultNow(),
+    returnedQty: integer("returned_qty"),
+    repairQty: integer("repair_qty"),
+    lostQty: integer("lost_qty"),
+    returnedBy: uuid("returned_by").references(() => members.id, { onDelete: "set null" }),
+    returnedAt: timestamp("returned_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index("inventory_lendings_game_idx").on(t.gameId),
+    index("inventory_lendings_item_idx").on(t.itemId),
+    check("inventory_lendings_quantity_check", sql`${t.quantity} between 1 and 9999`),
+    check(
+      "inventory_lendings_return_check",
+      sql`${t.returnedAt} is null or (${t.returnedQty} >= 0 and ${t.repairQty} >= 0 and ${t.lostQty} >= 0 and ${t.returnedQty} + ${t.repairQty} + ${t.lostQty} = ${t.quantity})`,
+    ),
+  ],
+);
+
+/** "bezahlt" tick per borrower and game day, with the fee at tick time, for later finances. */
+export const gameDayPayments = pgTable(
+  "game_day_payments",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "restrict" }),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "restrict" }),
+    amountCents: integer("amount_cents").notNull(),
+    markedBy: uuid("marked_by").references(() => members.id, { onDelete: "set null" }),
+    markedAt: timestamp("marked_at", { withTimezone: true }).notNull().defaultNow(),
+    ...timestamps,
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.memberId] }),
+    check("game_day_payments_amount_check", sql`${t.amountCents} >= 0`),
   ],
 );
