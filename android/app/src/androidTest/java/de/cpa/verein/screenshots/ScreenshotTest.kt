@@ -1015,7 +1015,7 @@ class ScreenshotTest {
                 borrower = GameDaySamples.anna,
                 saving = false,
                 error = null,
-                callbacks = BorrowerCallbacks({}, { _, _ -> }, {}, {}),
+                callbacks = BorrowerCallbacks({}, { _, _ -> }, {}, { _, _ -> }),
                 onDismiss = {},
             )
         }
