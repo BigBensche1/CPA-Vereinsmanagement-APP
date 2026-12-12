@@ -8,7 +8,7 @@ import { memberRoutes } from "./members/routes.js";
 import { fieldRoutes } from "./calendar/fields.js";
 import { gameRoutes } from "./calendar/games.js";
 import { signupRoutes } from "./calendar/signups.js";
-import { gameDayRoutes } from "./gameday/routes.js";
+import { gameDayRoutes, lendingRoutes } from "./gameday/routes.js";
 import { categoryRoutes } from "./inventory/categories.js";
 import { itemRoutes } from "./inventory/items.js";
 import { inventoryGameRoutes, reservationRoutes } from "./inventory/reservations.js";
@@ -75,6 +75,7 @@ export function createApp(db: Db, config: Partial<AppConfig> & Pick<AppConfig, "
   app.route("/inventory/reservations", reservationRoutes);
   app.route("/inventory/games", inventoryGameRoutes); // /inventory/games/:id/availability, /:id/reservations
   app.route("/gameday/games", gameDayRoutes); // SPEC-game-day
+  app.route("/gameday/lendings", lendingRoutes);
 
   return app;
 }

@@ -7,6 +7,7 @@ import {
   inventoryLendings,
   inventoryReservations,
 } from "../db/schema.js";
+import { outstandingSql } from "./outstanding.js";
 import { itemReserved, notEnoughStock } from "./errors.js";
 
 /** Quantity buckets the Vorstand can move units between (reserved/deducted come with later specs). */
@@ -85,7 +86,7 @@ type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 /** The upcoming game with the most units of this item reserved (SPEC-reservations), if any. */
 async function peakReservation(tx: Tx, itemId: string, now: Date) {
-  const total = sql<number>`sum(${inventoryReservations.quantity})::int`;
+  const total = sql<number>`sum(${outstandingSql()})::int`;
   const [peak] = await tx
     .select({ startsAt: games.startsAt, total })
     .from(inventoryReservations)
