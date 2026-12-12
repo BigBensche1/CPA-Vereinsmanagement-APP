@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -15,7 +16,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
@@ -135,19 +138,28 @@ fun GameTile(
     game: GameDto,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    onOpenMap: ((String) -> Unit)? = null,
 ) {
     val tileModifier = modifier.fillMaxWidth().testTag("game_${game.id}")
     val shape = MaterialTheme.shapes.medium
     val color = MaterialTheme.colorScheme.surfaceContainer
     if (onClick != null) {
-        Surface(onClick = onClick, shape = shape, color = color, modifier = tileModifier) { GameTileBody(game) }
+        Surface(
+            onClick = onClick,
+            shape = shape,
+            color = color,
+            modifier = tileModifier,
+        ) { GameTileBody(game, onOpenMap) }
     } else {
-        Surface(shape = shape, color = color, modifier = tileModifier) { GameTileBody(game) }
+        Surface(shape = shape, color = color, modifier = tileModifier) { GameTileBody(game, onOpenMap) }
     }
 }
 
 @Composable
-private fun GameTileBody(game: GameDto) {
+private fun GameTileBody(
+    game: GameDto,
+    onOpenMap: ((String) -> Unit)?,
+) {
     val colors = MaterialTheme.colorScheme
     val strike = if (game.cancelled) TextDecoration.LineThrough else null
     Column {
@@ -163,7 +175,28 @@ private fun GameTileBody(game: GameDto) {
                     .padding(horizontal = 16.dp, vertical = 6.dp),
         )
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(game.field.name, style = MaterialTheme.typography.titleLarge, textDecoration = strike)
+            if (onOpenMap == null) {
+                Text(game.field.name, style = MaterialTheme.typography.titleLarge, textDecoration = strike)
+            } else {
+                // Game detail: field, address and field notes live in this tile, "Karte" on the right.
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("game_field")) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(game.field.name, style = MaterialTheme.typography.titleLarge, textDecoration = strike)
+                        Text(
+                            game.field.address,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                    TextButton(
+                        onClick = { onOpenMap(game.field.address) },
+                        modifier = Modifier.testTag("game_open_map"),
+                    ) {
+                        Text(stringResource(R.string.calendar_open_map))
+                    }
+                }
+                game.field.notes?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            }
             Text(formatGameTimes(game.startsAt, game.endsAt), style = MaterialTheme.typography.bodyMedium)
             val price = game.priceCents?.let { formatPrice(it) ?: stringResource(R.string.calendar_price_free) }
             if (price != null) {
@@ -175,6 +208,17 @@ private fun GameTileBody(game: GameDto) {
                 color = colors.onSurfaceVariant,
                 modifier = Modifier.testTag("game_count_${game.id}"),
             )
+            if (onOpenMap != null) {
+                Text(
+                    stringResource(
+                        R.string.calendar_deadline_line,
+                        formatDateTime(game.signupDeadline ?: game.startsAt),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.testTag("game_deadline"),
+                )
+            }
             GameBadges(game)
         }
     }

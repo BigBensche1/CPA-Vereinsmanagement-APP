@@ -203,6 +203,7 @@
     <string name="calendar_price_free">kostenlos</string>
     <string name="calendar_open_map">Karte</string>
     <string name="calendar_deadline">Anmeldeschluss</string>
+    <string name="calendar_deadline_line">Anmeldeschluss: %1$s</string>
     <string name="calendar_notes">Infos vom Vorstand</string>
     <string name="calendar_not_signed_up">Du bist noch nicht angemeldet</string>
     <string name="calendar_join">Anmelden</string>
