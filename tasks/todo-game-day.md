@@ -7,5 +7,5 @@ Plan: [plan-game-day.md](plan-game-day.md)
 - [x] T3 Hand-out, return, paid and close API (M)
 - [ ] Checkpoint: Backend
 - [x] T4 App: game-day screen and day PIN (M)
-- [ ] T5 App: hand-out, paid tick, return and close (M)
+- [x] T5 App: hand-out, paid tick, return and close (M)
 - [ ] Checkpoint: Complete

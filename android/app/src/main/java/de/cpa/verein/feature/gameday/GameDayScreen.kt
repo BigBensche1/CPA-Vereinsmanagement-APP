@@ -9,16 +9,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -26,6 +30,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.cpa.verein.R
 import de.cpa.verein.core.network.GameDayDto
+import de.cpa.verein.core.network.ItemDto
+import de.cpa.verein.core.network.ReturnRequest
 import de.cpa.verein.feature.calendar.GameTile
 import de.cpa.verein.feature.calendar.formatGameDay
 import de.cpa.verein.feature.tokens.LoadUiState
@@ -47,6 +53,7 @@ fun GameDayScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val action by viewModel.action.collectAsStateWithLifecycle()
+    val items by viewModel.items.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.reload() }
     GameDayContent(
         state = state,
@@ -59,8 +66,29 @@ fun GameDayScreen(
         onReopen = viewModel::reopen,
         onClearError = viewModel::clearError,
         tokens = tokens,
+        recording =
+            GameDayRecording(
+                items = items,
+                onLoadItems = viewModel::loadItems,
+                onHandOut = viewModel::handOut,
+                onUndo = viewModel::undoHandOut,
+                onReturn = viewModel::giveBack,
+                onPaid = viewModel::setPaid,
+                onClose = viewModel::close,
+            ),
     )
 }
+
+/** Hand-out, return, "bezahlt" and close (SPEC-game-day); null shows the game day read-only. */
+data class GameDayRecording(
+    val items: List<ItemDto>?,
+    val onLoadItems: () -> Unit,
+    val onHandOut: (memberId: String, itemId: String, quantity: Int, onDone: () -> Unit) -> Unit,
+    val onUndo: (lendingId: String) -> Unit,
+    val onReturn: (lendingId: String, back: ReturnRequest, onDone: () -> Unit) -> Unit,
+    val onPaid: (memberId: String, paid: Boolean) -> Unit,
+    val onClose: (onDone: () -> Unit) -> Unit,
+)
 
 /** Which PIN dialog is open. */
 private enum class PinMode { UNLOCK, SET }
@@ -81,9 +109,13 @@ fun GameDayContent(
     onReopen: () -> Unit,
     onClearError: () -> Unit = {},
     tokens: TokenChipState? = null,
+    recording: GameDayRecording? = null,
 ) {
     val day = state.data
     var pinMode by rememberSaveable { mutableStateOf<PinMode?>(null) }
+    val dialogs = remember { RecordingDialogState() }
+    // PIN holders until the close; the Vorstand also afterwards (SPEC-game-day story 9).
+    val canRecord = recording != null && day != null && day.unlocked && (!day.closed || isVorstand)
     val openPin = { mode: PinMode ->
         onClearError()
         pinMode = mode
@@ -95,6 +127,20 @@ fun GameDayContent(
         actions = {
             if (isVorstand && day != null) {
                 CpaActionMenu(vorstandActions(day, onSetPin = { openPin(PinMode.SET) }, onReopen), tag = "gameday_menu")
+            }
+        },
+        floatingActionButton = {
+            if (canRecord) {
+                ExtendedFloatingActionButton(
+                    onClick = {
+                        onClearError()
+                        recording?.onLoadItems?.invoke()
+                        dialogs.handOut = HandOutDraft()
+                    },
+                    icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+                    text = { Text(stringResource(R.string.gameday_handout_title)) },
+                    modifier = Modifier.testTag("gameday_handout"),
+                )
             }
         },
     ) { padding ->
@@ -112,12 +158,18 @@ fun GameDayContent(
                 else -> {
                     LazyColumn(
                         modifier = Modifier.testTag("gameday"),
-                        contentPadding = PaddingValues(CpaDimens.ScreenPadding),
+                        contentPadding =
+                            PaddingValues(
+                                start = CpaDimens.ScreenPadding,
+                                top = CpaDimens.ScreenPadding,
+                                end = CpaDimens.ScreenPadding,
+                                bottom = if (canRecord) CpaDimens.FabClearance else CpaDimens.ScreenPadding,
+                            ),
                         verticalArrangement = Arrangement.spacedBy(CpaDimens.TileGap),
                     ) {
                         item(key = "game") { GameTile(day.game, onClick = null) }
                         item(key = "status") { GameDayStatusTile(day, showPinMissing = isVorstand) }
-                        action.error?.takeIf { pinMode == null }?.let { error ->
+                        action.error?.takeIf { pinMode == null && !dialogs.anyOpen }?.let { error ->
                             item(key = "error") {
                                 Text(
                                     stringResource(error),
@@ -127,7 +179,23 @@ fun GameDayContent(
                             }
                         }
                         if (day.unlocked) {
-                            borrowers(day)
+                            borrowers(
+                                day,
+                                onOpen =
+                                    if (canRecord) {
+                                        { memberId ->
+                                            onClearError()
+                                            dialogs.borrower = memberId
+                                        }
+                                    } else {
+                                        null
+                                    },
+                            )
+                            if (canRecord && !day.closed && recording != null) {
+                                item(key = "close") {
+                                    CloseSection(day, saving = action.saving, onClose = recording.onClose)
+                                }
+                            }
                         } else {
                             item(key = "locked") { LockedSection(day, onUnlock = { openPin(PinMode.UNLOCK) }) }
                         }
@@ -164,6 +232,9 @@ fun GameDayContent(
         null -> {
             Unit
         }
+    }
+    if (canRecord && day != null && recording != null) {
+        RecordingDialogs(day, action, recording, dialogs, onClearError)
     }
 }
 
@@ -211,7 +282,10 @@ private fun LockedSection(
     }
 }
 
-private fun LazyListScope.borrowers(day: GameDayDto) {
+private fun LazyListScope.borrowers(
+    day: GameDayDto,
+    onOpen: ((memberId: String) -> Unit)?,
+) {
     val borrowers = day.borrowers.orEmpty()
     item(key = "borrowers_title") {
         Text(
@@ -229,5 +303,7 @@ private fun LazyListScope.borrowers(day: GameDayDto) {
             )
         }
     }
-    items(borrowers, key = { it.memberId }) { BorrowerTile(it) }
+    items(borrowers, key = { it.memberId }) { b ->
+        BorrowerTile(b, onClick = onOpen?.let { open -> { open(b.memberId) } })
+    }
 }
