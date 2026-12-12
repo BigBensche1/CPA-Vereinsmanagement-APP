@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.dp
 import de.cpa.verein.core.network.GameDto
 import de.cpa.verein.core.network.GameFieldDto
 import de.cpa.verein.core.network.ItemCategoryDto
@@ -27,6 +29,7 @@ import de.cpa.verein.core.network.SignupDto
 import de.cpa.verein.feature.tokens.LoadUiState
 import de.cpa.verein.ui.theme.CpaVereinTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -97,6 +100,10 @@ class PackingListTest {
             }
         }
         compose.onNodeWithTag("packing_item_total_i1", useUnmergedTree = true).assertTextEquals("2 Stück")
+        // "2 Stück" sits on the title line, not centred in the tile.
+        val total = compose.onNodeWithTag("packing_item_total_i1", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val tile = compose.onNodeWithTag("packing_item_i1").getUnclippedBoundsInRoot()
+        assertTrue(total.top - tile.top < 24.dp)
         compose.onNodeWithText("Anna Berger: 2").assertIsDisplayed()
         compose.onNodeWithTag("packing_game_g2").performClick()
         assertEquals(listOf("g2"), selected)
@@ -109,8 +116,9 @@ class PackingListTest {
         compose.onNodeWithTag("reserve_confirm").performClick()
         assertEquals(listOf(Triple("m2", "i1", 1)), saved)
 
-        compose.onNodeWithTag("packing_cancel_r1", useUnmergedTree = true).performClick()
-        compose.onNodeWithTag("packing_cancel_confirm").performClick()
+        compose.onNodeWithTag("packing_actions_r1").performClick()
+        compose.onNodeWithTag("packing_cancel_r1").performClick()
+        compose.onNodeWithTag("packing_cancel_r1_confirm").performClick()
         assertEquals(listOf("r1"), cancelled)
         compose.onNodeWithText("Für dieses Spiel ist nichts reserviert.").assertIsDisplayed()
     }

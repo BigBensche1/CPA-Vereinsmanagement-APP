@@ -127,7 +127,7 @@ fun GameCalendarContent(
                 if (onOpenFields != null) {
                     item {
                         TextButton(onClick = onOpenFields, modifier = Modifier.testTag("calendar_fields")) {
-                            Text(stringResource(R.string.fields_title))
+                            Text(stringResource(R.string.fields_manage))
                         }
                     }
                 }
