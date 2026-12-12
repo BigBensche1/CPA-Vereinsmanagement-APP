@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -34,12 +35,14 @@ data class BorrowerCallbacks(
     val onHandOut: (HandOutDraft) -> Unit,
     val onReturn: (BorrowerItemDto, BorrowerLendingDto) -> Unit,
     val onUndo: (BorrowerLendingDto) -> Unit,
-    val onPaid: (Boolean) -> Unit,
+    /** itemId null = all lines ("Alles bezahlt"). */
+    val onPaid: (itemId: String?, paid: Boolean) -> Unit,
 )
 
 /**
  * One borrower on the game day: per item hand out the rest of the reservation, take open hand-outs
- * back or undo them (⋮), add extra gear, and tick "bezahlt".
+ * back or undo them (⋮), add extra gear, and tick "bezahlt" per line or all at once. A line costs its
+ * reservation even before it is handed out.
  */
 @Composable
 fun BorrowerDialog(
@@ -54,7 +57,10 @@ fun BorrowerDialog(
         modifier = Modifier.testTag("borrower_dialog"),
         title = { Text(borrower.displayName) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).testTag("borrower_scroll"),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 borrower.items.forEach { line ->
                     ItemSection(borrower, line, saving, callbacks)
                     HorizontalDivider()
@@ -64,7 +70,7 @@ fun BorrowerDialog(
                     enabled = !saving,
                     modifier = Modifier.fillMaxWidth().testTag("borrower_extra"),
                 ) { Text(stringResource(R.string.gameday_extra)) }
-                PaidRow(borrower, saving, callbacks.onPaid)
+                PayAllRow(borrower, saving) { callbacks.onPaid(null, true) }
                 if (error != null) {
                     Text(
                         stringResource(error),
@@ -90,7 +96,22 @@ private fun ItemSection(
     callbacks: BorrowerCallbacks,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("${line.itemNo} · ${line.name}", style = MaterialTheme.typography.titleSmall)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(
+                checked = line.paid != null,
+                onCheckedChange = { callbacks.onPaid(line.itemId, it) },
+                enabled = !saving && line.owed > 0,
+                modifier = Modifier.testTag("paid_${borrower.memberId}_${line.itemId}"),
+            )
+            Column(Modifier.weight(1f)) {
+                Text("${line.itemNo} · ${line.name}", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    lineFee(line),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         val rest = line.reserved - line.handedOut
         if (rest > 0) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -156,25 +177,49 @@ private fun LendingRow(
 }
 
 @Composable
-private fun PaidRow(
+private fun lineFee(line: BorrowerItemDto): String {
+    val amount =
+        if (line.feeCents == 0) {
+            stringResource(R.string.gameday_free)
+        } else {
+            formatEuro(line.paid?.amountCents ?: line.feeCents)
+        }
+    return stringResource(
+        if (line.paid != null) R.string.gameday_line_paid else R.string.gameday_line_open,
+        line.owed,
+        amount,
+    )
+}
+
+/** "Alles bezahlt": ticks every line; once all are paid it shows the total and who ticked last. */
+@Composable
+private fun PayAllRow(
     borrower: BorrowerDto,
     saving: Boolean,
-    onPaid: (Boolean) -> Unit,
+    onPayAll: () -> Unit,
 ) {
-    val anyHandedOut = borrower.items.any { it.handedOut > 0 }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(
-            checked = borrower.paid != null,
-            onCheckedChange = onPaid,
-            enabled = !saving && (anyHandedOut || borrower.paid != null),
-            modifier = Modifier.testTag("paid_${borrower.memberId}"),
-        )
+    val paid = borrower.paid
+    if (paid != null) {
         Text(
-            if (borrower.feeCents == 0) {
-                stringResource(R.string.gameday_paid_free)
-            } else {
-                stringResource(R.string.gameday_paid, formatEuro(borrower.paid?.amountCents ?: borrower.feeCents))
-            },
+            stringResource(R.string.gameday_all_paid_done, formatEuro(paid.amountCents), paid.markedBy.orEmpty()),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag("paid_all_done_${borrower.memberId}"),
         )
+    } else {
+        Button(
+            onClick = onPayAll,
+            enabled = !saving && borrower.items.any { it.owed > 0 },
+            modifier = Modifier.fillMaxWidth().testTag("paid_all_${borrower.memberId}"),
+        ) {
+            val total =
+                if (borrower.feeCents ==
+                    0
+                ) {
+                    stringResource(R.string.gameday_free)
+                } else {
+                    formatEuro(borrower.feeCents)
+                }
+            Text(stringResource(R.string.gameday_all_paid, total))
+        }
     }
 }

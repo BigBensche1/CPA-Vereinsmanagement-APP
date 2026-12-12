@@ -461,7 +461,7 @@
     <string name="gameday_error_not_signed_up">Nur angemeldete Mitglieder können Ausrüstung bekommen.</string>
     <string name="gameday_error_return_sum">Zurück, Reparatur und Verloren müssen die ausgegebene Menge ergeben.</string>
     <string name="gameday_error_already_returned">Diese Ausgabe wurde schon zurückgenommen.</string>
-    <string name="gameday_error_nothing_to_pay">Noch nichts ausgegeben, also nichts zu bezahlen.</string>
+    <string name="gameday_error_nothing_to_pay">Nichts reserviert oder ausgegeben, also nichts zu bezahlen.</string>
     <string name="gameday_error_not_found">Nicht gefunden. Bitte neu laden.</string>
     <string name="gameday_handout_title">Ausgabe</string>
     <string name="gameday_handout_ok">Ausgeben</string>
@@ -473,8 +473,11 @@
     <string name="gameday_returned">Zurück %1$d · Reparatur %2$d · Verloren %3$d</string>
     <string name="gameday_undo">Ausgabe rückgängig</string>
     <string name="gameday_undo_text">%1$d × %2$s kommt wieder auf Lager.</string>
-    <string name="gameday_paid">Bezahlt (%1$s)</string>
-    <string name="gameday_paid_free">Bezahlt (kostenlos)</string>
+    <string name="gameday_free">kostenlos</string>
+    <string name="gameday_line_open">%1$d× · %2$s · offen</string>
+    <string name="gameday_line_paid">%1$d× · %2$s · bezahlt</string>
+    <string name="gameday_all_paid">Alles bezahlt (%1$s)</string>
+    <string name="gameday_all_paid_done">Alles bezahlt: %1$s · %2$s</string>
     <string name="gameday_return_title">Zurücknehmen</string>
     <string name="gameday_return_text">%1$d × %2$s ausgegeben.</string>
     <string name="gameday_return_back">Zurück</string>

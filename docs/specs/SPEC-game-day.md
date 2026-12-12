@@ -41,7 +41,7 @@ On the game day, the gear that members reserved is handed out at the field and t
   - A PIN works from the moment it is set until the game day is **closed**: by "Spieltag abschließen", or **automatically at the end of the day after the game** (Vienna time, decision 3). After the automatic close, open hand-outs stay open and only the Vorstand can record their return.
 - **Close** by button: only when no hand-out is open. Reservations that were never picked up don't block closing; they show as "nicht abgeholt". Closing ends the PIN (decision 17 assumption). Only the Vorstand can reopen a closed game day.
 - **Privacy**: borrower names and lendings only go to the Vorstand and to members who unlocked the game day (as in the calendar, members don't see other names).
-- **Fees**: shown per borrower as the sum of quantity × lending price of what was handed out. Paid in cash at the field; a helper ticks **"bezahlt"** per borrower and game day, stored with amount, who ticked and when, for the later `finances` module (decision 4). The tick can be removed again until the game day is closed.
+- **Fees**: per item line, quantity × lending price, where the quantity is the reservation, or more if more was handed out (changed 2026-12-12: reserved gear is owed even before it is handed out). Paid in cash at the field; a helper ticks **"bezahlt"** per item line, or all lines at once with **"Alles bezahlt"**, stored with quantity, amount, who ticked and when, for the later `finances` module (decision 4). A paid line opens again if more of it is handed out. A tick can be removed again until the game day is closed.
 - **Borrowers** are signed-up members for now; guests (Gast role, capability map 23) become borrowers later (decision 1).
 
 ### Also in scope: reservation confirmation (Benji, 2026-12-12)
@@ -97,7 +97,8 @@ A game day counts as closed when `closed_at` is set **or** the end of the day af
 | `POST /gameday/games/{gameId}/handouts` | game-day access | `{memberId, itemId, quantity}` hand out |
 | `DELETE /gameday/lendings/{id}` | game-day access | undo a hand-out that isn't returned |
 | `POST /gameday/lendings/{id}/return` | game-day access | `{returned, repair, lost}` |
-| `PUT`/`DELETE /gameday/games/{gameId}/payments/{memberId}` | game-day access | tick / untick "bezahlt" (amount = current fee) |
+| `PUT`/`DELETE /gameday/games/{gameId}/payments/{memberId}` | game-day access | tick / untick "bezahlt" for all of a borrower's lines ("Alles bezahlt") |
+| `PUT`/`DELETE /gameday/games/{gameId}/payments/{memberId}/items/{itemId}` | game-day access | tick / untick "bezahlt" for one item line |
 | `POST /gameday/games/{gameId}/close` | game-day access | close; open hand-outs → 409 `HANDOUTS_OPEN` |
 | `POST /gameday/games/{gameId}/reopen` | `inventory.write` | reopen a closed game day |
 

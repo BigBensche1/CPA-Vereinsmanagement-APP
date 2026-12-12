@@ -94,10 +94,19 @@ class GameDayViewModel
             onDone: () -> Unit,
         ) = perform(onDone) { api.returnLending(lendingId, back) }
 
+        /** [itemId] null = all of the borrower's lines ("Alles bezahlt"). */
         fun setPaid(
             memberId: String,
+            itemId: String?,
             paid: Boolean,
-        ) = perform { if (paid) api.markPaid(gameId, memberId) else api.unmarkPaid(gameId, memberId) }
+        ) = perform {
+            when {
+                itemId == null && paid -> api.markPaid(gameId, memberId)
+                itemId == null -> api.unmarkPaid(gameId, memberId)
+                paid -> api.markItemPaid(gameId, memberId, itemId)
+                else -> api.unmarkItemPaid(gameId, memberId, itemId)
+            }
+        }
 
         fun close(onDone: () -> Unit) = perform(onDone) { api.close(gameId) }
 
