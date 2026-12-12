@@ -1,6 +1,6 @@
 # Spec: app-shell (Kachel-Startseite, Design, CPA Token Badge)
 
-Status: APPROVED by Benji 2026-12-09 (answers to the open questions are in "Decisions" below)
+Status: DONE (built 2026-12-09, phone check OK; tile order changed by SPEC-ui-polish 2026-12-12). APPROVED by Benji 2026-12-09 (answers to the open questions are in "Decisions" below)
 Module map: [CAPABILITY-MAP.md](CAPABILITY-MAP.md), decisions 13, 18, 19. Depends on identity-roles (done).
 
 ## Objective
@@ -103,7 +103,7 @@ fun visibleTiles(permissions: Set<String>) = HOME_TILES.filter { it.permission i
 ## Success Criteria
 
 1. After login the start page shows the logo, the member's name, the token chip (balance from the API) and the tiles for their permissions in a 2-column grid with 8 dp gaps.
-2. Mitglied sees 6 tiles (Spielkalender, Informationen, Meine Stunden, Hilfebox, Bestand, Profil), Kassenwart additionally Finanzen, Vorstand all 9 with Dashboard first.
+2. Mitglied sees 6 tiles (Spielkalender, Informationen, Meine Stunden, Hilfebox, Bestand, Profil), Kassenwart additionally Finanzen, Vorstand all 9 (since SPEC-ui-polish: working tiles first, "Bald verfügbar" tiles last).
 3. Mitglieder and Profil tiles open the existing screens; not-yet-built tiles are dimmed and show "Bald verfügbar".
 4. The token chip appears top right on every logged-in screen.
 5. Login, code, start, members and profile screens use the dark CPA theme; screenshots in CI show it.
@@ -112,7 +112,7 @@ fun visibleTiles(permissions: Set<String>) = HOME_TILES.filter { it.permission i
 
 ## Decisions (Benji, 2026-12-09)
 
-1. Tile order starts with **Dashboard**; the rest as listed above.
+1. Tile order starts with **Dashboard**; the rest as listed above. *Changed 2026-12-12 (SPEC-ui-polish, decision 2): working tiles first, "Bald verfügbar" tiles (Dashboard, Informationen, Hilfebox, Finanzen) last.*
 2. **Every member gets `inventory.read`** (view stock incl. value); `inventory.write` stays Vorstand. This changes the identity-roles permission table.
 3. **Oswald** approved as heading font.
 4. No higher-resolution logo for now: use the 150×150 logo, upscaled for the launcher icon and chip; swap in a better file later.

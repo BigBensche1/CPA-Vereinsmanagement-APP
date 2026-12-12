@@ -1,6 +1,6 @@
 # Spec: identity-roles (Login, Mitglieder, Rollen)
 
-Status: APPROVED by Benji on 2026-12-07
+Status: DONE (2026-12-12; in production since 2026-12-09). The release APK check (plan Task 11) is still open. APPROVED by Benji on 2026-12-07
 Module map: [CAPABILITY-MAP.md](CAPABILITY-MAP.md). This is the first module; every other module depends on it.
 
 ## Objective

@@ -65,8 +65,9 @@ fun TimeOverviewContent(
                     trailing = {
                         Text(
                             formatMinutes(overview.totalMinutes),
-                            style = MaterialTheme.typography.headlineSmall,
+                            style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
                             modifier = Modifier.testTag("time_club_total"),
                         )
                     },
@@ -145,8 +146,9 @@ fun MemberTimeContent(
                     trailing = {
                         Text(
                             formatMinutes(entries.sumOf { it.minutes }),
-                            style = MaterialTheme.typography.headlineSmall,
+                            style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
                             modifier = Modifier.testTag("time_member_total"),
                         )
                     },
