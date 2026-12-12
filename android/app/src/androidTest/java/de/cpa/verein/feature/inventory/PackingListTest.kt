@@ -5,10 +5,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import de.cpa.verein.core.network.GameDto
 import de.cpa.verein.core.network.GameFieldDto
 import de.cpa.verein.core.network.ItemCategoryDto
@@ -109,6 +111,60 @@ class PackingListTest {
         compose.onNodeWithTag("packing_cancel_confirm").performClick()
         assertEquals(listOf("r1"), cancelled)
         compose.onNodeWithText("Für dieses Spiel ist nichts reserviert.").assertIsDisplayed()
+    }
+
+    @Test
+    fun vorstandSeesReservationsPerPerson() {
+        val twoItems =
+            list.copy(
+                items =
+                    list.items +
+                        PackingLineDto(
+                            ReservedItemDto("i3", "S-01", "Vollmaske", 0),
+                            total = 3,
+                            members =
+                                listOf(
+                                    PackingMemberDto("r2", "m2", "Ben Huber", 2),
+                                    PackingMemberDto("r3", "m1", "Anna Berger", 1),
+                                ),
+                        ),
+            )
+        val edited = mutableListOf<Triple<String, String, Int>>()
+        compose.setContent {
+            CpaVereinTheme {
+                PackingListContent(
+                    state =
+                        PackingListUiState(
+                            games = games,
+                            gameId = "g1",
+                            list = twoItems,
+                            items = listOf(gun),
+                            loading = false,
+                        ),
+                    onBack = {},
+                    onRetry = {},
+                    onSelectGame = {},
+                    onSave = { m, i, q, onDone ->
+                        edited += Triple(m, i, q)
+                        onDone()
+                    },
+                    onCancel = { _, _ -> },
+                )
+            }
+        }
+        compose.onNodeWithTag("packing_view_persons").performClick()
+        compose.onNodeWithTag("packing_person_total_m1", useUnmergedTree = true).assertTextEquals("3 Stück")
+        compose.onNodeWithTag("packing_person_total_m2", useUnmergedTree = true).assertTextEquals("2 Stück")
+        compose.onNodeWithText("Leihgebühr 15 €, zahlbar am Spieltag").assertExists()
+        compose.onNodeWithText("Leihgebühr: kostenlos").assertExists()
+        compose.onNodeWithTag("packing_list").performScrollToNode(hasTestTag("packing_person_m1"))
+        compose.onNodeWithTag("packing_edit_r3", useUnmergedTree = true).performClick()
+        compose.onNodeWithTag("reserve_plus").performClick()
+        compose.onNodeWithTag("reserve_confirm").performClick()
+        assertEquals(listOf(Triple("m1", "i3", 2)), edited)
+
+        compose.onNodeWithTag("packing_view_items").performClick()
+        compose.onNodeWithTag("packing_item_total_i3", useUnmergedTree = true).assertTextEquals("3 Stück")
     }
 
     @Test

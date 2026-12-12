@@ -106,7 +106,15 @@ class ReservationTest {
         }
         compose.onNodeWithTag("game_detail").performScrollToNode(hasTestTag("reserve_section"))
         compose.onNodeWithTag("reserve_open").performClick()
+        compose.onNodeWithTag("reserve_group_Waffen").assertIsDisplayed()
+        compose.onNodeWithTag("reserve_group_Schutzausrüstung").assertIsDisplayed()
         compose.onNodeWithTag("reserve_item_i2").assertIsNotEnabled()
+        compose.onNodeWithTag("reserve_filter_Schutzausrüstung").performClick()
+        compose.onNodeWithTag("reserve_item_i1").assertDoesNotExist()
+        compose.onNodeWithTag("reserve_group_Waffen").assertDoesNotExist()
+        compose.onNodeWithTag("reserve_selected").assertTextEquals("M4 Mietwaffe")
+        compose.onNodeWithTag("reserve_filter_all").performClick()
+        compose.onNodeWithTag("reserve_item_i1").assertIsDisplayed()
         compose.onNodeWithTag("reserve_plus").performClick()
         compose.onNodeWithTag("reserve_quantity").assertTextEquals("2")
         compose.onNodeWithTag("reserve_plus").assertIsNotEnabled()
@@ -115,6 +123,8 @@ class ReservationTest {
         assertEquals(listOf("i1" to 2), calls)
         compose.onNodeWithTag("reserve_confirm").assertDoesNotExist()
         compose.onNodeWithText("2× M4 Mietwaffe").assertIsDisplayed()
+        compose.onNodeWithText("Gesamt: 2 Stück").assertIsDisplayed()
+        compose.onNodeWithText("Leihgebühr 30 €, zahlbar am Spieltag").assertIsDisplayed()
     }
 
     @Test

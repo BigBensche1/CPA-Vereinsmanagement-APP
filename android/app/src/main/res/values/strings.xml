@@ -369,6 +369,8 @@
     <string name="reservation_mine">%1$d× %2$s</string>
     <string name="reservation_reserve">Ausrüstung reservieren</string>
     <string name="reservation_free">%1$d frei</string>
+    <string name="reservation_all">Alle</string>
+    <string name="reservation_total">Gesamt: %1$d Stück</string>
     <string name="reservation_less">Weniger</string>
     <string name="reservation_more">Mehr</string>
     <string name="reservation_fee">Leihgebühr %1$s, zahlbar am Spieltag</string>
@@ -393,6 +395,8 @@
     <string name="packing_no_games">Keine kommenden Spiele.</string>
     <string name="packing_empty">Für dieses Spiel ist nichts reserviert.</string>
     <string name="packing_total_units">%1$d Stück</string>
+    <string name="packing_by_item">Pro Artikel</string>
+    <string name="packing_by_person">Pro Person</string>
     <string name="packing_member">%1$s: %2$d</string>
     <string name="packing_cancel_text">%2$d× %3$s von %1$s wird storniert.</string>
     <string name="packing_pick_member">Mitglied wählen</string>

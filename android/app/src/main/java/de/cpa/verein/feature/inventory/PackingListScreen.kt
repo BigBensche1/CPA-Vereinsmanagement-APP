@@ -82,6 +82,14 @@ private data class Editing(
     val quantity: Int,
 )
 
+/** A reservation the Vorstand is about to cancel. */
+private data class Cancelling(
+    val reservationId: String,
+    val displayName: String,
+    val quantity: Int,
+    val itemName: String,
+)
+
 /** Packing list per game for the Vorstand: totals per item, names, add / change / cancel. */
 @Composable
 fun PackingListContent(
@@ -93,9 +101,11 @@ fun PackingListContent(
     onCancel: (reservationId: String, onDone: () -> Unit) -> Unit,
     onClearError: () -> Unit = {},
     tokens: TokenChipState? = null,
+    initialByPerson: Boolean = false,
 ) {
     var editing by remember { mutableStateOf<Editing?>(null) }
-    var cancelling by remember { mutableStateOf<Pair<PackingLineDto, PackingMemberDto>?>(null) }
+    var cancelling by remember { mutableStateOf<Cancelling?>(null) }
+    var byPerson by rememberSaveable { mutableStateOf(initialByPerson) }
     CpaScaffold(
         title = stringResource(R.string.packing_title),
         tokens = tokens,
@@ -176,20 +186,56 @@ fun PackingListContent(
                             }
                             if (list.items.isEmpty()) {
                                 item(key = "empty") { EmptyState(stringResource(R.string.packing_empty)) }
+                            } else {
+                                item(key = "view") {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(CpaDimens.TileGap)) {
+                                        FilterChip(
+                                            selected = !byPerson,
+                                            onClick = { byPerson = false },
+                                            label = { Text(stringResource(R.string.packing_by_item)) },
+                                            modifier = Modifier.testTag("packing_view_items"),
+                                        )
+                                        FilterChip(
+                                            selected = byPerson,
+                                            onClick = { byPerson = true },
+                                            label = { Text(stringResource(R.string.packing_by_person)) },
+                                            modifier = Modifier.testTag("packing_view_persons"),
+                                        )
+                                    }
+                                }
                             }
-                            items(list.items, key = { it.item.id }) { line ->
-                                PackingLineTile(
-                                    line = line,
-                                    busy = state.action.saving,
-                                    onEdit = { m ->
-                                        onClearError()
-                                        editing = Editing(m.memberId, line.item.id, m.quantity)
-                                    },
-                                    onCancel = { m ->
-                                        onClearError()
-                                        cancelling = line to m
-                                    },
-                                )
+                            if (byPerson) {
+                                items(summarizeByPerson(list), key = { "person_${it.memberId}" }) { person ->
+                                    PersonTile(
+                                        person = person,
+                                        busy = state.action.saving,
+                                        onEdit = { l ->
+                                            onClearError()
+                                            editing = Editing(person.memberId, l.item.id, l.quantity)
+                                        },
+                                        onCancel = { l ->
+                                            onClearError()
+                                            cancelling =
+                                                Cancelling(l.reservationId, person.displayName, l.quantity, l.item.name)
+                                        },
+                                    )
+                                }
+                            } else {
+                                items(list.items, key = { it.item.id }) { line ->
+                                    PackingLineTile(
+                                        line = line,
+                                        busy = state.action.saving,
+                                        onEdit = { m ->
+                                            onClearError()
+                                            editing = Editing(m.memberId, line.item.id, m.quantity)
+                                        },
+                                        onCancel = { m ->
+                                            onClearError()
+                                            cancelling =
+                                                Cancelling(m.reservationId, m.displayName, m.quantity, line.item.name)
+                                        },
+                                    )
+                                }
                             }
                             if (list.items.isNotEmpty()) {
                                 item(key = "total") {
@@ -213,18 +259,25 @@ fun PackingListContent(
             onConfirm = { memberId, itemId, quantity -> onSave(memberId, itemId, quantity) { editing = null } },
         )
     }
-    cancelling?.let { (line, member) ->
+    cancelling?.let { current ->
         AlertDialog(
             onDismissRequest = { cancelling = null },
             title = { Text(stringResource(R.string.reservation_cancel_title)) },
             text = {
-                Text(stringResource(R.string.packing_cancel_text, member.displayName, member.quantity, line.item.name))
+                Text(
+                    stringResource(
+                        R.string.packing_cancel_text,
+                        current.displayName,
+                        current.quantity,
+                        current.itemName,
+                    ),
+                )
             },
             confirmButton = {
                 TextButton(
                     onClick = {
                         cancelling = null
-                        onCancel(member.reservationId) {}
+                        onCancel(current.reservationId) {}
                     },
                     modifier = Modifier.testTag("packing_cancel_confirm"),
                 ) { Text(stringResource(R.string.reservation_cancel)) }
@@ -264,21 +317,76 @@ private fun PackingLineTile(
                         stringResource(R.string.packing_member, m.displayName, m.quantity),
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(
-                            onClick = { onEdit(m) },
-                            enabled = !busy,
-                            modifier = Modifier.testTag("packing_edit_${m.reservationId}"),
-                        ) { Text(stringResource(R.string.reservation_change)) }
-                        TextButton(
-                            onClick = { onCancel(m) },
-                            enabled = !busy,
-                            modifier = Modifier.testTag("packing_cancel_${m.reservationId}"),
-                        ) { Text(stringResource(R.string.reservation_cancel), color = MaterialTheme.colorScheme.error) }
-                    }
+                    ChangeCancelRow(
+                        tag = m.reservationId,
+                        busy = busy,
+                        onEdit = { onEdit(m) },
+                        onCancel = { onCancel(m) },
+                    )
                 }
             }
         }
+    }
+}
+
+/** One member: "3 Stück" in total, each item with its quantity, and the member's lending fee. */
+@Composable
+private fun PersonTile(
+    person: PersonSummary,
+    busy: Boolean,
+    onEdit: (PersonLine) -> Unit,
+    onCancel: (PersonLine) -> Unit,
+) {
+    CpaListTile(
+        title = person.displayName,
+        subtitle = lendingText(person.lendingCents),
+        modifier = Modifier.testTag("packing_person_${person.memberId}"),
+        trailing = {
+            Text(
+                stringResource(R.string.packing_total_units, person.units),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.testTag("packing_person_total_${person.memberId}"),
+            )
+        },
+    ) {
+        Column {
+            for (l in person.lines) {
+                Column(Modifier.fillMaxWidth().padding(top = 4.dp).testTag("packing_line_${l.reservationId}")) {
+                    Text(
+                        stringResource(R.string.reservation_mine, l.quantity, l.item.name),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    ChangeCancelRow(
+                        tag = l.reservationId,
+                        busy = busy,
+                        onEdit = { onEdit(l) },
+                        onCancel = { onCancel(l) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChangeCancelRow(
+    tag: String,
+    busy: Boolean,
+    onEdit: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        TextButton(
+            onClick = onEdit,
+            enabled = !busy,
+            modifier = Modifier.testTag("packing_edit_$tag"),
+        ) { Text(stringResource(R.string.reservation_change)) }
+        TextButton(
+            onClick = onCancel,
+            enabled = !busy,
+            modifier = Modifier.testTag("packing_cancel_$tag"),
+        ) { Text(stringResource(R.string.reservation_cancel), color = MaterialTheme.colorScheme.error) }
     }
 }
 
@@ -304,7 +412,7 @@ private fun PackingEditDialog(
                 if (!isChange) {
                     Picker(
                         label = member?.displayName ?: stringResource(R.string.packing_pick_member),
-                        options = state.signups.map { it.memberId to it.displayName },
+                        groups = listOf("" to state.signups.map { it.memberId to it.displayName }),
                         tag = "packing_member_pick",
                         empty = stringResource(R.string.packing_no_signups),
                         onPick = { memberId = it },
@@ -313,7 +421,13 @@ private fun PackingEditDialog(
                         label =
                             chosenItem?.let { "${it.itemNo} · ${it.name}" }
                                 ?: stringResource(R.string.packing_pick_item),
-                        options = state.items.map { it.id to "${it.itemNo} · ${it.name}" },
+                        groups =
+                            state.items
+                                .groupBy { it.category.name }
+                                .map { (category, items) ->
+                                    category to
+                                        items.map { it.id to "${it.itemNo} · ${it.name}" }
+                                },
                         tag = "packing_item_pick",
                         empty = stringResource(R.string.inventory_empty),
                         onPick = { itemId = it },
@@ -348,31 +462,48 @@ private fun PackingEditDialog(
     )
 }
 
+/** A dropdown; [groups] are (header, options) pairs, and an empty header shows none. */
 @Composable
 private fun Picker(
     label: String,
-    options: List<Pair<String, String>>,
+    groups: List<Pair<String, List<Pair<String, String>>>>,
     tag: String,
     empty: String,
     onPick: (String) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
+    val hasOptions = groups.any { it.second.isNotEmpty() }
     Box {
         OutlinedButton(
             onClick = { open = true },
-            enabled = options.isNotEmpty(),
+            enabled = hasOptions,
             modifier = Modifier.fillMaxWidth().testTag(tag),
-        ) { Text(if (options.isEmpty()) empty else label) }
+        ) { Text(if (hasOptions) label else empty) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            options.forEach { (id, text) ->
-                DropdownMenuItem(
-                    text = { Text(text) },
-                    onClick = {
-                        onPick(id)
-                        open = false
-                    },
-                    modifier = Modifier.testTag("${tag}_$id"),
-                )
+            groups.forEach { (header, options) ->
+                if (header.isNotEmpty()) {
+                    Text(
+                        header,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier =
+                            Modifier
+                                .padding(
+                                    horizontal = 12.dp,
+                                    vertical = 8.dp,
+                                ).testTag("${tag}_group_$header"),
+                    )
+                }
+                options.forEach { (id, text) ->
+                    DropdownMenuItem(
+                        text = { Text(text) },
+                        onClick = {
+                            onPick(id)
+                            open = false
+                        },
+                        modifier = Modifier.testTag("${tag}_$id"),
+                    )
+                }
             }
         }
     }
