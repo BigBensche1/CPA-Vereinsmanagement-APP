@@ -63,10 +63,13 @@ import de.cpa.verein.feature.calendar.GameFormUiState
 import de.cpa.verein.feature.calendar.GameListUiState
 import de.cpa.verein.feature.calendar.SignupAdmin
 import de.cpa.verein.feature.calendar.toInput
+import de.cpa.verein.feature.gameday.BorrowerCallbacks
+import de.cpa.verein.feature.gameday.BorrowerDialog
 import de.cpa.verein.feature.gameday.GameDayActionState
 import de.cpa.verein.feature.gameday.GameDayContent
 import de.cpa.verein.feature.gameday.GameDaySamples
 import de.cpa.verein.feature.gameday.PinDialog
+import de.cpa.verein.feature.gameday.ReturnDialog
 import de.cpa.verein.feature.home.HomeContent
 import de.cpa.verein.feature.inventory.CategoriesContent
 import de.cpa.verein.feature.inventory.CategoriesUiState
@@ -1000,6 +1003,31 @@ class ScreenshotTest {
                 confirmLabel = R.string.gameday_unlock_ok,
                 saving = false,
                 error = R.string.gameday_error_pin_wrong,
+                onDismiss = {},
+                onConfirm = {},
+            )
+        }
+
+    @Test
+    fun gameDayBorrower() =
+        shootDialog("42-spieltag-ausleiher") {
+            BorrowerDialog(
+                borrower = GameDaySamples.anna,
+                saving = false,
+                error = null,
+                callbacks = BorrowerCallbacks({}, { _, _ -> }, {}, {}),
+                onDismiss = {},
+            )
+        }
+
+    @Test
+    fun gameDayReturn() =
+        shootDialog("43-spieltag-zuruecknehmen") {
+            ReturnDialog(
+                itemName = "M4 Mietwaffe",
+                quantity = 2,
+                saving = false,
+                error = null,
                 onDismiss = {},
                 onConfirm = {},
             )

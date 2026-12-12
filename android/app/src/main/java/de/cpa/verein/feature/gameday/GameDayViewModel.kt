@@ -8,7 +8,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.cpa.verein.R
 import de.cpa.verein.core.network.GameDayApi
 import de.cpa.verein.core.network.GameDayDto
+import de.cpa.verein.core.network.HandOutRequest
+import de.cpa.verein.core.network.InventoryApi
+import de.cpa.verein.core.network.ItemDto
 import de.cpa.verein.core.network.PinRequest
+import de.cpa.verein.core.network.ReturnRequest
 import de.cpa.verein.core.network.apiErrorCode
 import de.cpa.verein.feature.tokens.LoadViewModel
 import kotlinx.coroutines.CancellationException
@@ -37,6 +41,7 @@ class GameDayViewModel
     constructor(
         savedStateHandle: SavedStateHandle,
         private val api: GameDayApi,
+        private val inventoryApi: InventoryApi,
     ) : LoadViewModel<GameDayDto>({ api.gameDay(savedStateHandle.toRoute<GameDayRoute>().gameId) }) {
         private val gameId = savedStateHandle.toRoute<GameDayRoute>().gameId
 
@@ -54,6 +59,47 @@ class GameDayViewModel
         ) = perform(onDone) { api.setPin(gameId, PinRequest(pin)) }
 
         fun reopen() = perform { api.reopen(gameId) }
+
+        private val mutableItems = MutableStateFlow<List<ItemDto>?>(null)
+
+        /** Stock items for the hand-out picker; null until loaded. */
+        val items: StateFlow<List<ItemDto>?> = mutableItems.asStateFlow()
+
+        fun loadItems() {
+            if (mutableItems.value != null) return
+            viewModelScope.launch {
+                try {
+                    mutableItems.value = inventoryApi.items()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    mutableItems.value = emptyList()
+                    mutableAction.update { it.copy(error = gameDayErrorMessage(e.apiErrorCode())) }
+                }
+            }
+        }
+
+        fun handOut(
+            memberId: String,
+            itemId: String,
+            quantity: Int,
+            onDone: () -> Unit,
+        ) = perform(onDone) { api.handOut(gameId, HandOutRequest(memberId, itemId, quantity)) }
+
+        fun undoHandOut(lendingId: String) = perform { api.undoHandOut(lendingId) }
+
+        fun giveBack(
+            lendingId: String,
+            back: ReturnRequest,
+            onDone: () -> Unit,
+        ) = perform(onDone) { api.returnLending(lendingId, back) }
+
+        fun setPaid(
+            memberId: String,
+            paid: Boolean,
+        ) = perform { if (paid) api.markPaid(gameId, memberId) else api.unmarkPaid(gameId, memberId) }
+
+        fun close(onDone: () -> Unit) = perform(onDone) { api.close(gameId) }
 
         fun clearError() = mutableAction.update { it.copy(error = null) }
 
@@ -90,6 +136,15 @@ fun gameDayErrorMessage(code: String?): Int =
         "GAME_DAY_CLOSED" -> R.string.gameday_error_closed
         "GAME_DAY_NOT_CLOSED" -> R.string.gameday_error_not_closed
         "FORBIDDEN" -> R.string.gameday_error_forbidden
+        "HANDOUTS_OPEN" -> R.string.gameday_error_handouts_open
+        "NOT_ENOUGH_IN_STOCK" -> R.string.gameday_error_not_in_stock
+        "NOT_ENOUGH_AVAILABLE" -> R.string.gameday_error_not_free
+        "NOT_SIGNED_UP" -> R.string.gameday_error_not_signed_up
+        "ITEM_NOT_RESERVABLE" -> R.string.reservation_error_not_reservable
+        "RETURN_SUM_MISMATCH" -> R.string.gameday_error_return_sum
+        "ALREADY_RETURNED" -> R.string.gameday_error_already_returned
+        "NOTHING_TO_PAY" -> R.string.gameday_error_nothing_to_pay
+        "NOT_FOUND" -> R.string.gameday_error_not_found
         "VALIDATION" -> R.string.error_validation
         "OFFLINE" -> R.string.error_offline
         else -> R.string.error_unexpected
