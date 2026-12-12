@@ -55,11 +55,11 @@ T3 + T4 ── T5 App: hand-out, paid tick, return, close
 **Size:** M
 
 ## Task 3: Hand-out, return, paid and close API
-**Description:** `POST …/handouts` (reserved or extra gear), `DELETE /gameday/lendings/{id}` (undo), `POST /gameday/lendings/{id}/return`, `PUT`/`DELETE …/payments/{memberId}`, `POST …/close`. All stock changes through `withLockedItem`.
+**Description:** `POST …/handouts` (reserved or extra gear), `DELETE /gameday/lendings/{id}` (undo), `POST /gameday/lendings/{id}/return`, `PUT`/`DELETE …/payments/{memberId}`, `POST …/close`. All stock changes on the locked item row. Reservations count only with what is not handed out yet (also for availability and Vorstand stock moves).
 **Acceptance criteria:**
-- [ ] Counters correct after hand-out, undo and return (Zurück → in stock, Reparatur → intern, Verloren → removed); last unit lost archives the item; `NOT_RESERVED`, `NOT_ENOUGH_IN_STOCK`, `RETURN_SUM_MISMATCH`, `ALREADY_RETURNED`
-- [ ] Extra gear limited to free units for the game, borrower must be signed up; parallel hand-outs of the last unit → one 200, one 409
-- [ ] Paid tick stores the current fee, untick works until closed; close with open hand-outs → `HANDOUTS_OPEN`, with only unpicked reservations → OK and the PIN stops working
+- [x] Counters correct after hand-out, undo and return (Zurück → in stock, Reparatur → intern, Verloren → removed); last unit lost archives the item; `NOT_ENOUGH_IN_STOCK`, `RETURN_SUM_MISMATCH`, `ALREADY_RETURNED`
+- [x] Extra gear limited to free units for the game, borrower must be signed up; parallel hand-outs of the last unit → one 200, one 409
+- [x] Paid tick stores the current fee, untick works until closed; close with open hand-outs → `HANDOUTS_OPEN`, with only unpicked reservations → OK and the PIN stops working
 **Verification:** `pnpm test` · matrix test
 **Dependencies:** T2 · **Files:** `gameday/routes.ts`, `gameday/service.ts`, `inventory/service.ts`, tests
 **Size:** M

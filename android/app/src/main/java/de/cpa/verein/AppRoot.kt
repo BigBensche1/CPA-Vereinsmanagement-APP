@@ -30,6 +30,8 @@ import de.cpa.verein.feature.calendar.GameDetailRoute
 import de.cpa.verein.feature.calendar.GameDetailScreen
 import de.cpa.verein.feature.calendar.GameFormRoute
 import de.cpa.verein.feature.calendar.GameFormScreen
+import de.cpa.verein.feature.gameday.GameDayRoute
+import de.cpa.verein.feature.gameday.GameDayScreen
 import de.cpa.verein.feature.home.HomeContent
 import de.cpa.verein.feature.home.HomeDestination
 import de.cpa.verein.feature.inventory.CategoriesRoute
@@ -185,6 +187,15 @@ private fun LoggedInNavigation(
                 // The member picker needs the member list too.
                 canManageSignups = canWrite && session.can("members.manage"),
                 canReserve = session.can("inventory.reserve"),
+                onOpenGameDay = { nav.navigate(GameDayRoute(gameId)) },
+                gameDayAlways = session.can("inventory.write"),
+            )
+        }
+        composable<GameDayRoute> {
+            GameDayScreen(
+                onBack = { nav.popBackStack() },
+                tokens = tokens,
+                isVorstand = session.can("inventory.write"),
             )
         }
         composable<GameFormRoute> {
