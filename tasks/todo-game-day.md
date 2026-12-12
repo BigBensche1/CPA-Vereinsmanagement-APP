@@ -5,7 +5,10 @@ Plan: [plan-game-day.md](plan-game-day.md)
 - [x] T1 Reservation confirmation dialog (S)
 - [x] T2 Day PIN and game-day read API (M)
 - [x] T3 Hand-out, return, paid and close API (M)
-- [ ] Checkpoint: Backend
+- [x] Checkpoint: Backend
 - [x] T4 App: game-day screen and day PIN (M)
 - [x] T5 App: hand-out, paid tick, return and close (M)
 - [ ] Checkpoint: Complete
+
+## Follow-ups
+- [ ] Game price on the hand-out page (Benji, 2026-12-12): every signed-up member gets a tile on the game day, and the amount to pay is the game's price plus the lending fees. A member without gear pays only the game. "bezahlt" covers the total. Open: do guests count (price × (1 + guests))?
