@@ -2,6 +2,7 @@ package de.cpa.verein.feature.calendar
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -100,7 +101,7 @@ class GameCalendarTest {
             }
         }
         compose.onNodeWithText("Achleiten 10, 4381 St. Nikola").assertIsDisplayed()
-        compose.onNodeWithText("SA 12.12.2026, 10:00 Uhr").assertIsDisplayed()
+        compose.onNodeWithTag("game_deadline").assertTextEquals("Anmeldeschluss: SA 12.12.2026, 10:00 Uhr")
         compose.onNodeWithTag("game_detail").performScrollToNode(hasTestTag("game_notes"))
         compose.onNodeWithText("Mittagessen inklusive").assertIsDisplayed()
         compose.onNodeWithTag("game_detail").performScrollToNode(hasTestTag("game_field"))
