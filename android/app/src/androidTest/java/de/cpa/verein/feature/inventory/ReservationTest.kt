@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -122,6 +123,8 @@ class ReservationTest {
         compose.onNodeWithTag("reserve_confirm").performClick()
         assertEquals(listOf("i1" to 2), calls)
         compose.onNodeWithTag("reserve_confirm").assertDoesNotExist()
+        // The summary sits below the sign-up tile; scroll it into view on the small CI screen.
+        compose.onNodeWithTag("game_detail").performScrollToNode(hasText("Leihgebühr 30 €, zahlbar am Spieltag"))
         compose.onNodeWithText("2× M4 Mietwaffe").assertIsDisplayed()
         compose.onNodeWithText("Gesamt: 2 Stück").assertIsDisplayed()
         compose.onNodeWithText("Leihgebühr 30 €, zahlbar am Spieltag").assertIsDisplayed()
