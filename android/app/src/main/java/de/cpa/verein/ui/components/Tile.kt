@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.cpa.verein.R
 import de.cpa.verein.ui.theme.CpaDimens
+import de.cpa.verein.ui.theme.brand
 import java.util.Locale
 
 private const val DIMMED_ALPHA = 0.45f
@@ -53,7 +54,7 @@ private fun RedAccent(modifier: Modifier = Modifier) {
             .fillMaxHeight()
             .padding(vertical = 12.dp)
             .width(3.dp)
-            .background(MaterialTheme.colorScheme.primary),
+            .background(MaterialTheme.colorScheme.brand),
     )
 }
 
@@ -90,7 +91,7 @@ fun Tile(
                 Icon(
                     painter = painterResource(icon),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.brand,
                     modifier = Modifier.size(36.dp),
                 )
                 Box(Modifier.weight(1f))

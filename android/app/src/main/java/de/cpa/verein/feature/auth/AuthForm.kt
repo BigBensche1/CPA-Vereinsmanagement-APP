@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -32,6 +31,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import de.cpa.verein.R
+import de.cpa.verein.ui.components.CpaButton
 
 @Composable
 fun AuthForm(
@@ -94,7 +94,7 @@ fun SubmitButton(
     tag: String,
     onClick: () -> Unit,
 ) {
-    Button(onClick = onClick, enabled = !submitting, modifier = Modifier.fillMaxWidth().testTag(tag)) {
+    CpaButton(onClick = onClick, enabled = !submitting, modifier = Modifier.fillMaxWidth().testTag(tag)) {
         if (submitting) {
             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
         } else {

@@ -284,6 +284,7 @@ fun ArchivedBadge() {
     Surface(
         shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.testTag("badge_archived"),
     ) {
         Text(

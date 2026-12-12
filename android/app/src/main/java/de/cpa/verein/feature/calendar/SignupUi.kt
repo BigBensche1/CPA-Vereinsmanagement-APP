@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.cpa.verein.R
 import de.cpa.verein.core.network.GameDto
+import de.cpa.verein.ui.components.CpaButton
 import de.cpa.verein.ui.components.CpaListTile
 
 /**
@@ -66,7 +66,7 @@ fun SignupSection(
                     modifier = Modifier.testTag("signup_reason"),
                 )
             } else if (mine == null) {
-                Button(
+                CpaButton(
                     onClick = onEdit,
                     enabled = !signup.saving,
                     modifier = Modifier.fillMaxWidth().testTag("signup_join"),

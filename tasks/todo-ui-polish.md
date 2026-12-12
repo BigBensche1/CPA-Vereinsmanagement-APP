@@ -2,7 +2,7 @@
 
 Plan: [plan-ui-polish.md](plan-ui-polish.md)
 
-- [ ] T1 Theme colours and contrast test (S)
+- [x] T1 Theme colours and contrast test (S)
 - [ ] T2 Shared components: action menu, placeholders, snackbar (M)
 - [ ] Checkpoint: Foundation
 - [ ] T3 Mitglieder tile (S)

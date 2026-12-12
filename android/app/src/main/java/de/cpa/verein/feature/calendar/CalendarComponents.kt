@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import de.cpa.verein.R
 import de.cpa.verein.core.network.GameDto
+import de.cpa.verein.ui.theme.brand
 
 /** The soldier from the event flyer, fading into the background on the left and bottom. */
 @Composable
@@ -62,10 +63,10 @@ fun FlyerHeadline(modifier: Modifier = Modifier) {
             Text(
                 stringResource(R.string.calendar_headline_2),
                 style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.brand,
             )
         }
-        Box(Modifier.width(140.dp).height(4.dp).background(MaterialTheme.colorScheme.primary))
+        Box(Modifier.width(140.dp).height(4.dp).background(MaterialTheme.colorScheme.brand))
     }
 }
 
@@ -127,7 +128,7 @@ fun GameBadges(game: GameDto) {
                 } else {
                     stringResource(R.string.calendar_my_signup_guests, mine.guests)
                 }
-            GameBadge(text, colors.primary, colors.onPrimary, Modifier.testTag("badge_signed_up"))
+            GameBadge(text, colors.primaryContainer, colors.onPrimaryContainer, Modifier.testTag("badge_signed_up"))
         }
     }
 }
@@ -143,15 +144,19 @@ fun GameTile(
     val tileModifier = modifier.fillMaxWidth().testTag("game_${game.id}")
     val shape = MaterialTheme.shapes.medium
     val color = MaterialTheme.colorScheme.surfaceContainer
+    val content = MaterialTheme.colorScheme.onSurface
     if (onClick != null) {
         Surface(
             onClick = onClick,
             shape = shape,
             color = color,
+            contentColor = content,
             modifier = tileModifier,
         ) { GameTileBody(game, onOpenMap) }
     } else {
-        Surface(shape = shape, color = color, modifier = tileModifier) { GameTileBody(game, onOpenMap) }
+        Surface(shape = shape, color = color, contentColor = content, modifier = tileModifier) {
+            GameTileBody(game, onOpenMap)
+        }
     }
 }
 
@@ -166,12 +171,12 @@ private fun GameTileBody(
         Text(
             formatGameDay(game.startsAt),
             style = MaterialTheme.typography.titleMedium,
-            color = if (game.cancelled) colors.onSurfaceVariant else colors.onPrimary,
+            color = if (game.cancelled) colors.onSurfaceVariant else colors.onPrimaryContainer,
             textDecoration = strike,
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .background(if (game.cancelled) colors.surfaceContainerHighest else colors.primary)
+                    .background(if (game.cancelled) colors.surfaceContainerHighest else colors.primaryContainer)
                     .padding(horizontal = 16.dp, vertical = 6.dp),
         )
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

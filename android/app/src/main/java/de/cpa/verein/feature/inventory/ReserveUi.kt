@@ -11,7 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -37,6 +36,7 @@ import de.cpa.verein.R
 import de.cpa.verein.core.network.GameAvailabilityDto
 import de.cpa.verein.core.network.ReservableItemDto
 import de.cpa.verein.feature.tokens.LoadUiState
+import de.cpa.verein.ui.components.CpaButton
 import de.cpa.verein.ui.components.CpaListTile
 
 /** Reserving gear on the game detail (SPEC-reservations story 1): availability plus callbacks. */
@@ -130,7 +130,7 @@ fun ReserveSection(
                         }
 
                         else -> {
-                            Button(
+                            CpaButton(
                                 onClick = {
                                     reserve.onClearError()
                                     onOpenDialog()

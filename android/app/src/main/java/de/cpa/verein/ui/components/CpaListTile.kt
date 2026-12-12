@@ -53,9 +53,20 @@ fun CpaListTile(
     }
     val shape = MaterialTheme.shapes.medium
     val color = MaterialTheme.colorScheme.surfaceContainer
+    // Set explicitly: contentColorFor(surfaceContainer) returns the muted onSurfaceVariant,
+    // because surfaceContainer and surfaceVariant share a value (grey titles, SPEC-ui-polish A).
+    val content = MaterialTheme.colorScheme.onSurface
     if (onClick != null) {
-        Surface(onClick = onClick, shape = shape, color = color, modifier = modifier.fillMaxWidth()) { body() }
+        Surface(
+            onClick = onClick,
+            shape = shape,
+            color = color,
+            contentColor = content,
+            modifier = modifier.fillMaxWidth(),
+        ) {
+            body()
+        }
     } else {
-        Surface(shape = shape, color = color, modifier = modifier.fillMaxWidth()) { body() }
+        Surface(shape = shape, color = color, contentColor = content, modifier = modifier.fillMaxWidth()) { body() }
     }
 }
