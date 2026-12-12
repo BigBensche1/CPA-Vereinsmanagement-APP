@@ -172,7 +172,7 @@ fun MemberTokensContent(
         },
     ) { padding ->
         // Room below the last booking so the "Buchen" button never covers its cancel action.
-        val fabSpace = if (onBook != null) 88.dp else 0.dp
+        val fabSpace = if (onBook != null) CpaDimens.FabClearance else 0.dp
         LoadedList(state, padding, onRetry, bottomSpace = fabSpace) { overview ->
             tokenOverview(
                 overview,

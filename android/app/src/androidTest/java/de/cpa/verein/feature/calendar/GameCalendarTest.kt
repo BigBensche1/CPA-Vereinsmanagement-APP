@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -105,6 +106,7 @@ class GameCalendarTest {
         compose.onNodeWithTag("game_detail").performScrollToNode(hasTestTag("game_notes"))
         compose.onNodeWithText("Mittagessen inklusive").assertIsDisplayed()
         compose.onNodeWithTag("game_detail").performScrollToNode(hasTestTag("game_field"))
+        compose.onNodeWithContentDescription("Karte", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("game_open_map", useUnmergedTree = true).performClick()
         assertEquals(listOf("Achleiten 10, 4381 St. Nikola"), maps)
     }

@@ -1,9 +1,10 @@
 package de.cpa.verein.feature.inventory
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,9 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +36,8 @@ import de.cpa.verein.R
 import de.cpa.verein.core.network.GameAvailabilityDto
 import de.cpa.verein.core.network.ReservableItemDto
 import de.cpa.verein.feature.tokens.LoadUiState
+import de.cpa.verein.ui.components.CpaButton
+import de.cpa.verein.ui.components.CpaFilterChip
 import de.cpa.verein.ui.components.CpaListTile
 
 /** Reserving gear on the game detail (SPEC-reservations story 1): availability plus callbacks. */
@@ -130,7 +131,7 @@ fun ReserveSection(
                         }
 
                         else -> {
-                            Button(
+                            CpaButton(
                                 onClick = {
                                     reserve.onClearError()
                                     onOpenDialog()
@@ -173,6 +174,7 @@ private fun Hint(
  * plus what I already hold). Quantity and fee stay below the list, so they are visible while
  * scrolling.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReserveDialog(
     items: List<ReservableItemDto>,
@@ -195,21 +197,22 @@ fun ReserveDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (groups.size > 1) {
-                    Row(
-                        Modifier.horizontalScroll(rememberScrollState()),
+                    // Wraps instead of scrolling sideways, so no chip is cut off at the dialog edge.
+                    FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.testTag("reserve_filters"),
                     ) {
-                        FilterChip(
+                        CpaFilterChip(
                             selected = category == null,
+                            label = stringResource(R.string.reservation_all),
                             onClick = { category = null },
-                            label = { Text(stringResource(R.string.reservation_all)) },
                             modifier = Modifier.testTag("reserve_filter_all"),
                         )
                         for ((name, _) in groups) {
-                            FilterChip(
+                            CpaFilterChip(
                                 selected = category == name,
+                                label = name,
                                 onClick = { category = name },
-                                label = { Text(name) },
                                 modifier = Modifier.testTag("reserve_filter_$name"),
                             )
                         }
