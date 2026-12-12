@@ -1,6 +1,6 @@
 # Spec: equipment reservations (Reservierungen)
 
-Status: APPROVED by Benji 2026-12-11 (his answers are in "Decisions" at the end)
+Status: DONE (phone check OK by Benji 2026-12-12). APPROVED 2026-12-11 (his answers are in "Decisions" at the end); UI follow-up in "UI improvements (2026-12-12)"
 Module map: [CAPABILITY-MAP.md](CAPABILITY-MAP.md), module `inventory`, decision 16. Builds on [SPEC-inventory](SPEC-inventory.md) (stock list, done) and [SPEC-calendar](SPEC-calendar.md) (games, done). The game day with hand-outs and returns (decisions 17, 20) is the next, separate spec and builds on this one.
 
 ## Objective
@@ -98,6 +98,15 @@ New error codes: `NOT_ENOUGH_AVAILABLE` (more than free for that game), `RESERVA
 5. **Deadline**: reserve, change and cancel until the game's sign-up deadline (or its start).
 6. **Limits**: none for now beyond what's free.
 7. **Guests**: yes, members reserve gear for their guests on their own reservation.
+
+## UI improvements (2026-12-12)
+
+Benji, after the phone check: "display the reserveables in their groups, and summ up the reserved items per Person and game".
+
+- **Picker grouped by category.** "Ausrüstung reservieren" lists items under category headers in the stock order (category sort order, then name). Chips ("Alle" plus one per category) narrow the list to one category. Each item shows its item number, free units and lending price. The chosen item, quantity and fee stay below the list, so they stay visible while scrolling.
+- **Summary per person and game, member.** The "Ausrüstung" tile on the game detail sums up my reserved items: "Gesamt: N Stück" and the lending fee for the game. "Meine Reservierungen" already sums up per game.
+- **Summary per person and game, Vorstand.** "Reservierungen je Spiel" can switch between "Pro Artikel" (packing list, as before) and "Pro Person": one tile per member with units, lending fee and each item, with Ändern / Stornieren. The add dialog's item dropdown is grouped by category too.
+- App only, no backend change: the summaries are computed from the existing availability and packing-list responses.
 
 ## Open Questions
 

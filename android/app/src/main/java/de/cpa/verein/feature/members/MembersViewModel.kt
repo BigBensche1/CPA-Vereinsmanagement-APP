@@ -10,6 +10,7 @@ import de.cpa.verein.core.network.MemberDto
 import de.cpa.verein.core.network.MembersApi
 import de.cpa.verein.core.network.RolesRequest
 import de.cpa.verein.core.network.StatusRequest
+import de.cpa.verein.core.network.TokensApi
 import de.cpa.verein.core.network.apiErrorCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +33,8 @@ data class MembersUiState(
     val busy: Boolean = false,
     @StringRes val error: Int? = null,
     val shownCode: ShownCode? = null,
+    /** Token balance per member id, for the Vorstand; null while unknown (not loaded or failed). */
+    val tokenBalances: Map<String, Int>? = null,
 )
 
 @HiltViewModel
@@ -39,6 +42,7 @@ class MembersViewModel
     @Inject
     constructor(
         private val api: MembersApi,
+        private val tokensApi: TokensApi,
     ) : ViewModel() {
         private val _state = MutableStateFlow(MembersUiState())
         val state: StateFlow<MembersUiState> = _state.asStateFlow()
@@ -51,7 +55,21 @@ class MembersViewModel
             run(showLoading = true) {
                 val members = api.list()
                 _state.update { it.copy(members = members) }
+                loadTokenBalances()
             }
+
+        /** Balances are extra information: if they fail to load, the list still works without them. */
+        private suspend fun loadTokenBalances() {
+            val balances =
+                try {
+                    tokensApi.overview().members.associate { it.memberId to it.balance }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
+            _state.update { it.copy(tokenBalances = balances) }
+        }
 
         /** Returns false (and shows the error) when the input is invalid, so the dialog stays open. */
         fun invite(

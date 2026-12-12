@@ -2,7 +2,12 @@ package de.cpa.verein.feature.inventory
 
 import de.cpa.verein.R
 import de.cpa.verein.core.network.MyReservationDto
+import de.cpa.verein.core.network.PackingLineDto
+import de.cpa.verein.core.network.PackingListDto
+import de.cpa.verein.core.network.PackingMemberDto
 import de.cpa.verein.core.network.ReservableItemDto
+import de.cpa.verein.core.network.ReservationGameDto
+import de.cpa.verein.core.network.ReservedItemDto
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -11,11 +16,12 @@ class ReservationFormatTest {
         id: String,
         free: Int,
         mine: Int? = null,
+        category: String = "Waffen",
     ) = ReservableItemDto(
         id = id,
         itemNo = "G-$id",
         name = "Artikel $id",
-        categoryName = "Waffen",
+        categoryName = category,
         lendingPriceCents = 1500,
         inStock = 3,
         free = free,
@@ -39,6 +45,46 @@ class ReservationFormatTest {
     fun myReservedItemsKeepsOnlyMine() {
         val items = listOf(item("a", 1, mine = 2), item("b", 3), item("c", 0, mine = 1))
         assertEquals(listOf("a", "c"), myReservedItems(items).map { it.id })
+    }
+
+    @Test
+    fun groupsKeepTheServerOrder() {
+        val items =
+            listOf(item("a", 1), item("b", 1), item("c", 1, category = "Masken"), item("d", 1, category = "Masken"))
+        val groups = groupReservable(items)
+        assertEquals(listOf("Waffen", "Masken"), groups.map { it.first })
+        assertEquals(listOf("c", "d"), groups[1].second.map { it.id })
+    }
+
+    @Test
+    fun myTotalsSumUnitsAndFees() {
+        val items = listOf(item("a", 1, mine = 2), item("b", 3), item("c", 0, mine = 1))
+        assertEquals(ReservedTotals(units = 3, lendingCents = 4500), myReservationTotals(items))
+        assertEquals(ReservedTotals(0, 0), myReservationTotals(listOf(item("b", 3))))
+    }
+
+    @Test
+    fun packingListIsSummedUpPerPerson() {
+        val gun = ReservedItemDto("i1", "G-01", "M4", 1500)
+        val mask = ReservedItemDto("i2", "S-01", "Maske", 200)
+        val list =
+            PackingListDto(
+                ReservationGameDto("g1", "2026-12-13T09:00:00Z", "Wald"),
+                listOf(
+                    PackingLineDto(
+                        gun,
+                        3,
+                        listOf(PackingMemberDto("r1", "m2", "ben", 2), PackingMemberDto("r2", "m1", "Anna", 1)),
+                    ),
+                    PackingLineDto(mask, 2, listOf(PackingMemberDto("r3", "m2", "ben", 2))),
+                ),
+            )
+        val persons = summarizeByPerson(list)
+        assertEquals(listOf("Anna", "ben"), persons.map { it.displayName })
+        assertEquals(listOf("r1", "r3"), persons[1].lines.map { it.reservationId })
+        assertEquals(4, persons[1].units)
+        assertEquals(3400, persons[1].lendingCents)
+        assertEquals(1500, persons[0].lendingCents)
     }
 
     @Test

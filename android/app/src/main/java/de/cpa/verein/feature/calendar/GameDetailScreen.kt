@@ -169,7 +169,7 @@ fun GameDetailContent(
                         contentPadding = PaddingValues(CpaDimens.ScreenPadding),
                         verticalArrangement = Arrangement.spacedBy(CpaDimens.TileGap),
                     ) {
-                        item(key = "tile") { GameTile(game, onClick = null) }
+                        item(key = "tile") { GameTile(game, onClick = null, onOpenMap = onOpenMap) }
                         if (onSignUp != null) {
                             item(key = "signup") {
                                 SignupSection(
@@ -189,7 +189,7 @@ fun GameDetailContent(
                         if (reserve != null && !game.cancelled) {
                             item(key = "reserve") { ReserveSection(reserve, onOpenDialog = { reserving = true }) }
                         }
-                        gameDetails(game, onOpenMap)
+                        gameDetails(game)
                         val signups = game.signups
                         if (admin != null && signups != null) {
                             signupList(
@@ -277,31 +277,8 @@ fun GameDetailContent(
     }
 }
 
-private fun LazyListScope.gameDetails(
-    game: GameDto,
-    onOpenMap: (String) -> Unit,
-) {
-    item {
-        CpaListTile(
-            title = game.field.name,
-            subtitle = game.field.address,
-            modifier = Modifier.testTag("game_field"),
-            trailing = {
-                TextButton(onClick = { onOpenMap(game.field.address) }, modifier = Modifier.testTag("game_open_map")) {
-                    Text(stringResource(R.string.calendar_open_map))
-                }
-            },
-        ) {
-            game.field.notes?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-        }
-    }
-    item {
-        CpaListTile(
-            title = stringResource(R.string.calendar_deadline),
-            subtitle = formatDateTime(game.signupDeadline ?: game.startsAt),
-            modifier = Modifier.testTag("game_deadline"),
-        )
-    }
+/** Game notes below the top tile; field, address, map and deadline are in the top tile. */
+private fun LazyListScope.gameDetails(game: GameDto) {
     game.notes?.let { notes ->
         item {
             CpaListTile(title = stringResource(R.string.calendar_notes), modifier = Modifier.testTag("game_notes")) {

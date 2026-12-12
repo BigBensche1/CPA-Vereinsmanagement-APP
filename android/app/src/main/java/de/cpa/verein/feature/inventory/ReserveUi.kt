@@ -1,6 +1,7 @@
 package de.cpa.verein.feature.inventory
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -103,6 +106,20 @@ fun ReserveSection(
                             }
                         }
                     }
+                    val totals = myReservationTotals(data.items)
+                    if (totals.units > 0) {
+                        Column(Modifier.fillMaxWidth().testTag("reserve_total")) {
+                            Text(
+                                stringResource(R.string.reservation_total, totals.units),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                lendingText(totals.lendingCents),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                     when {
                         !data.game.reservationOpen -> {
                             Hint(R.string.reservation_closed_game, "reserve_closed")
@@ -151,8 +168,10 @@ private fun Hint(
 }
 
 /**
- * Pick an item and a quantity for the game. Items show their free units for this game; the
- * quantity is limited to what I can still get (free plus what I already hold).
+ * Pick an item and a quantity for the game. Items are grouped by category (chips narrow the list to
+ * one category) and show their free units; the quantity is limited to what I can still get (free
+ * plus what I already hold). Quantity and fee stay below the list, so they are visible while
+ * scrolling.
  */
 @Composable
 fun ReserveDialog(
@@ -163,23 +182,66 @@ fun ReserveDialog(
 ) {
     val first = items.firstOrNull { reservableMax(it) > 0 }
     var itemId by rememberSaveable { mutableStateOf(first?.id) }
+    var category by rememberSaveable { mutableStateOf<String?>(null) }
     val item = items.firstOrNull { it.id == itemId }
     val max = item?.let(::reservableMax) ?: 0
     var quantity by rememberSaveable(itemId) {
         mutableIntStateOf((item?.myReservation?.quantity ?: 1).coerceIn(minOf(1, max), maxOf(max, 1)))
     }
+    val groups = groupReservable(items)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.reservation_reserve)) },
         text = {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                for (option in items) {
-                    ItemOption(option, selected = option.id == itemId) { itemId = option.id }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (groups.size > 1) {
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilterChip(
+                            selected = category == null,
+                            onClick = { category = null },
+                            label = { Text(stringResource(R.string.reservation_all)) },
+                            modifier = Modifier.testTag("reserve_filter_all"),
+                        )
+                        for ((name, _) in groups) {
+                            FilterChip(
+                                selected = category == name,
+                                onClick = { category = name },
+                                label = { Text(name) },
+                                modifier = Modifier.testTag("reserve_filter_$name"),
+                            )
+                        }
+                    }
+                }
+                Column(
+                    Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState())
+                        .testTag("reserve_items"),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    for ((name, options) in groups) {
+                        if (category != null && category != name) continue
+                        Text(
+                            name,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(top = 8.dp).testTag("reserve_group_$name"),
+                        )
+                        for (option in options) {
+                            ItemOption(option, selected = option.id == itemId) { itemId = option.id }
+                        }
+                    }
                 }
                 if (item != null && max > 0) {
+                    HorizontalDivider()
+                    Text(
+                        item.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.testTag("reserve_selected"),
+                    )
                     QuantityStepper(quantity = quantity, max = max, onChange = { quantity = it })
                     Text(
                         lendingText(lendingCents(quantity, item.lendingPriceCents)),
@@ -204,13 +266,7 @@ fun ReserveDialog(
             ) {
                 Text(
                     stringResource(
-                        if (item?.myReservation !=
-                            null
-                        ) {
-                            R.string.action_save
-                        } else {
-                            R.string.reservation_reserve
-                        },
+                        if (item?.myReservation != null) R.string.action_save else R.string.reservation_reserve,
                     ),
                 )
             }
@@ -219,7 +275,7 @@ fun ReserveDialog(
     )
 }
 
-/** One item in the picker: "M4 Mietwaffe" and "Waffen · 2 frei · 15 €". */
+/** One item in the picker: "M4 Mietwaffe" and "G-01 · 2 frei · 15 €" (the category is the header). */
 @Composable
 private fun ItemOption(
     item: ReservableItemDto,
@@ -240,7 +296,7 @@ private fun ItemOption(
             Text(item.name, style = MaterialTheme.typography.bodyMedium)
             Text(
                 listOf(
-                    item.categoryName,
+                    item.itemNo,
                     stringResource(R.string.reservation_free, reservableMax(item)),
                     if (item.lendingPriceCents ==
                         0

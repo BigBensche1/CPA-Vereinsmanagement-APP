@@ -2,6 +2,7 @@ package de.cpa.verein.feature.members
 
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -37,6 +38,7 @@ import de.cpa.verein.core.network.MemberDto
 import de.cpa.verein.ui.components.CpaListTile
 import de.cpa.verein.ui.components.CpaScaffold
 import de.cpa.verein.ui.components.LoadingState
+import de.cpa.verein.ui.components.TokenChip
 import de.cpa.verein.ui.components.TokenChipState
 import de.cpa.verein.ui.theme.CpaDimens
 
@@ -46,6 +48,7 @@ private val EXTRA_ROLES = listOf("KASSENWART" to R.string.role_kassenwart, "VORS
 fun MembersScreen(
     onBack: () -> Unit,
     tokens: TokenChipState?,
+    onOpenTokens: ((MemberDto) -> Unit)? = null,
     viewModel: MembersViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -57,6 +60,8 @@ fun MembersScreen(
         onSetActive = viewModel::setActive,
         onResetCode = viewModel::createResetCode,
         onDismissCode = viewModel::dismissCode,
+        tokens = tokens,
+        onOpenTokens = onOpenTokens,
     )
 }
 
@@ -71,6 +76,7 @@ fun MembersContent(
     onResetCode: (MemberDto) -> Unit,
     onDismissCode: () -> Unit,
     tokens: TokenChipState? = null,
+    onOpenTokens: ((MemberDto) -> Unit)? = null,
 ) {
     var inviting by remember { mutableStateOf(false) }
     var editingRoles by remember { mutableStateOf<MemberDto?>(null) }
@@ -109,6 +115,8 @@ fun MembersContent(
                         onEditRoles = { editingRoles = member },
                         onSetActive = { onSetActive(member, it) },
                         onResetCode = { onResetCode(member) },
+                        tokenBalance = state.tokenBalances?.get(member.id),
+                        onOpenTokens = onOpenTokens?.let { open -> { open(member) } },
                     )
                 }
             }
@@ -141,11 +149,19 @@ private fun MemberTile(
     onEditRoles: () -> Unit,
     onSetActive: (Boolean) -> Unit,
     onResetCode: () -> Unit,
+    tokenBalance: Int? = null,
+    onOpenTokens: (() -> Unit)? = null,
 ) {
     CpaListTile(
         title = member.displayName,
         subtitle = member.email,
         modifier = Modifier.testTag("member_${member.email}"),
+        trailing = {
+            // The member's CPA Token balance; tapping opens their tokens (bookings) for the Vorstand.
+            if (tokenBalance != null) {
+                Box(Modifier.testTag("member_tokens_${member.id}")) { TokenChip(tokenBalance, onOpenTokens) }
+            }
+        },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(

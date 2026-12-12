@@ -210,7 +210,11 @@ class ScreenshotTest {
     fun members() =
         shoot("04-mitglieder") {
             MembersContent(
-                MembersUiState(members = members, loading = false),
+                MembersUiState(
+                    members = members,
+                    loading = false,
+                    tokenBalances = mapOf("1" to 25, "2" to 7, "3" to 0, "4" to 3),
+                ),
                 {},
                 { _, _, _ -> true },
                 { _, _ -> },
@@ -218,6 +222,7 @@ class ScreenshotTest {
                 {},
                 {},
                 tokens = TokenChipState(25, {}),
+                onOpenTokens = {},
             )
         }
 
@@ -916,6 +921,50 @@ class ScreenshotTest {
                 onBack = {},
                 onRetry = {},
                 onSelectGame = {},
+                onSave = { _, _, _, _ -> },
+                onCancel = { _, _ -> },
+                tokens = TokenChipState(4, {}),
+            )
+        }
+
+    @Test
+    fun packingListPerPerson() =
+        shoot("30-reservierungen-pro-person") {
+            PackingListContent(
+                state =
+                    PackingListUiState(
+                        games =
+                            listOf(
+                                GameDto("g1", "2026-12-13T09:00:00Z", field, signedUpCount = 14),
+                                GameDto("g2", "2026-12-20T09:00:00Z", field, signedUpCount = 6),
+                            ),
+                        gameId = "g1",
+                        list =
+                            PackingListDto(
+                                ReservationGameDto("g1", "2026-12-13T09:00:00Z", "Waldgelände"),
+                                listOf(
+                                    PackingLineDto(
+                                        ReservedItemDto("i1", "G-01", "M4 Mietwaffe", 1500),
+                                        3,
+                                        listOf(
+                                            PackingMemberDto("r1", "m1", "Anna Berger", 2),
+                                            PackingMemberDto("r2", "m2", "Ben Huber", 1),
+                                        ),
+                                    ),
+                                    PackingLineDto(
+                                        ReservedItemDto("i3", "S-01", "Vollmaske", 0),
+                                        2,
+                                        listOf(PackingMemberDto("r3", "m1", "Anna Berger", 2)),
+                                    ),
+                                ),
+                                4500,
+                            ),
+                        loading = false,
+                    ),
+                onBack = {},
+                onRetry = {},
+                onSelectGame = {},
+                initialByPerson = true,
                 onSave = { _, _, _, _ -> },
                 onCancel = { _, _ -> },
                 tokens = TokenChipState(4, {}),
