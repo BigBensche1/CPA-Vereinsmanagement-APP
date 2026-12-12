@@ -1,7 +1,7 @@
 # Implementation Plan: UI and code polish
 
 Spec: [docs/specs/SPEC-ui-polish.md](../docs/specs/SPEC-ui-polish.md)
-Status: DRAFT, waiting for Benji's approval. Tracker: `tasks/todo-ui-polish.md`.
+Status: APPROVED by Benji 2026-12-12. Tracker: `tasks/todo-ui-polish.md`.
 
 ## Overview
 
