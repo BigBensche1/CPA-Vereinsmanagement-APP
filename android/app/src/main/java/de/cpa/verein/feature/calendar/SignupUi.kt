@@ -41,12 +41,16 @@ fun SignupSection(
     onLeave: () -> Unit,
 ) {
     val mine = game.mySignup
+    // The top tile already shows the "Du bist dabei" badge, so this title does not repeat it.
     CpaListTile(
-        title =
-            when {
-                mine == null -> stringResource(R.string.calendar_not_signed_up)
-                mine.guests == 0 -> stringResource(R.string.calendar_my_signup)
-                else -> stringResource(R.string.calendar_my_signup_guests, mine.guests)
+        title = stringResource(if (mine == null) R.string.calendar_not_signed_up else R.string.calendar_your_signup),
+        subtitle =
+            mine?.let {
+                if (it.guests == 0) {
+                    stringResource(R.string.calendar_no_guests)
+                } else {
+                    pluralStringResource(R.plurals.calendar_with_guests, it.guests, it.guests)
+                }
             },
         modifier = Modifier.testTag("signup_section"),
     ) {
@@ -74,21 +78,20 @@ fun SignupSection(
                     Text(stringResource(R.string.calendar_join))
                 }
             } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = onEdit,
-                        enabled = !signup.saving,
-                        modifier = Modifier.weight(1f).testTag("signup_edit"),
-                    ) {
-                        Text(stringResource(R.string.calendar_edit_guests))
-                    }
-                    OutlinedButton(
-                        onClick = onLeave,
-                        enabled = !signup.saving,
-                        modifier = Modifier.weight(1f).testTag("signup_leave"),
-                    ) {
-                        Text(stringResource(R.string.calendar_leave))
-                    }
+                // Stacked full width: side by side, "Gäste ändern" wraps on a 320dp screen.
+                OutlinedButton(
+                    onClick = onEdit,
+                    enabled = !signup.saving,
+                    modifier = Modifier.fillMaxWidth().testTag("signup_edit"),
+                ) {
+                    Text(stringResource(R.string.calendar_edit_guests), maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = onLeave,
+                    enabled = !signup.saving,
+                    modifier = Modifier.fillMaxWidth().testTag("signup_leave"),
+                ) {
+                    Text(stringResource(R.string.calendar_leave), maxLines = 1)
                 }
             }
             signup.error?.let {

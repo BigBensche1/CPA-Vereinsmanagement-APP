@@ -25,6 +25,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.cpa.verein.R
 import de.cpa.verein.core.network.ItemDto
+import de.cpa.verein.ui.components.CpaAction
+import de.cpa.verein.ui.components.CpaActionMenu
+import de.cpa.verein.ui.components.CpaConfirm
 import de.cpa.verein.ui.components.CpaListTile
 
 /** Vorstand callbacks on the item detail (SPEC-inventory stories 5 and 6). */
@@ -39,9 +42,12 @@ data class ItemAdmin(
 )
 
 /** Which Vorstand dialog is open on the item detail. */
-enum class ItemDialog { MOVE, ADJUST, DELETE }
+enum class ItemDialog { MOVE, ADJUST }
 
-/** "Umbuchen", "Bestand ändern", "Archivieren" and "Löschen", with the last error below. */
+/**
+ * "Umbuchen", "Bestand ändern" and "Archivieren" as full-width buttons (side by side they wrap on a
+ * 320dp screen), "Löschen" in the ⋮ menu with confirmation (SPEC-ui-polish B/C), the last error below.
+ */
 @Composable
 fun ItemAdminSection(
     item: ItemDto,
@@ -49,32 +55,40 @@ fun ItemAdminSection(
     onOpen: (ItemDialog) -> Unit,
 ) {
     val busy = admin.action.saving
-    CpaListTile(title = stringResource(R.string.item_admin_title), modifier = Modifier.testTag("item_admin")) {
+    val delete =
+        CpaAction(
+            label = stringResource(R.string.time_delete),
+            tag = "item_delete",
+            destructive = true,
+            confirm =
+                CpaConfirm(
+                    title = stringResource(R.string.item_delete_title),
+                    text = stringResource(R.string.item_delete_text, item.name),
+                    confirmLabel = stringResource(R.string.time_delete),
+                ),
+            onClick = admin.onDelete,
+        )
+    CpaListTile(
+        title = stringResource(R.string.item_admin_title),
+        modifier = Modifier.testTag("item_admin"),
+        trailing = { CpaActionMenu(listOf(delete), enabled = !busy, tag = "item_actions") },
+    ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = { onOpen(ItemDialog.MOVE) },
-                    enabled = !busy,
-                    modifier = Modifier.weight(1f).testTag("item_move"),
-                ) { Text(stringResource(R.string.item_move)) }
-                OutlinedButton(
-                    onClick = { onOpen(ItemDialog.ADJUST) },
-                    enabled = !busy,
-                    modifier = Modifier.weight(1f).testTag("item_adjust"),
-                ) { Text(stringResource(R.string.item_adjust)) }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = { admin.onSetArchived(!item.archived) },
-                    enabled = !busy,
-                    modifier = Modifier.weight(1f).testTag("item_archive"),
-                ) { Text(stringResource(if (item.archived) R.string.item_unarchive else R.string.item_archive)) }
-                TextButton(
-                    onClick = { onOpen(ItemDialog.DELETE) },
-                    enabled = !busy,
-                    modifier = Modifier.weight(1f).testTag("item_delete"),
-                ) { Text(stringResource(R.string.time_delete), color = MaterialTheme.colorScheme.error) }
-            }
+            OutlinedButton(
+                onClick = { onOpen(ItemDialog.MOVE) },
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth().testTag("item_move"),
+            ) { Text(stringResource(R.string.item_move)) }
+            OutlinedButton(
+                onClick = { onOpen(ItemDialog.ADJUST) },
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth().testTag("item_adjust"),
+            ) { Text(stringResource(R.string.item_adjust)) }
+            OutlinedButton(
+                onClick = { admin.onSetArchived(!item.archived) },
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth().testTag("item_archive"),
+            ) { Text(stringResource(if (item.archived) R.string.item_unarchive else R.string.item_archive)) }
             admin.action.error?.let {
                 Text(
                     stringResource(it),
@@ -102,24 +116,6 @@ fun ItemAdminDialog(
 
         ItemDialog.ADJUST -> {
             AdjustDialog(item, admin, onClose)
-        }
-
-        ItemDialog.DELETE -> {
-            AlertDialog(
-                onDismissRequest = onClose,
-                title = { Text(stringResource(R.string.item_delete_title)) },
-                text = { Text(stringResource(R.string.item_delete_text, item.name)) },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            onClose()
-                            admin.onDelete()
-                        },
-                        modifier = Modifier.testTag("item_dialog_confirm"),
-                    ) { Text(stringResource(R.string.time_delete)) }
-                },
-                dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.action_cancel)) } },
-            )
         }
     }
 }

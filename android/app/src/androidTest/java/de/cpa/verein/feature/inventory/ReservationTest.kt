@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -122,6 +123,8 @@ class ReservationTest {
         compose.onNodeWithTag("reserve_confirm").performClick()
         assertEquals(listOf("i1" to 2), calls)
         compose.onNodeWithTag("reserve_confirm").assertDoesNotExist()
+        // The summary sits below the sign-up tile; scroll it into view on the small CI screen.
+        compose.onNodeWithTag("game_detail").performScrollToNode(hasText("Leihgebühr 30 €, zahlbar am Spieltag"))
         compose.onNodeWithText("2× M4 Mietwaffe").assertIsDisplayed()
         compose.onNodeWithText("Gesamt: 2 Stück").assertIsDisplayed()
         compose.onNodeWithText("Leihgebühr 30 €, zahlbar am Spieltag").assertIsDisplayed()
@@ -166,8 +169,9 @@ class ReservationTest {
         compose.onNodeWithTag("reserve_minus").performClick()
         compose.onNodeWithTag("reserve_confirm").performClick()
         assertEquals(listOf(1), changes)
-        compose.onNodeWithTag("reservation_cancel_r1", useUnmergedTree = true).performClick()
-        compose.onNodeWithTag("reservation_cancel_confirm").performClick()
+        compose.onNodeWithTag("reservation_actions_r1").performClick()
+        compose.onNodeWithTag("reservation_cancel_r1").performClick()
+        compose.onNodeWithTag("reservation_cancel_r1_confirm").performClick()
         assertEquals(listOf("r1"), cancelled)
         compose.onNodeWithTag("my_reservations").assertDoesNotExist()
     }
