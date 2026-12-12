@@ -7,7 +7,7 @@ Plan: [plan-ui-polish.md](plan-ui-polish.md)
 - [ ] Checkpoint: Foundation
 - [x] T3 Mitglieder tile (S)
 - [x] T4 Admin lists: Tätigkeiten, Kategorien, Spielfelder (M)
-- [ ] T5 Reservations screens (M)
+- [x] T5 Reservations screens (M)
 - [ ] Checkpoint: Screens part 1
 - [ ] T6 Game screens (M)
 - [ ] T7 Home, titles, hours and item detail (M)

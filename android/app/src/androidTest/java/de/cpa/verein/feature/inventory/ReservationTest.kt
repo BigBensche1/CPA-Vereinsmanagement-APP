@@ -166,8 +166,9 @@ class ReservationTest {
         compose.onNodeWithTag("reserve_minus").performClick()
         compose.onNodeWithTag("reserve_confirm").performClick()
         assertEquals(listOf(1), changes)
-        compose.onNodeWithTag("reservation_cancel_r1", useUnmergedTree = true).performClick()
-        compose.onNodeWithTag("reservation_cancel_confirm").performClick()
+        compose.onNodeWithTag("reservation_actions_r1").performClick()
+        compose.onNodeWithTag("reservation_cancel_r1").performClick()
+        compose.onNodeWithTag("reservation_cancel_r1_confirm").performClick()
         assertEquals(listOf("r1"), cancelled)
         compose.onNodeWithTag("my_reservations").assertDoesNotExist()
     }
