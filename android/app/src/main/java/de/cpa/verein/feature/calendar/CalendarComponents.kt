@@ -8,15 +8,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,7 +34,10 @@ import de.cpa.verein.R
 import de.cpa.verein.core.network.GameDto
 import de.cpa.verein.ui.theme.brand
 
-/** The soldier from the event flyer, fading into the background on the left and bottom. */
+/**
+ * The soldier from the event flyer, fading into the background on the left and bottom. Its size
+ * follows the screen width (aspect of the artwork), not a fixed dp size, so it scales with the screen.
+ */
 @Composable
 fun FlyerBackdrop(modifier: Modifier = Modifier) {
     val background = MaterialTheme.colorScheme.background
@@ -43,7 +47,8 @@ fun FlyerBackdrop(modifier: Modifier = Modifier) {
         contentScale = ContentScale.Crop,
         modifier =
             modifier
-                .size(width = 200.dp, height = 380.dp)
+                .fillMaxWidth(FLYER_WIDTH_FRACTION)
+                .aspectRatio(FLYER_ASPECT)
                 .drawWithContent {
                     drawContent()
                     drawRect(Brush.horizontalGradient(listOf(background, Color.Transparent), endX = size.width * 0.6f))
@@ -52,6 +57,10 @@ fun FlyerBackdrop(modifier: Modifier = Modifier) {
                 },
     )
 }
+
+/** Share of the screen width the flyer soldier takes, and its width / height. */
+private const val FLYER_WIDTH_FRACTION = 0.55f
+private const val FLYER_ASPECT = 200f / 380f
 
 /** "AIRSOFT SPIELE" in the flyer's style: white and red, with a red bar below. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -183,7 +192,7 @@ private fun GameTileBody(
             if (onOpenMap == null) {
                 Text(game.field.name, style = MaterialTheme.typography.titleLarge, textDecoration = strike)
             } else {
-                // Game detail: field, address and field notes live in this tile, "Karte" on the right.
+                // Game detail: field, address and field notes live in this tile, the map button on the right.
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("game_field")) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(game.field.name, style = MaterialTheme.typography.titleLarge, textDecoration = strike)
@@ -193,11 +202,11 @@ private fun GameTileBody(
                             color = colors.onSurfaceVariant,
                         )
                     }
-                    TextButton(
+                    FilledTonalIconButton(
                         onClick = { onOpenMap(game.field.address) },
                         modifier = Modifier.testTag("game_open_map"),
                     ) {
-                        Text(stringResource(R.string.calendar_open_map))
+                        Icon(painterResource(R.drawable.ic_map), stringResource(R.string.calendar_open_map))
                     }
                 }
                 game.field.notes?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }

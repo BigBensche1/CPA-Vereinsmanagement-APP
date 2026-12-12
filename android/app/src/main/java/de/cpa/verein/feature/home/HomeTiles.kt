@@ -16,10 +16,12 @@ data class HomeTile(
     val destination: HomeDestination?,
 )
 
-/** All tiles in start-page order (SPEC-app-shell, "Tiles"; Dashboard first per Benji). */
+/**
+ * All tiles in start-page order: working modules first, "Bald verfügbar" tiles last, in the same
+ * order for every role (SPEC-ui-polish B, Benji 2026-12-12; replaces "Dashboard first").
+ */
 val HOME_TILES =
     listOf(
-        HomeTile("dashboard", R.string.tile_dashboard, R.drawable.ic_dashboard, "dashboard.view", null),
         HomeTile(
             "calendar",
             R.string.tile_calendar,
@@ -27,9 +29,7 @@ val HOME_TILES =
             "calendar.read",
             HomeDestination.CALENDAR,
         ),
-        HomeTile("announcements", R.string.tile_announcements, R.drawable.ic_campaign, "announcements.read", null),
         HomeTile("time", R.string.tile_time, R.drawable.ic_schedule, "time.own.read", HomeDestination.TIME),
-        HomeTile("helpbox", R.string.tile_helpbox, R.drawable.ic_contact_support, "helpbox.submit", null),
         HomeTile(
             "inventory",
             R.string.tile_inventory,
@@ -37,10 +37,17 @@ val HOME_TILES =
             "inventory.read",
             HomeDestination.INVENTORY,
         ),
-        HomeTile("finance", R.string.tile_finance, R.drawable.ic_payments, "finance.read", null),
         HomeTile("members", R.string.tile_members, R.drawable.ic_group, "members.manage", HomeDestination.MEMBERS),
         HomeTile("profile", R.string.tile_profile, R.drawable.ic_person, "profile.own", HomeDestination.PROFILE),
+        HomeTile("dashboard", R.string.tile_dashboard, R.drawable.ic_dashboard, "dashboard.view", null),
+        HomeTile("announcements", R.string.tile_announcements, R.drawable.ic_campaign, "announcements.read", null),
+        HomeTile("helpbox", R.string.tile_helpbox, R.drawable.ic_contact_support, "helpbox.submit", null),
+        HomeTile("finance", R.string.tile_finance, R.drawable.ic_payments, "finance.read", null),
     )
 
-/** The tiles a member may see, taken only from the permissions in `GET /me` (no role logic in the app). */
-fun visibleTiles(permissions: Collection<String>): List<HomeTile> = HOME_TILES.filter { it.permission in permissions }
+/**
+ * The tiles a member may see, taken only from the permissions in `GET /me` (no role logic in the app).
+ * Built modules always come before "Bald verfügbar" ones, also when a module ships later.
+ */
+fun visibleTiles(permissions: Collection<String>): List<HomeTile> =
+    HOME_TILES.filter { it.permission in permissions }.sortedBy { it.destination == null }

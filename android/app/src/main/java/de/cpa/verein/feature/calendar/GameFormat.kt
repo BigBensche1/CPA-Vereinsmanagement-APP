@@ -31,7 +31,10 @@ fun formatGameDay(isoInstant: String): String = formatDate(clubTime(isoInstant).
 fun formatDate(date: LocalDate): String = "${WEEKDAYS.getValue(date.dayOfWeek)} ${date.format(DAY)}"
 
 /** "10:00 Uhr". */
-fun formatTime(time: LocalTime): String = "${time.format(TIME)} Uhr"
+fun formatTime(time: LocalTime): String = "${formatClock(time)} Uhr"
+
+/** "10:00", for places where the label already says it is a time. */
+fun formatClock(time: LocalTime): String = time.format(TIME)
 
 /** "10:00 Uhr", or "10:00 – 16:00 Uhr" with an end. */
 fun formatGameTimes(
