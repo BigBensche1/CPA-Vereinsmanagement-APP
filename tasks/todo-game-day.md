@@ -11,6 +11,6 @@ Plan: [plan-game-day.md](plan-game-day.md)
 - [ ] Checkpoint: Complete
 
 ## Follow-ups
-- [ ] Game price on the hand-out page (Benji, 2026-12-12): every signed-up member gets a tile on the game day, and the amount to pay is the game's price plus the lending fees. A member without gear pays only the game. "bezahlt" covers the total. Open: do guests count (price × (1 + guests))?
+- [ ] Game price on the hand-out page (Benji, 2026-12-12): every signed-up member gets a tile on the game day, and the amount to pay is the game's price plus the lending fees. A member without gear pays only the game. "bezahlt" covers the total. Guests pay too (Benji): game amount = price × (1 + number of guests).
 - [ ] Smaller borrower tiles (Benji, 2026-12-12): at least 3 tiles per row on the game-day screen, each with a colour indicator: red = not paid, or paid but reserved gear not handed out yet; orange = paid and gear handed out (still out); green = paid and everything returned, or paid with no gear reserved.
 - [ ] Closed indicator (Benji, 2026-12-12): show when a game day was closed manually ("abgeschlossen von <Name>, <Zeit>"), on the game-day screen and as a marker on the game in the Spielkalender.
