@@ -285,7 +285,8 @@
     <string name="game_form_error_times">Bitte Beginn, Ende und Anmeldeschluss prüfen.</string>
     <string name="game_form_error_has_signups">Für dieses Spiel gibt es schon Anmeldungen. Sag es stattdessen ab.</string>
     <string name="game_form_error_not_found">Das gibt es nicht mehr.</string>
-    <string name="fields_title">Spielfelder verwalten</string>
+    <string name="fields_title">Spielfelder</string>
+    <string name="fields_manage">Spielfelder verwalten</string>
     <string name="fields_new">Neues Spielfeld</string>
     <string name="fields_edit">Bearbeiten</string>
     <string name="fields_name">Name</string>
@@ -359,7 +360,7 @@
     <string name="item_delete_title">Artikel löschen?</string>
     <string name="item_delete_text">„%1$s“ wird endgültig gelöscht.</string>
     <string name="inventory_categories">Kategorien</string>
-    <string name="categories_title">Kategorien verwalten</string>
+    <string name="categories_title">Kategorien</string>
     <string name="categories_new">Kategorie anlegen</string>
     <string name="categories_edit">Bearbeiten</string>
     <string name="categories_hint">Die Reihenfolge gilt auch für den Bestand. Deaktivierte Kategorien werden beim Anlegen von Artikeln nicht angeboten.</string>
@@ -400,7 +401,8 @@
     <string name="reservation_error_not_signed_up">Bitte melde dich zuerst für das Spiel an.</string>
     <string name="reservation_error_game_full">Das Spiel ist ausgebucht.</string>
     <string name="reservation_error_not_found">Reservierung nicht gefunden.</string>
-    <string name="packing_title">Reservierungen je Spiel</string>
+    <string name="packing_title">Reservierungen</string>
+    <string name="packing_open">Reservierungen je Spiel</string>
     <string name="packing_add">Reservierung hinzufügen</string>
     <string name="packing_no_games">Keine kommenden Spiele.</string>
     <string name="packing_empty">Für dieses Spiel ist nichts reserviert.</string>

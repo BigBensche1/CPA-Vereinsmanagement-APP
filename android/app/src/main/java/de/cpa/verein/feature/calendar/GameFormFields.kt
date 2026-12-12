@@ -78,7 +78,7 @@ internal fun FieldChooser(
         )
     }
     TextButton(onClick = onOpenFields, modifier = Modifier.testTag("game_form_fields")) {
-        Text(stringResource(R.string.fields_title))
+        Text(stringResource(R.string.fields_manage))
     }
 }
 

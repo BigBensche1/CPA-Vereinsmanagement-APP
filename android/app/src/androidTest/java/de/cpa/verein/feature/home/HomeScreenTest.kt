@@ -55,9 +55,11 @@ class HomeScreenTest {
     }
 
     @Test
-    fun vorstand_seesDashboardFirstAndOpensMembers() {
+    fun vorstand_seesComingSoonLastAndOpensMembers() {
         val opened = mutableListOf<HomeDestination>()
         show(listOf("MITGLIED", "VORSTAND"), vorstand) { opened += it }
+        compose.onNodeWithTag("tile_calendar").assertIsDisplayed()
+        scrollTo("tile_dashboard")
         compose.onNodeWithTag("tile_dashboard").assertIsDisplayed().assertIsNotEnabled()
         scrollTo("tile_members")
         compose.onNodeWithTag("tile_members").performClick()

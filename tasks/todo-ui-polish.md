@@ -10,5 +10,5 @@ Plan: [plan-ui-polish.md](plan-ui-polish.md)
 - [x] T5 Reservations screens (M)
 - [ ] Checkpoint: Screens part 1
 - [x] T6 Game screens (M)
-- [ ] T7 Home, titles, hours and item detail (M)
+- [x] T7 Home, titles, hours and item detail (M)
 - [ ] Checkpoint: Complete
