@@ -9,7 +9,7 @@ On the game day, the gear that members reserved is handed out at the field and t
 
 ### User stories
 
-1. As **Vorstand**, I set a **day PIN** (4 to 6 digits) for a game on its detail and tell it to the helpers at the field. The PIN works as soon as it's set, until the game day is closed.
+1. As **Vorstand**, I set a **day PIN** (4 to 6 digits) for a game on its detail and tell it to the helpers at the field. The PIN works as soon as it's set, until the game day is closed. The app records **who set the PIN and when** and shows it on the game day ("PIN festgelegt von Benji, 12.12. 16:04"; Benji, 2026-12-12).
 2. As **any member**, I see a **"Spieltag"** button on a game from the day of the game until it is closed. It opens the game-day screen with a **header**: field, date and time, price, number signed up (decision 20).
 3. As a **helper** (any member), I tap **"Ausgabe verwalten"** and enter the day PIN once. From then on I see **one tile per borrower**: every signed-up member with reservations for this game, with what they reserved and what they already have.
 4. As a helper, I tap a borrower's tile and **hand out** their gear: per reserved item, the quantity is pre-filled with the reserved quantity and I can lower it (e.g. one mask fewer). The lending fee for what was handed out is shown ("Leihgebühr 30 €"). I can also hand out gear the borrower **didn't reserve**, if units are free, and I can add any signed-up member as a borrower this way.
@@ -35,6 +35,7 @@ On the game day, the gear that members reserved is handed out at the field and t
 - **Last unit lost**: if losses take an item's total to 0, the item is archived automatically (the total ≥ 1 rule of SPEC-inventory is relaxed for archived items).
 - **Day PIN**:
   - Only the Vorstand sets or changes it. Stored as a hash, never shown again after saving.
+  - Who set it (member name) and when is stored with every change and shown to the Vorstand and helpers with access.
   - Entering the right PIN unlocks the game day for that member until it is closed (no re-entry on every screen).
   - 5 wrong tries lock that member out of this game day for 15 minutes.
   - A PIN works from the moment it is set until the game day is **closed**: by "Spieltag abschließen", or **automatically at the end of the day after the game** (Vienna time, decision 3). After the automatic close, open hand-outs stay open and only the Vorstand can record their return.
@@ -90,7 +91,7 @@ A game day counts as closed when `closed_at` is set **or** the end of the day af
 
 | Method & path | Access | Purpose |
 |---|---|---|
-| `GET /gameday/games/{gameId}` | `calendar.read` | header, `isGameDay`, `closed`, `pinSet`, `unlocked`; with access also `borrowers` (member, reservations, lendings, fee) |
+| `GET /gameday/games/{gameId}` | `calendar.read` | header, `isGameDay`, `closed`, `pinSet`, `pinSetBy` (name) and `pinSetAt` (with access), `unlocked`; with access also `borrowers` (member, reservations, lendings, fee) |
 | `PUT /gameday/games/{gameId}/pin` | `inventory.write` | `{pin}` set or change the day PIN |
 | `POST /gameday/games/{gameId}/unlock` | `calendar.read` | `{pin}` unlock for me; wrong → 403 `PIN_WRONG`, locked → 429 `PIN_LOCKED` |
 | `POST /gameday/games/{gameId}/handouts` | game-day access | `{memberId, itemId, quantity}` hand out |

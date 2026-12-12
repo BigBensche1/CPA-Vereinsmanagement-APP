@@ -45,9 +45,9 @@ T3 + T4 ── T5 App: hand-out, paid tick, return, close
 ### Phase 2: Backend
 
 ## Task 2: Day PIN and game-day read API
-**Description:** Migration `0007_game_day` (all four tables, relaxed total check, delete "used" check). `PUT /gameday/games/{id}/pin` (Vorstand), `POST /gameday/games/{id}/unlock`, `GET /gameday/games/{id}` (header, `isGameDay`, `closed`, `pinSet`, `unlocked`; borrowers with reservations, lendings, fee and paid state only with access), `POST …/reopen` (Vorstand). `isClosed` and `requireGameDayAccess` helpers.
+**Description:** Migration `0007_game_day` (all four tables, relaxed total check, delete "used" check). `PUT /gameday/games/{id}/pin` (Vorstand), `POST /gameday/games/{id}/unlock`, `GET /gameday/games/{id}` (header, `isGameDay`, `closed`, `pinSet`, `pinSetBy` name + `pinSetAt`, `unlocked`; borrowers with reservations, lendings, fee and paid state only with access), `POST …/reopen` (Vorstand). `isClosed` and `requireGameDayAccess` helpers.
 **Acceptance criteria:**
-- [ ] PIN stored only as a hash; right PIN unlocks; 5 wrong → `PIN_LOCKED` for 15 min; before the game's day → `NOT_GAME_DAY`; after manual or automatic close → `GAME_DAY_CLOSED`
+- [ ] PIN stored only as a hash, with who set it and when (name returned to Vorstand and helpers); right PIN unlocks; 5 wrong → `PIN_LOCKED` for 15 min; before the game's day → `NOT_GAME_DAY`; after manual or automatic close → `GAME_DAY_CLOSED`
 - [ ] Members without access get the header but no borrowers; Vorstand always gets borrowers; reopen works for Vorstand only
 - [ ] Matrix test covers the new routes (Mitglied, Mitglied with PIN, Kassenwart, Vorstand)
 **Verification:** `pnpm lint && pnpm typecheck && pnpm test`
@@ -73,7 +73,7 @@ T3 + T4 ── T5 App: hand-out, paid tick, return, close
 **Description:** `GameDayApi` + ViewModel. On the game detail: "Spieltag" button from the game's day (Vorstand always), Vorstand "Tages-PIN festlegen" dialog. Game-day screen: header tile for everyone; "Ausgabe verwalten" opens the PIN dialog (wrong/locked messages); after unlock (or as Vorstand) one tile per borrower with reserved / handed-out items, fee and "bezahlt" state (read-only in this task).
 **Acceptance criteria:**
 - [ ] Member without PIN sees only the header; after the right PIN sees borrower tiles; wrong PIN shows the error
-- [ ] Vorstand sets the PIN and sees borrowers without entering it; closed game day shows "abgeschlossen"
+- [ ] Vorstand sets the PIN and sees borrowers without entering it; closed game day shows "abgeschlossen"; "PIN festgelegt von <Name>, <Zeit>" shown to Vorstand and helpers
 - [ ] Fits the 320 dp CI emulator; screenshot of header + borrower tiles
 **Verification:** CI build + ui-tests
 **Dependencies:** T2 · **Files:** `feature/gameday/GameDayApi.kt`, `GameDayViewModel.kt`, `GameDayScreen.kt`, `PinDialog.kt`, `GameDetailScreen.kt`, navigation, `strings.xml`, tests
