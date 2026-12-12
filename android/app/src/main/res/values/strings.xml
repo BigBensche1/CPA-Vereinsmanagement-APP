@@ -379,6 +379,12 @@
     <string name="reservation_closed_game">Die Anmeldefrist ist vorbei, Ausrüstung kann nicht mehr reserviert werden.</string>
     <string name="reservation_mine">%1$d× %2$s</string>
     <string name="reservation_reserve">Ausrüstung reservieren</string>
+    <string name="reservation_confirm_title">Reservierung bestätigen</string>
+    <string name="reservation_confirm_text">Die Leihgebühr für reservierte Ausrüstung ist am Spieltag zu bezahlen. Wenn du die Ausrüstung nicht mehr brauchst, musst du die Reservierung %1$s stornieren.</string>
+    <string name="reservation_confirm_until">bis %1$s</string>
+    <string name="reservation_confirm_until_start">vor Spielbeginn</string>
+    <string name="reservation_confirm_ok">Bestätigen</string>
+    <string name="reservation_confirm_cancel">Abbrechen</string>
     <string name="reservation_free">%1$d frei</string>
     <string name="reservation_all">Alle</string>
     <string name="reservation_total">Gesamt: %1$d Stück</string>

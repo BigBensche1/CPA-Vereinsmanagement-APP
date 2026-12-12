@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.cpa.verein.R
 import de.cpa.verein.core.network.GameDto
 import de.cpa.verein.core.network.SignupDto
+import de.cpa.verein.feature.inventory.ReserveConfirmDialog
 import de.cpa.verein.feature.inventory.ReserveDialog
 import de.cpa.verein.feature.inventory.ReserveSection
 import de.cpa.verein.feature.inventory.ReserveUi
@@ -135,6 +136,7 @@ fun GameDetailContent(
     val game = state.data
     var editing by rememberSaveable { mutableStateOf(false) }
     var reserving by rememberSaveable { mutableStateOf(false) }
+    var confirmingReserve by rememberSaveable { mutableStateOf(false) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
     // The member the Vorstand signs up or changes; isChange false for a new sign-up.
@@ -187,7 +189,9 @@ fun GameDetailContent(
                             }
                         }
                         if (reserve != null && !game.cancelled) {
-                            item(key = "reserve") { ReserveSection(reserve, onOpenDialog = { reserving = true }) }
+                            item(
+                                key = "reserve",
+                            ) { ReserveSection(reserve, onOpenDialog = { confirmingReserve = true }) }
                         }
                         gameDetails(game)
                         val signups = game.signups
@@ -211,6 +215,16 @@ fun GameDetailContent(
                 }
             }
         }
+    }
+    if (confirmingReserve && game != null) {
+        ReserveConfirmDialog(
+            deadline = game.signupDeadline?.let(::formatDateTime),
+            onDismiss = { confirmingReserve = false },
+            onConfirm = {
+                confirmingReserve = false
+                reserving = true
+            },
+        )
     }
     val reservable = reserve?.availability?.data?.items
     if (reserving && reserve != null && !reservable.isNullOrEmpty()) {

@@ -2,7 +2,7 @@
 
 Plan: [plan-game-day.md](plan-game-day.md)
 
-- [ ] T1 Reservation confirmation dialog (S)
+- [x] T1 Reservation confirmation dialog (S)
 - [ ] T2 Day PIN and game-day read API (M)
 - [ ] T3 Hand-out, return, paid and close API (M)
 - [ ] Checkpoint: Backend
