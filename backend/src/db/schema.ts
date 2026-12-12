@@ -385,9 +385,13 @@ export const inventoryLendings = pgTable(
   ],
 );
 
-/** "bezahlt" tick per borrower and game day, with the fee at tick time, for later finances. */
-export const gameDayPayments = pgTable(
-  "game_day_payments",
+/**
+ * "bezahlt" per borrower, game day and item (SPEC-game-day decision 4): the quantity and fee at tick
+ * time, for later finances. A line counts as paid while the paid quantity covers what is owed
+ * (the reservation, or more if more was handed out).
+ */
+export const gameDayItemPayments = pgTable(
+  "game_day_item_payments",
   {
     gameId: uuid("game_id")
       .notNull()
@@ -395,13 +399,18 @@ export const gameDayPayments = pgTable(
     memberId: uuid("member_id")
       .notNull()
       .references(() => members.id, { onDelete: "restrict" }),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => inventoryItems.id, { onDelete: "restrict" }),
+    quantity: integer("quantity").notNull(),
     amountCents: integer("amount_cents").notNull(),
     markedBy: uuid("marked_by").references(() => members.id, { onDelete: "set null" }),
     markedAt: timestamp("marked_at", { withTimezone: true }).notNull().defaultNow(),
     ...timestamps,
   },
   (t) => [
-    primaryKey({ columns: [t.gameId, t.memberId] }),
-    check("game_day_payments_amount_check", sql`${t.amountCents} >= 0`),
+    primaryKey({ columns: [t.gameId, t.memberId, t.itemId] }),
+    check("game_day_item_payments_quantity_check", sql`${t.quantity} >= 1`),
+    check("game_day_item_payments_amount_check", sql`${t.amountCents} >= 0`),
   ],
 );

@@ -5,7 +5,7 @@ import { findGame } from "../calendar/service.js";
 import type { Db } from "../db/client.js";
 import {
   gameDayAccess,
-  gameDayPayments,
+  gameDayItemPayments,
   gameDays,
   games,
   gameSignups,
@@ -172,6 +172,11 @@ type BorrowerItem = {
   lendingPriceCents: number;
   reservationId: string | null;
   reserved: number;
+  /** What this line costs: the reservation, or more if more was handed out. */
+  owed: number;
+  feeCents: number;
+  /** "bezahlt" for this line; only while the paid quantity covers what is owed. */
+  paid: Paid | null;
   lendings: {
     id: string;
     quantity: number;
@@ -180,6 +185,8 @@ type BorrowerItem = {
   }[];
 };
 
+type Paid = { amountCents: number; markedBy: string | null; markedAt: Date };
+
 type ItemInfo = Pick<BorrowerItem, "itemId" | "itemNo" | "name" | "lendingPriceCents">;
 
 type Borrower = {
@@ -187,7 +194,8 @@ type Borrower = {
   displayName: string;
   items: BorrowerItem[];
   feeCents: number;
-  paid: { amountCents: number; markedBy: string | null; markedAt: Date } | null;
+  /** Set once every item line is paid (the sum, and the latest tick). */
+  paid: Paid | null;
 };
 
 /** Everyone with reservations or hand-outs for the game, with their items, fee and "bezahlt". */
@@ -223,16 +231,18 @@ export async function listBorrowers(db: Db | Tx, gameId: string): Promise<Borrow
     .orderBy(asc(inventoryLendings.handedOutAt));
   const marker = sql<
     string | null
-  >`(select m."display_name" from "members" m where m."id" = ${gameDayPayments.markedBy})`;
+  >`(select m."display_name" from "members" m where m."id" = ${gameDayItemPayments.markedBy})`;
   const payments = await db
     .select({
-      memberId: gameDayPayments.memberId,
-      amountCents: gameDayPayments.amountCents,
-      markedAt: gameDayPayments.markedAt,
+      memberId: gameDayItemPayments.memberId,
+      itemId: gameDayItemPayments.itemId,
+      quantity: gameDayItemPayments.quantity,
+      amountCents: gameDayItemPayments.amountCents,
+      markedAt: gameDayItemPayments.markedAt,
       markedBy: marker,
     })
-    .from(gameDayPayments)
-    .where(eq(gameDayPayments.gameId, gameId));
+    .from(gameDayItemPayments)
+    .where(eq(gameDayItemPayments.gameId, gameId));
 
   const borrowers = new Map<string, Borrower & { byItem: Map<string, BorrowerItem> }>();
   const borrower = (memberId: string, displayName: string) => {
@@ -253,6 +263,9 @@ export async function listBorrowers(db: Db | Tx, gameId: string): Promise<Borrow
         lendingPriceCents: i.lendingPriceCents,
         reservationId: null,
         reserved: 0,
+        owed: 0,
+        feeCents: 0,
+        paid: null,
         lendings: [],
       };
       b.byItem.set(i.itemId, l);
@@ -283,11 +296,20 @@ export async function listBorrowers(db: Db | Tx, gameId: string): Promise<Borrow
               at: x.returnedAt,
             },
     });
-    b.feeCents += x.quantity * r.lendingPriceCents;
   }
-  for (const p of payments) {
-    const b = borrowers.get(p.memberId);
-    if (b) b.paid = { amountCents: p.amountCents, markedBy: p.markedBy, markedAt: p.markedAt };
+  const paidLines = new Map(payments.map((p) => [`${p.memberId}/${p.itemId}`, p]));
+  for (const b of borrowers.values()) {
+    for (const l of b.items) {
+      const lent = l.lendings.reduce((n, x) => n + x.quantity, 0);
+      l.owed = Math.max(l.reserved, lent);
+      l.feeCents = l.owed * l.lendingPriceCents;
+      b.feeCents += l.feeCents;
+      const p = paidLines.get(`${b.memberId}/${l.itemId}`);
+      if (p && p.quantity >= l.owed) {
+        l.paid = { amountCents: p.amountCents, markedBy: p.markedBy, markedAt: p.markedAt };
+      }
+    }
+    b.paid = allPaid(b.items);
   }
   return [...borrowers.values()]
     .map((b): Borrower => ({
@@ -298,6 +320,17 @@ export async function listBorrowers(db: Db | Tx, gameId: string): Promise<Borrow
       paid: b.paid,
     }))
     .sort((a, c) => a.displayName.localeCompare(c.displayName, "de"));
+}
+
+function allPaid(items: BorrowerItem[]): Paid | null {
+  const lines = items.filter((l) => l.owed > 0);
+  if (lines.length === 0 || lines.some((l) => l.paid === null)) return null;
+  const latest = lines.reduce((a, l) => (l.paid!.markedAt > a.paid!.markedAt ? l : a));
+  return {
+    amountCents: lines.reduce((n, l) => n + l.paid!.amountCents, 0),
+    markedBy: latest.paid!.markedBy,
+    markedAt: latest.paid!.markedAt,
+  };
 }
 
 /** The game-day screen: header for everyone; PIN info and borrowers only with access. */

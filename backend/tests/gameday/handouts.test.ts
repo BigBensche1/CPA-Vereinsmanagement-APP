@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { gameDayPayments, inventoryReservations } from "../../src/db/schema.js";
+import { gameDayItemPayments, inventoryReservations } from "../../src/db/schema.js";
 import { addSignup } from "../calendar/helpers.js";
 import { createMember, json, testApp } from "../helpers/app.js";
 import { useTestDb } from "../helpers/db.js";
@@ -22,6 +22,16 @@ const undo = (auth: Auth, lendingId: string) =>
   app().request(`/api/v1/gameday/lendings/${lendingId}`, { method: "DELETE", headers: auth });
 const pay = (auth: Auth, gameId: string, memberId: string, method = "PUT") =>
   app().request(`${GAMEDAY}/${gameId}/payments/${memberId}`, { method, headers: auth });
+type View = {
+  borrowers: {
+    feeCents: number;
+    paid: { amountCents: number; markedBy: string } | null;
+    items: { itemId: string; owed: number; feeCents: number; paid: unknown }[];
+  }[];
+  signedUp: { displayName: string }[];
+};
+const view = async (auth: Auth, gameId: string) =>
+  (await (await app().request(`${GAMEDAY}/${gameId}`, { headers: auth })).json()) as View;
 const close = (auth: Auth, gameId: string) =>
   app().request(`${GAMEDAY}/${gameId}/close`, { method: "POST", headers: auth });
 const quantities = async (auth: Auth, itemId: string) => {
@@ -198,32 +208,68 @@ describe("game day: hand-out and return", () => {
 });
 
 describe("game day: bezahlt and close", () => {
-  it("ticks and unticks bezahlt with the fee and who marked it", async () => {
-    const { game, item, borrower, helper } = await unlockedSetup();
-    const nothing = await pay(helper.auth, game.id, borrower.member.id);
+  it("ticks bezahlt for all reserved lines before hand-out, with who marked it", async () => {
+    const { game, borrower, helper } = await unlockedSetup();
+    const nothing = await pay(helper.auth, game.id, helper.member.id);
     expect(await errorCode(nothing)).toBe("NOTHING_TO_PAY");
-    await handOut(helper.auth, game.id, {
-      memberId: borrower.member.id,
-      itemId: item.id,
-      quantity: 2,
-    });
+    // Reserved 2 × 15 € is owed before anything is handed out.
     const res = await pay(helper.auth, game.id, borrower.member.id);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ amountCents: 3000 });
 
-    const view = await app().request(`${GAMEDAY}/${game.id}`, { headers: helper.auth });
-    const body = (await view.json()) as {
-      borrowers: { feeCents: number; paid: { amountCents: number; markedBy: string } }[];
-      signedUp: { displayName: string }[];
-    };
+    const body = await view(helper.auth, game.id);
     expect(body.borrowers[0]).toMatchObject({
       feeCents: 3000,
       paid: { amountCents: 3000, markedBy: "Hanna Helfer" },
+      items: [{ reserved: 2, owed: 2, feeCents: 3000, paid: { amountCents: 3000 } }],
     });
     expect(body.signedUp.map((m) => m.displayName)).toEqual(["Bert Borger"]);
 
     expect((await pay(helper.auth, game.id, borrower.member.id, "DELETE")).status).toBe(204);
-    expect(await db.select().from(gameDayPayments)).toHaveLength(0);
+    expect(await db.select().from(gameDayItemPayments)).toHaveLength(0);
+  });
+
+  it("ticks single lines; extra gear makes a paid line open again", async () => {
+    const { v, game, item, borrower, helper } = await unlockedSetup();
+    const other = await createItem(db, v.auth, {
+      itemNo: "G-02",
+      quantity: 2,
+      lendingPriceCents: 500,
+    });
+    const line = (itemId: string, method = "PUT") =>
+      app().request(`${GAMEDAY}/${game.id}/payments/${borrower.member.id}/items/${itemId}`, {
+        method,
+        headers: helper.auth,
+      });
+    expect(await errorCode(await line(other.id))).toBe("NOTHING_TO_PAY");
+    await handOut(helper.auth, game.id, {
+      memberId: borrower.member.id,
+      itemId: other.id,
+      quantity: 1,
+    });
+    const res = await line(item.id);
+    expect(await res.json()).toEqual({ amountCents: 3000 });
+    let body = await view(helper.auth, game.id);
+    expect(body.borrowers[0]!.paid).toBeNull();
+    expect(body.borrowers[0]!.feeCents).toBe(3500);
+
+    await line(other.id);
+    body = await view(helper.auth, game.id);
+    expect(body.borrowers[0]!.paid).toMatchObject({ amountCents: 3500 });
+
+    // One more unit of the paid item than reserved: that line is open again.
+    await handOut(helper.auth, game.id, {
+      memberId: borrower.member.id,
+      itemId: item.id,
+      quantity: 3,
+    });
+    body = await view(helper.auth, game.id);
+    const reserved = body.borrowers[0]!.items.find((l) => l.itemId === item.id)!;
+    expect(reserved).toMatchObject({ owed: 3, feeCents: 4500, paid: null });
+    expect(body.borrowers[0]!.paid).toBeNull();
+
+    expect((await line(other.id, "DELETE")).status).toBe(204);
+    expect(await db.select().from(gameDayItemPayments)).toHaveLength(1);
   });
 
   it("closes only when every hand-out is back; unpicked reservations don't block", async () => {

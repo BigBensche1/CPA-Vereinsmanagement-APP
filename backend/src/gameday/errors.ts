@@ -62,4 +62,4 @@ export const handoutsOpen = (count: number) =>
       : `${count} Ausgaben sind noch nicht zurück.`,
   );
 export const nothingToPay = () =>
-  new ApiError(409, "NOTHING_TO_PAY", "Für diese Person wurde nichts ausgegeben.");
+  new ApiError(409, "NOTHING_TO_PAY", "Für diese Person ist nichts reserviert oder ausgegeben.");

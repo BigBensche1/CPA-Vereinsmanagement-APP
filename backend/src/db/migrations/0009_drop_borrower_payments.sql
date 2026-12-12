@@ -1,0 +1,1 @@
+DROP TABLE "game_day_payments" CASCADE;
