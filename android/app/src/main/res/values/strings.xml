@@ -159,6 +159,12 @@
     <string name="time_note_optional">Notiz (optional)</string>
     <string name="time_note_required">Notiz (Pflicht)</string>
     <string name="time_delete">Löschen</string>
+    <string name="admin_activate">Aktivieren</string>
+    <string name="admin_deactivate">Deaktivieren</string>
+    <string name="admin_deactivate_title">„%1$s“ deaktivieren?</string>
+    <string name="admin_deactivate_text">Danach ist der Eintrag nicht mehr auswählbar. Bestehende Daten bleiben erhalten, und du kannst ihn jederzeit wieder aktivieren.</string>
+    <string name="admin_delete_title">„%1$s“ löschen?</string>
+    <string name="admin_delete_text">Das kann nicht rückgängig gemacht werden.</string>
     <string name="time_delete_title">Eintrag löschen?</string>
     <string name="time_delete_text">Der Eintrag wird endgültig gelöscht.</string>
     <string name="time_error_future">Das Datum liegt in der Zukunft.</string>
@@ -180,11 +186,8 @@
     <string name="activities_name">Name</string>
     <string name="activities_note_required">Notiz Pflicht</string>
     <string name="activities_inactive">deaktiviert</string>
-    <string name="activities_activate">Aktivieren</string>
-    <string name="activities_deactivate">Deaktivieren</string>
     <string name="activities_up">Nach oben</string>
     <string name="activities_down">Nach unten</string>
-    <string name="activities_delete_title">„%1$s“ löschen?</string>
     <string name="activities_hint">Mitglieder wählen aus den aktiven Tätigkeiten in dieser Reihenfolge. Verwendete Tätigkeiten können nur deaktiviert werden.</string>
     <string name="activities_error_name">Bitte einen Namen eingeben.</string>
     <string name="activities_error_exists">Diese Tätigkeit gibt es bereits.</string>
@@ -284,7 +287,6 @@
     <string name="fields_notes">Hinweise (optional)</string>
     <string name="fields_inactive">deaktiviert</string>
     <string name="fields_empty">Noch keine Spielfelder.</string>
-    <string name="fields_delete_title">„%1$s“ löschen?</string>
     <string name="fields_error_required">Bitte Name und Adresse angeben.</string>
     <string name="fields_error_exists">Ein Spielfeld mit diesem Namen gibt es schon.</string>
     <string name="fields_error_in_use">Auf diesem Spielfeld sind Spiele geplant. Deaktiviere es stattdessen.</string>
@@ -355,14 +357,11 @@
     <string name="categories_new">Kategorie anlegen</string>
     <string name="categories_edit">Bearbeiten</string>
     <string name="categories_hint">Die Reihenfolge gilt auch für den Bestand. Deaktivierte Kategorien werden beim Anlegen von Artikeln nicht angeboten.</string>
-    <string name="categories_delete_title">„%1$s“ löschen?</string>
     <string name="categories_weapon">Waffen-Kategorie (mit Joule)</string>
     <string name="categories_weapon_check">Waffen-Kategorie (Artikel mit Joule)</string>
     <string name="categories_inactive">Deaktiviert</string>
     <string name="categories_up">Nach oben</string>
     <string name="categories_down">Nach unten</string>
-    <string name="categories_deactivate">Deaktivieren</string>
-    <string name="categories_activate">Aktivieren</string>
     <string name="categories_name">Name</string>
     <string name="categories_error_name">Bitte einen Namen eingeben.</string>
     <string name="item_error_reserved">Für ein kommendes Spiel ist mehr reserviert. Bitte zuerst die Reservierungen ändern.</string>
