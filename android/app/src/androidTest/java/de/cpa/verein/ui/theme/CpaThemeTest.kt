@@ -19,6 +19,7 @@ class CpaThemeTest {
     fun staysDarkEvenWhenThePhoneIsInLightMode() {
         var background = Color.Unspecified
         var primary = Color.Unspecified
+        var brand = Color.Unspecified
         var heading = TextStyle.Default
         compose.setContent {
             val light =
@@ -29,13 +30,16 @@ class CpaThemeTest {
                 CpaVereinTheme {
                     background = MaterialTheme.colorScheme.background
                     primary = MaterialTheme.colorScheme.primary
+                    brand = MaterialTheme.colorScheme.brand
                     heading = MaterialTheme.typography.headlineMedium
                 }
             }
         }
         compose.runOnIdle {
             assertEquals(CpaBlack, background)
-            assertEquals(CpaRed, primary)
+            // Red text uses the lighter CpaTextRed; the flyer red stays for decoration (SPEC-ui-polish A).
+            assertEquals(CpaTextRed, primary)
+            assertEquals(CpaRed, brand)
             assertEquals(Oswald, heading.fontFamily)
         }
     }
