@@ -8,6 +8,7 @@ import {
   gameDayPayments,
   gameDays,
   games,
+  gameSignups,
   inventoryItems,
   inventoryLendings,
   inventoryReservations,
@@ -327,10 +328,18 @@ export async function gameDayView(
       .where(eq(members.id, gameDay.pinSetBy));
     pinSetBy = m?.name ?? null;
   }
+  const signedUp = await db
+    .select({ memberId: members.id, displayName: members.displayName })
+    .from(gameSignups)
+    .innerJoin(members, eq(gameSignups.memberId, members.id))
+    .where(eq(gameSignups.gameId, gameId))
+    .orderBy(asc(members.displayName));
   return {
     ...base,
     pinSetBy,
     pinSetAt: gameDay?.pinSetAt ?? null,
     borrowers: await listBorrowers(db, gameId),
+    /** Everyone signed up, so hand-outs can go to members without a reservation too. */
+    signedUp,
   };
 }

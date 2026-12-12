@@ -19,6 +19,7 @@ import {
   reservationClosed,
   reservationNotFound,
 } from "./errors.js";
+import { outstandingSql } from "./outstanding.js";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type GameRow = typeof games.$inferSelect;
@@ -45,7 +46,7 @@ function assertOpen(game: GameRow, now: Date, privileged: boolean) {
 /** Units of the item reserved for the game, optionally without one member's own reservation. */
 async function reservedFor(tx: Tx | Db, gameId: string, itemId: string, exceptMember?: string) {
   const [row] = await tx
-    .select({ n: sql<number>`coalesce(sum(${inventoryReservations.quantity}), 0)::int` })
+    .select({ n: sql<number>`coalesce(sum(${outstandingSql()}), 0)::int` })
     .from(inventoryReservations)
     .where(
       and(
@@ -165,7 +166,7 @@ export async function gameAvailability(
     .from(gameSignups)
     .where(and(eq(gameSignups.gameId, gameId), eq(gameSignups.memberId, memberId)));
 
-  const reservedTotal = sql<number>`(select coalesce(sum(r."quantity"), 0)::int from "inventory_reservations" r where r."game_id" = ${gameId} and r."item_id" = "inventory_items"."id")`;
+  const reservedTotal = sql<number>`(select coalesce(sum(${outstandingSql("r")}), 0)::int from "inventory_reservations" r where r."game_id" = ${gameId} and r."item_id" = "inventory_items"."id")`;
   const mine = sql<
     string | null
   >`(select r."id" from "inventory_reservations" r where r."game_id" = ${gameId} and r."item_id" = "inventory_items"."id" and r."member_id" = ${memberId})`;
