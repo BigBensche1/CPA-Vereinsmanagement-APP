@@ -84,6 +84,14 @@ identity-roles → app-shell → (announcements, calendar, time-tracking, help-b
 21. Calendar (2026-12-10): the `calendar` module is the **Spielkalender** only (games as tiles with the date in the tile header; optional max. players and sign-up deadline; members can cancel until the deadline; only the Vorstand sees names, members see the number). Other club dates go into a separate **Vereinskalender** later, where games are marked with the CPA symbol. Sharing the game list as an image: later.
 22. To do (2026-12-10, Benji): **check iOS compatibility** of the app. Today the app is native Android (decision 1: Kotlin + Compose); the backend API is platform-neutral. To check later: Compose Multiplatform / Kotlin Multiplatform vs. a separate iOS app, effort, Apple developer account and push via APNs.
 
+23. To do (2026-12-12, Benji): **"Gast" role** for people who play with the Verein but aren't members.
+    - The Vorstand can pick "Gast" as the role when sending out an invite to a new person.
+    - Invite codes for guests may be **usable multiple times**; how often (or until when) is set on the invite. Member invite codes stay one-time.
+    - A Gast only sees: the **game days** (Spielkalender, sign up), **Informationen** for their role (see 24), **their own equipment reservations** on game days, and the **AGBs and legal info** (see 25). Nothing else (no hours, tokens, Bestand, members).
+    - Belongs to `identity-roles` (role, multi-use codes) and touches app-shell, calendar, announcements and inventory. Guests with their own account would also count as borrowers on the game day (SPEC-game-day open question 1).
+24. To do (2026-12-12, Benji): **Informationen limited per role**: when posting, the Vorstand picks which roles see an entry (e.g. everyone incl. Gast, or members only). Part of the `announcements` spec.
+25. To do (2026-12-12, Benji, separate topic): **AGBs and legal info** (terms, privacy notice, imprint) readable in the app for every role incl. Gast. Open: who provides the texts, and do users have to accept the AGBs (e.g. on first login or before reserving)?
+
 ## Answered questions
 
 1. Receipts: income. 2. Konto vs. Barkasse: yes. 3. Own hours only. 4. Hilfebox: sender + Vorstand (assumed, not objected). 5. Inventory: Vorstand only (viewing the stock list opened to members on 2026-12-09, see 15). 6. Backend: Vercel. 7. Push: yes. 8. Hour approval: no.
