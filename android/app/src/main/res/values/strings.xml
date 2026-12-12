@@ -47,6 +47,8 @@
     <string name="members_reset_code">Reset-Code</string>
     <string name="members_deactivate">Deaktivieren</string>
     <string name="members_activate">Aktivieren</string>
+    <string name="members_deactivate_title">Mitglied deaktivieren?</string>
+    <string name="members_deactivate_text">%1$s kann sich danach nicht mehr anmelden. Du kannst das Mitglied später wieder aktivieren.</string>
     <string name="members_invite_for">Einladung für %1$s</string>
     <string name="members_reset_for">Reset-Code für %1$s</string>
     <string name="members_code_once">Der Code wird nur jetzt angezeigt und ist 7 Tage gültig. Teile ihn direkt mit dem Mitglied.</string>

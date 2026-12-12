@@ -35,6 +35,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.cpa.verein.R
 import de.cpa.verein.core.network.MemberDto
+import de.cpa.verein.ui.components.CpaAction
+import de.cpa.verein.ui.components.CpaActionMenu
+import de.cpa.verein.ui.components.CpaConfirm
 import de.cpa.verein.ui.components.CpaListTile
 import de.cpa.verein.ui.components.CpaScaffold
 import de.cpa.verein.ui.components.LoadingState
@@ -60,6 +63,7 @@ fun MembersScreen(
         onSetActive = viewModel::setActive,
         onResetCode = viewModel::createResetCode,
         onDismissCode = viewModel::dismissCode,
+        onDismissError = viewModel::dismissError,
         tokens = tokens,
         onOpenTokens = onOpenTokens,
     )
@@ -75,9 +79,12 @@ fun MembersContent(
     onSetActive: (MemberDto, Boolean) -> Unit,
     onResetCode: (MemberDto) -> Unit,
     onDismissCode: () -> Unit,
+    onDismissError: () -> Unit = {},
     tokens: TokenChipState? = null,
     onOpenTokens: ((MemberDto) -> Unit)? = null,
 ) {
+    // A wrong invite input is shown inside the open dialog; every other error goes to the snackbar.
+    val inviteError = state.error == R.string.members_error_invite_input
     var inviting by remember { mutableStateOf(false) }
     var editingRoles by remember { mutableStateOf<MemberDto?>(null) }
 
@@ -85,6 +92,8 @@ fun MembersContent(
         title = stringResource(R.string.members_title),
         tokens = tokens,
         onBack = onBack,
+        message = state.error?.takeUnless { inviteError }?.let { stringResource(it) },
+        onMessageShown = onDismissError,
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { inviting = true },
@@ -96,16 +105,15 @@ fun MembersContent(
             if (state.busy || (state.loading && state.members.isNotEmpty())) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
-            state.error?.let {
-                Text(
-                    stringResource(it),
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(CpaDimens.ScreenPadding).testTag("members_error"),
-                )
-            }
             if (state.loading && state.members.isEmpty()) LoadingState()
             LazyColumn(
-                contentPadding = PaddingValues(CpaDimens.ScreenPadding),
+                contentPadding =
+                    PaddingValues(
+                        start = CpaDimens.ScreenPadding,
+                        top = CpaDimens.ScreenPadding,
+                        end = CpaDimens.ScreenPadding,
+                        bottom = CpaDimens.FabClearance,
+                    ),
                 verticalArrangement = Arrangement.spacedBy(CpaDimens.TileGap),
             ) {
                 items(state.members, key = { it.id }) { member ->
@@ -125,7 +133,11 @@ fun MembersContent(
 
     if (inviting) {
         InviteDialog(
-            onDismiss = { inviting = false },
+            error = if (inviteError) stringResource(R.string.members_error_invite_input) else null,
+            onDismiss = {
+                inviting = false
+                if (inviteError) onDismissError()
+            },
             onInvite = { email, name, roles -> if (onInvite(email, name, roles)) inviting = false },
         )
     }
@@ -152,6 +164,7 @@ private fun MemberTile(
     tokenBalance: Int? = null,
     onOpenTokens: (() -> Unit)? = null,
 ) {
+    val actions = memberActions(member, onEditRoles, onSetActive, onResetCode)
     CpaListTile(
         title = member.displayName,
         subtitle = member.email,
@@ -161,30 +174,46 @@ private fun MemberTile(
             if (tokenBalance != null) {
                 Box(Modifier.testTag("member_tokens_${member.id}")) { TokenChip(tokenBalance, onOpenTokens) }
             }
+            CpaActionMenu(actions, enabled = enabled, tag = "member_actions_${member.id}")
         },
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                listOf(roleNames(member.roles), statusName(member.status)).joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = onEditRoles, enabled = enabled) { Text(stringResource(R.string.members_roles)) }
-                if (member.status != "deactivated") {
-                    TextButton(onClick = onResetCode, enabled = enabled) {
-                        Text(stringResource(R.string.members_reset_code))
-                    }
-                    TextButton(onClick = { onSetActive(false) }, enabled = enabled) {
-                        Text(stringResource(R.string.members_deactivate))
-                    }
-                } else {
-                    TextButton(onClick = { onSetActive(true) }, enabled = enabled) {
-                        Text(stringResource(R.string.members_activate))
-                    }
-                }
-            }
-        }
+        Text(
+            listOf(roleNames(member.roles), statusName(member.status)).joinToString(" · "),
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
+}
+
+/** Rollen, Reset-Code and Deaktivieren/Aktivieren live in the ⋮ menu (SPEC-ui-polish B/C). */
+@Composable
+private fun memberActions(
+    member: MemberDto,
+    onEditRoles: () -> Unit,
+    onSetActive: (Boolean) -> Unit,
+    onResetCode: () -> Unit,
+): List<CpaAction> {
+    val roles = CpaAction(stringResource(R.string.members_roles), "member_roles", onClick = onEditRoles)
+    if (member.status == "deactivated") {
+        return listOf(
+            roles,
+            CpaAction(stringResource(R.string.members_activate), "member_activate") { onSetActive(true) },
+        )
+    }
+    return listOf(
+        roles,
+        CpaAction(stringResource(R.string.members_reset_code), "member_reset_code", onClick = onResetCode),
+        CpaAction(
+            label = stringResource(R.string.members_deactivate),
+            tag = "member_deactivate",
+            destructive = true,
+            confirm =
+                CpaConfirm(
+                    title = stringResource(R.string.members_deactivate_title),
+                    text = stringResource(R.string.members_deactivate_text, member.displayName),
+                    confirmLabel = stringResource(R.string.members_deactivate),
+                ),
+        ) { onSetActive(false) },
+    )
 }
 
 @Composable
@@ -226,6 +255,7 @@ private fun RoleCheckboxes(
 
 @Composable
 private fun InviteDialog(
+    error: String?,
     onDismiss: () -> Unit,
     onInvite: (String, String, Set<String>) -> Unit,
 ) {
@@ -253,6 +283,9 @@ private fun InviteDialog(
                 )
                 Text(stringResource(R.string.members_extra_roles))
                 RoleCheckboxes(roles) { roles = it }
+                if (error != null) {
+                    Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("members_error"))
+                }
             }
         },
         confirmButton = {

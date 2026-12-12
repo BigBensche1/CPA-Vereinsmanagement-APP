@@ -1,5 +1,6 @@
 package de.cpa.verein.feature.members
 
+import androidx.compose.ui.test.assertHeightIsAtMost
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -8,7 +9,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import de.cpa.verein.R
 import de.cpa.verein.core.network.MeResponse
 import de.cpa.verein.core.network.MemberDto
 import de.cpa.verein.feature.home.HomeContent
@@ -89,6 +92,82 @@ class MembersScreensTest {
         compose.onNodeWithTag("member_tokens_1", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithContentDescription("CPA Tokens: 7", useUnmergedTree = true).performClick()
         assertEquals(listOf("1"), opened)
+    }
+
+    @Test
+    fun members_tileStaysCompact_andDeactivateAsksFirst() {
+        val active = mutableListOf<Pair<String, Boolean>>()
+        val resets = mutableListOf<String>()
+        val anna =
+            MemberDto("1", "anna.mustermann@cpa.example", "Anna Mustermann", "active", listOf("MITGLIED", "VORSTAND"))
+        compose.setContent {
+            MembersContent(
+                state = MembersUiState(members = listOf(anna), loading = false, tokenBalances = mapOf("1" to 125)),
+                onBack = {},
+                onInvite = { _, _, _ -> true },
+                onSetRoles = { _, _ -> },
+                onSetActive = { m, a -> active += m.id to a },
+                onResetCode = { resets += it.id },
+                onDismissCode = {},
+                onOpenTokens = {},
+            )
+        }
+        compose.onNodeWithTag("member_anna.mustermann@cpa.example").assertHeightIsAtMost(120.dp)
+
+        compose.onNodeWithTag("member_actions_1").performClick()
+        compose.onNodeWithTag("member_reset_code").performClick()
+        assertEquals(listOf("1"), resets)
+
+        compose.onNodeWithTag("member_actions_1").performClick()
+        compose.onNodeWithTag("member_deactivate").performClick()
+        compose.onNodeWithText("Mitglied deaktivieren?").assertIsDisplayed()
+        compose.onNodeWithTag("member_deactivate_dismiss").performClick()
+        assertEquals(emptyList<Pair<String, Boolean>>(), active)
+
+        compose.onNodeWithTag("member_actions_1").performClick()
+        compose.onNodeWithTag("member_deactivate").performClick()
+        compose.onNodeWithTag("member_deactivate_confirm").performClick()
+        assertEquals(listOf("1" to false), active)
+    }
+
+    @Test
+    fun members_deactivatedMemberCanBeActivatedAgain() {
+        val active = mutableListOf<Pair<String, Boolean>>()
+        val bob = MemberDto("2", "bob@cpa.example", "Bob", "deactivated", listOf("MITGLIED"))
+        compose.setContent {
+            MembersContent(
+                state = MembersUiState(members = listOf(bob), loading = false),
+                onBack = {},
+                onInvite = { _, _, _ -> true },
+                onSetRoles = { _, _ -> },
+                onSetActive = { m, a -> active += m.id to a },
+                onResetCode = {},
+                onDismissCode = {},
+            )
+        }
+        compose.onNodeWithTag("member_actions_2").performClick()
+        compose.onNodeWithTag("member_reset_code").assertDoesNotExist()
+        compose.onNodeWithTag("member_activate").performClick()
+        assertEquals(listOf("2" to true), active)
+    }
+
+    @Test
+    fun members_showsActionErrorsAsSnackbar() {
+        var dismissed = false
+        compose.setContent {
+            MembersContent(
+                state = MembersUiState(loading = false, error = R.string.members_error_last_vorstand),
+                onBack = {},
+                onInvite = { _, _, _ -> true },
+                onSetRoles = { _, _ -> },
+                onSetActive = { _, _ -> },
+                onResetCode = {},
+                onDismissCode = {},
+                onDismissError = { dismissed = true },
+            )
+        }
+        compose.onNodeWithText("Der Verein braucht", substring = true).assertIsDisplayed()
+        compose.waitUntil(10_000) { dismissed }
     }
 
     @Test
