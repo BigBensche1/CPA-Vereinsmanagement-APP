@@ -233,6 +233,9 @@ fun GameDayContent(
             Unit
         }
     }
+    if (canRecord && day != null && recording != null) {
+        RecordingDialogs(day, action, recording, dialogs, onClearError)
+    }
 }
 
 @Composable
