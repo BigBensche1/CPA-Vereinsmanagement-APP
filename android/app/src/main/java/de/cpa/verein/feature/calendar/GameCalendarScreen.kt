@@ -103,7 +103,7 @@ fun GameCalendarContent(
                         start = CpaDimens.ScreenPadding,
                         top = CpaDimens.ScreenPadding,
                         end = CpaDimens.ScreenPadding,
-                        bottom = 88.dp,
+                        bottom = CpaDimens.FabClearance,
                     ),
                 verticalArrangement = Arrangement.spacedBy(CpaDimens.TileGap),
             ) {

@@ -3,7 +3,7 @@
 Plan: [plan-ui-polish.md](plan-ui-polish.md)
 
 - [x] T1 Theme colours and contrast test (S)
-- [ ] T2 Shared components: action menu, placeholders, snackbar (M)
+- [x] T2 Shared components: action menu, placeholders, snackbar (M)
 - [ ] Checkpoint: Foundation
 - [ ] T3 Mitglieder tile (S)
 - [ ] T4 Admin lists: Tätigkeiten, Kategorien, Spielfelder (M)
