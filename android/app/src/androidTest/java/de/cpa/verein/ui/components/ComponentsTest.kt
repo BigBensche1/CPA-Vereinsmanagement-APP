@@ -98,4 +98,59 @@ class ComponentsTest {
         compose.onNodeWithText("Erneut versuchen").performClick()
         assertTrue(retried)
     }
+
+    @Test
+    fun actionMenu_runsPlainActionsAndConfirmsDestructiveOnes() {
+        val calls = mutableListOf<String>()
+        compose.setContent {
+            CpaVereinTheme {
+                CpaActionMenu(
+                    listOf(
+                        CpaAction("Rollen", "a_roles") { calls += "roles" },
+                        CpaAction(
+                            "Deaktivieren",
+                            "a_deactivate",
+                            destructive = true,
+                            confirm =
+                                CpaConfirm(
+                                    "Deaktivieren?",
+                                    "Anna kann sich nicht mehr anmelden.",
+                                    "Deaktivieren",
+                                ),
+                        ) { calls += "deactivate" },
+                    ),
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("Aktionen").performClick()
+        compose.onNodeWithTag("a_roles").performClick()
+        assertEquals(listOf("roles"), calls)
+
+        compose.onNodeWithContentDescription("Aktionen").performClick()
+        compose.onNodeWithTag("a_deactivate").performClick()
+        compose.onNodeWithText("Anna kann sich nicht mehr anmelden.").assertIsDisplayed()
+        compose.onNodeWithTag("a_deactivate_dismiss").performClick()
+        assertEquals(listOf("roles"), calls)
+
+        compose.onNodeWithContentDescription("Aktionen").performClick()
+        compose.onNodeWithTag("a_deactivate").performClick()
+        compose.onNodeWithTag("a_deactivate_confirm").performClick()
+        assertEquals(listOf("roles", "deactivate"), calls)
+    }
+
+    @Test
+    fun loadingState_isAnnouncedForScreenReaders() {
+        compose.setContent { CpaVereinTheme { LoadingState() } }
+        compose.onNodeWithContentDescription("Wird geladen").assertExists()
+    }
+
+    @Test
+    fun scaffold_showsAMessageOnceAsSnackbar() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            CpaVereinTheme { CpaScaffold(title = "Test", tokens = null, message = "Gespeichert") {} }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText("Gespeichert").assertExists()
+    }
 }

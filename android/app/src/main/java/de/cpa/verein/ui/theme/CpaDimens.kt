@@ -12,4 +12,7 @@ object CpaDimens {
 
     /** Corner radius of tiles and cards. */
     val TileCorner = 12.dp
+
+    /** Bottom padding of lists with an Extended FAB, so the last entry stays visible above it. */
+    val FabClearance = 88.dp
 }

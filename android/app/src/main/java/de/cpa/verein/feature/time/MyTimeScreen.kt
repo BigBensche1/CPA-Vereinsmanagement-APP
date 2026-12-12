@@ -180,10 +180,12 @@ private fun Stat(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        // Smaller than a headline and one line, so "120 Std 45 Min" fits half of a 320dp screen.
         Text(
             value,
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
             modifier = Modifier.testTag(tag),
         )
     }

@@ -114,7 +114,7 @@ fun StockListContent(
                         start = CpaDimens.ScreenPadding,
                         top = CpaDimens.ScreenPadding,
                         end = CpaDimens.ScreenPadding,
-                        bottom = 88.dp,
+                        bottom = CpaDimens.FabClearance,
                     ),
                 verticalArrangement = Arrangement.spacedBy(CpaDimens.TileGap),
             ) {
@@ -165,7 +165,7 @@ fun StockListContent(
                         OutlinedButton(
                             onClick = onOpenPacking,
                             modifier = Modifier.fillMaxWidth().testTag("stock_packing"),
-                        ) { Text(stringResource(R.string.packing_title)) }
+                        ) { Text(stringResource(R.string.packing_open)) }
                     }
                 }
                 if (onShowArchived != null || onOpenCategories != null) {
