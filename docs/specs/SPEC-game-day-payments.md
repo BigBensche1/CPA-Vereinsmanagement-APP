@@ -1,6 +1,6 @@
 # Spec: game fee on the game day, borrower tile colours, closed marker, multi-item reservation
 
-Status: DRAFT 2026-12-13 (Benji's decisions from 2026-12-12 are built in; open questions at the end)
+Status: APPROVED 2026-12-13 via Benji's answers (see "Decisions" at the end; his decisions from 2026-12-12 are built in)
 Builds on [SPEC-game-day](SPEC-game-day.md) and [SPEC-reservations](SPEC-reservations.md). Follow-ups from `tasks/todo-game-day.md` and `tasks/todo-reservations.md`.
 
 ## Objective
@@ -10,7 +10,7 @@ Four improvements Benji asked for after testing the game day:
 1. **Game fee on the hand-out page.** Everyone signed up for the game pays the game price at the field, so every signed-up member gets a tile, also without gear. The amount is game price × (1 + guests) plus the lending fees. "bezahlt" covers it.
 2. **Smaller borrower tiles with a colour.** At least 3 tiles per row, each showing the state at a glance.
 3. **Closed marker.** When a game day was closed with the button, show who closed it and when, on the game-day screen and on the game in the Spielkalender.
-4. **Reserve several items at once.** The "Ausrüstung reservieren" pop-up lists the items with a quantity field next to each one. Tapping an item shows its details.
+4. **Reserve several items at once.** The "Ausrüstung reservieren" pop-up lists the items with − / + buttons next to each one. Tapping an item shows its details in a small pop-up.
 
 ### User stories
 
@@ -22,7 +22,7 @@ Four improvements Benji asked for after testing the game day:
    - **green** "fertig": everything is paid and all gear is back, or the member reserved no gear.
    The colour always comes with the word, so it doesn't depend on colour alone.
 4. As **any member**, I see "Abgeschlossen von Benji, 13.12. 18:30" on a game day that was closed with the button. In the Spielkalender, such a game has an "Abgeschlossen" marker. A game day that closed automatically at the end of the next day just shows "Abgeschlossen".
-5. As a **member**, I tap "Ausrüstung reservieren", confirm the fee notice as today, and see all reservable items grouped by category (category chips stay). Each row has the item and a **quantity field** (0 to what's free). My existing reservations are filled in. Below the list I see the total lending fee. **Speichern** saves all rows in one go. Setting a row to 0 cancels that reservation.
+5. As a **member**, I tap "Ausrüstung reservieren", confirm the fee notice as today, and see all reservable items grouped by category (category chips stay). Each row has the item and **− quantity +** buttons (0 to what's free). My existing reservations are filled in. Below the list I see the total lending fee. **Speichern** saves all rows in one go. Setting a row to 0 cancels that reservation.
 6. As a member, I tap an item's name in that list and a small pop-up shows its details: category, item no., joule (weapons), value, lending price and how many are free for this game.
 7. As **Vorstand**, I use the same pop-up when I reserve for a member from the packing list.
 
@@ -72,7 +72,7 @@ game_day_game_payments  game_id FK games (restrict), member_id FK members (restr
 
 - **Backend**: game fee owed and paid with guests, guests changed after the tick reopens the line, member without gear gets a tile, no tile without price and gear; status open/out/done for each case in story 3; closed marker after manual close, gone after reopen, absent after auto close; batch save happy path, 0 removes, one failing row saves nothing, parallel batch for the last unit; matrix test for the new routes.
 - **Android unit**: status colour and label per state, totals.
-- **Android UI**: 3 tiles per row at 320 dp, colour label shown; game fee line tick and "Alles bezahlt"; marker on calendar tile and game-day header; multi-item dialog: type quantities in two rows, save sends both, row set to 0 sends 0, tap item opens info pop-up.
+- **Android UI**: 3 tiles per row at 320 dp, colour label shown; game fee line tick and "Alles bezahlt"; marker on calendar tile and game-day header; multi-item dialog: set quantities in two rows with +, save sends both, row set to 0 sends 0, tap item opens info pop-up.
 - **Screenshots**: tile grid, borrower dialog with game fee, reserve dialog, item info pop-up, calendar with marker.
 
 ## Boundaries
@@ -90,7 +90,7 @@ game_day_game_payments  game_id FK games (restrict), member_id FK members (restr
 5. A member reserves two different items in one save; setting one to 0 later cancels it.
 6. All tests pass in CI; screenshots show the new screens.
 
-## Open Questions
+## Decisions (Benji, 2026-12-13)
 
-1. **Item info on tap:** a small pop-up inside the reserve dialog (assumed), or jump to the full item page?
-2. **Quantity field:** a number field you type into (assumed, as you wrote), or keep the − / + buttons next to it as well?
+1. Tapping an item in the reserve list opens a **small pop-up** with its details.
+2. The quantity is set with **− / +** on each item row (no typing field).
