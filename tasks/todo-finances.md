@@ -16,5 +16,6 @@ Plan: [plan-finances.md](plan-finances.md)
 - [ ] Game-day income: choose the account per booking (Benji, 2026-12-13). When the Kassenwart books a
       game day's money from the suggestion tile, they choose whether it goes to the Barkasse or the
       Vereinskonto, and can split it: the Kassenwart enters how much of the amount goes to each account.
-      Today the suggestion always books to the Barkasse. Open: split per part (game fees and lending
-      fees each) or one split for the whole game day; how a Storno of a split booking re-offers the amount.
+      Today the suggestion always books to the Barkasse. The split is set separately for each part
+      (Benji, 2026-12-13): game fees (Spielgebühr) and lending fees (Leihgebühr) each get their own
+      Barkasse/Vereinskonto amounts. Open: how a Storno of a split booking re-offers the amount.
