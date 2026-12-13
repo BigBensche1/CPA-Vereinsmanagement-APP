@@ -1,7 +1,7 @@
 # Implementation Plan: game fee, tile colours, closed marker, multi-item reservation
 
 Spec: [docs/specs/SPEC-game-day-payments.md](../docs/specs/SPEC-game-day-payments.md)
-Status: DRAFT 2026-12-13. Tracker: `tasks/todo-game-day-payments.md`.
+Status: APPROVED by Benji 2026-12-13. Tracker: `tasks/todo-game-day-payments.md`.
 
 ## Overview
 
