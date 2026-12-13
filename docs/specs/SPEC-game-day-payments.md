@@ -62,7 +62,7 @@ game_day_game_payments  game_id FK games (restrict), member_id FK members (restr
 
 | Method & path | Change |
 |---|---|
-| `GET /gameday/games/{gameId}` | borrowers include every signed-up member with something to pay; each borrower gets `gameFee` `{persons, priceCents, feeCents, paid}` (or null) and `status` (`open` / `out` / `done`); `feeCents` = game fee + gear; `closedBy` (name) and `closedAt` when closed manually |
+| `GET /gameday/games/{gameId}` | borrowers include every signed-up member with something to pay; each borrower gets `gameFee` `{persons, priceCents, feeCents, paid}` (or null) and `status` (`open` / `out` / `done`); `feeCents` = game fee + gear; the header `game` carries `gameDayClosed` (below) |
 | `PUT`/`DELETE /gameday/games/{gameId}/payments/{memberId}/game` | new: tick / untick the game fee line |
 | `PUT`/`DELETE /gameday/games/{gameId}/payments/{memberId}` | "Alles bezahlt" now includes the game fee line |
 | `GET /calendar/games`, `GET /calendar/games/{id}` | new field `gameDayClosed` `{by, at}` or null (manual close only) |
