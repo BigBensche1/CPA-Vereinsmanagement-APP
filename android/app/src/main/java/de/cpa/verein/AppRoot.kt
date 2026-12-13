@@ -30,6 +30,12 @@ import de.cpa.verein.feature.calendar.GameDetailRoute
 import de.cpa.verein.feature.calendar.GameDetailScreen
 import de.cpa.verein.feature.calendar.GameFormRoute
 import de.cpa.verein.feature.calendar.GameFormScreen
+import de.cpa.verein.feature.finances.BookingFormRoute
+import de.cpa.verein.feature.finances.BookingFormScreen
+import de.cpa.verein.feature.finances.FinanceCategoriesRoute
+import de.cpa.verein.feature.finances.FinanceCategoriesScreen
+import de.cpa.verein.feature.finances.FinancesRoute
+import de.cpa.verein.feature.finances.FinancesScreen
 import de.cpa.verein.feature.gameday.GameDayRoute
 import de.cpa.verein.feature.gameday.GameDayScreen
 import de.cpa.verein.feature.home.HomeContent
@@ -161,6 +167,7 @@ private fun LoggedInNavigation(
                         HomeDestination.CALENDAR -> nav.navigate(GameCalendarRoute)
                         HomeDestination.TIME -> nav.navigate(TimeRoute)
                         HomeDestination.INVENTORY -> nav.navigate(StockListRoute)
+                        HomeDestination.FINANCE -> nav.navigate(FinancesRoute)
                         HomeDestination.MEMBERS -> nav.navigate(MembersRoute)
                         HomeDestination.PROFILE -> nav.navigate(ProfileRoute)
                     }
@@ -244,6 +251,22 @@ private fun LoggedInNavigation(
         }
         composable<ItemFormRoute> {
             if (session.can("inventory.write")) ItemFormScreen(onBack = { nav.popBackStack() }, tokens = tokens)
+        }
+        composable<FinancesRoute> {
+            if (session.can("finance.read")) {
+                FinancesScreen(
+                    onBack = { nav.popBackStack() },
+                    tokens = tokens,
+                    onNewBooking = if (session.can("finance.write")) ({ nav.navigate(BookingFormRoute) }) else null,
+                    onOpenCategories = { nav.navigate(FinanceCategoriesRoute) },
+                )
+            }
+        }
+        composable<FinanceCategoriesRoute> {
+            if (session.can("finance.write")) FinanceCategoriesScreen(onBack = { nav.popBackStack() }, tokens = tokens)
+        }
+        composable<BookingFormRoute> {
+            if (session.can("finance.write")) BookingFormScreen(onDone = { nav.popBackStack() }, tokens = tokens)
         }
         composable<MembersRoute> {
             // Guard for deep links / stale back stacks: the server checks again anyway.

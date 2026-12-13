@@ -42,3 +42,28 @@ export async function financeCategoryId(
   if (!found) throw new Error(`no finance category ${type} ${name}`);
   return found.id;
 }
+
+export const BOOKINGS = "/api/v1/finances/bookings";
+export const SUMMARY = "/api/v1/finances/summary";
+
+export type Booking = {
+  id: string;
+  kind: string;
+  account: string;
+  toAccount: string | null;
+  amountCents: number;
+  bookedOn: string;
+  categoryId: string | null;
+  categoryName: string | null;
+  note: string | null;
+  gameId: string | null;
+  createdByName: string | null;
+  cancelledAt: string | null;
+  cancelledByName: string | null;
+};
+
+export type Summary = {
+  balances: { VEREINSKONTO: number; BARKASSE: number };
+  incomeCents: number;
+  expenseCents: number;
+};
