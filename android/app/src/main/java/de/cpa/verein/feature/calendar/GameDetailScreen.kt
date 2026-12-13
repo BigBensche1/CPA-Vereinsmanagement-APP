@@ -109,7 +109,7 @@ fun GameDetailScreen(
                 ReserveUi(
                     availability = availability,
                     action = reserveAction,
-                    onReserve = reserveViewModel::reserve,
+                    onSave = reserveViewModel::saveAll,
                     onCancel = reserveViewModel::cancel,
                     onClearError = reserveViewModel::clearError,
                 )
@@ -252,7 +252,7 @@ fun GameDetailContent(
             items = reservable,
             action = reserve.action,
             onDismiss = { reserving = false },
-            onConfirm = { itemId, quantity -> reserve.onReserve(itemId, quantity) { reserving = false } },
+            onSave = { lines -> reserve.onSave(lines) { reserving = false } },
         )
     }
     if (game != null && onSignUp != null && editing) {

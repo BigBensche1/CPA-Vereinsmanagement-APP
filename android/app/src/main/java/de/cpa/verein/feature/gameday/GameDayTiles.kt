@@ -25,6 +25,7 @@ import de.cpa.verein.R
 import de.cpa.verein.core.network.BorrowerDto
 import de.cpa.verein.core.network.BorrowerItemDto
 import de.cpa.verein.core.network.GameDayDto
+import de.cpa.verein.feature.calendar.closedByText
 import de.cpa.verein.feature.calendar.formatDateTime
 import de.cpa.verein.feature.inventory.formatEuro
 import de.cpa.verein.ui.components.CpaListTile
@@ -48,8 +49,11 @@ fun GameDayStatusTile(
     day: GameDayDto,
     showPinMissing: Boolean,
 ) {
+    val closedBy = day.game.gameDayClosed
     val status =
-        if (day.closed) {
+        if (closedBy != null) {
+            closedByText(closedBy)
+        } else if (day.closed) {
             stringResource(R.string.gameday_closed)
         } else {
             stringResource(R.string.gameday_open_until, formatDateTime(day.closesAt))

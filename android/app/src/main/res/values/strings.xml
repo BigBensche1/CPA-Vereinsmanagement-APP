@@ -386,6 +386,10 @@
     <string name="reservation_confirm_ok">Bestätigen</string>
     <string name="reservation_confirm_cancel">Abbrechen</string>
     <string name="reservation_free">%1$d frei</string>
+    <string name="reservation_info">Details anzeigen</string>
+    <string name="reservation_info_category">Kategorie</string>
+    <string name="reservation_info_free">Frei für dieses Spiel</string>
+    <string name="reservation_info_close">Schließen</string>
     <string name="reservation_all">Alle</string>
     <string name="reservation_total">Gesamt: %1$d Stück</string>
     <string name="reservation_less">Weniger</string>
@@ -424,6 +428,8 @@
     <string name="gameday_title">Spieltag</string>
     <string name="gameday_open">Spieltag öffnen</string>
     <string name="gameday_closed">Abgeschlossen</string>
+    <string name="gameday_closed_by">Abgeschlossen von %1$s, %2$s</string>
+    <string name="gameday_closed_at">Abgeschlossen am %1$s</string>
     <string name="gameday_open_until">Offen bis %1$s</string>
     <string name="gameday_pin_set_by">PIN festgelegt von %1$s, %2$s</string>
     <string name="gameday_pin_missing">Noch keine Tages-PIN festgelegt.</string>

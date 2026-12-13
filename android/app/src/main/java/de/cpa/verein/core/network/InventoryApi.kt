@@ -98,6 +98,16 @@ interface InventoryApi {
         @Body body: ReserveRequest,
     ): ReservationDto
 
+    /**
+     * Sets several reservations for one game in one go (SPEC-game-day-payments story 5); quantity 0
+     * cancels a line. All lines are saved or none.
+     */
+    @PUT("inventory/games/{id}/reservations")
+    suspend fun saveReservations(
+        @Path("id") gameId: String,
+        @Body body: ReserveBatchRequest,
+    ): List<SavedReservationDto>
+
     /** Cancels my reservation (Vorstand: anyone's). */
     @DELETE("inventory/reservations/{id}")
     suspend fun cancelReservation(
@@ -141,6 +151,27 @@ data class ReserveRequest(
     val memberId: String? = null,
 )
 
+/** One line of a batch reservation: the item and the quantity I want in total (0 = none). */
+@Serializable
+data class ReserveLineDto(
+    val itemId: String,
+    val quantity: Int,
+)
+
+@Serializable
+data class ReserveBatchRequest(
+    val lines: List<ReserveLineDto>,
+    val memberId: String? = null,
+)
+
+/** A saved line; [id] is null when quantity 0 removed the reservation. */
+@Serializable
+data class SavedReservationDto(
+    val id: String? = null,
+    val itemId: String,
+    val quantity: Int,
+)
+
 @Serializable
 data class ReservationDto(
     val id: String,
@@ -174,6 +205,8 @@ data class ReservableItemDto(
     val name: String,
     val categoryName: String,
     val lendingPriceCents: Int = 0,
+    val valueCents: Int = 0,
+    val joule: Double? = null,
     val inStock: Int,
     val free: Int,
     val myReservation: MyReservationDto? = null,
