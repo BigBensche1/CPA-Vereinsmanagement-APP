@@ -41,7 +41,7 @@ class HomeTilesTest {
     @Test
     fun kassenwartAlsoSeesFinance() {
         assertEquals(
-            listOf("calendar", "time", "inventory", "profile", "announcements", "helpbox", "finance"),
+            listOf("calendar", "time", "inventory", "finance", "profile", "announcements", "helpbox"),
             ids(kassenwart),
         )
     }
@@ -74,7 +74,7 @@ class HomeTilesTest {
     @Test
     fun onlyBuiltModulesCanBeOpened() {
         assertEquals(
-            listOf("calendar", "time", "inventory", "members", "profile"),
+            listOf("calendar", "time", "inventory", "finance", "members", "profile"),
             HOME_TILES.filter { it.destination != null }.map { it.id },
         )
     }
