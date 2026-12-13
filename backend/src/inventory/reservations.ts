@@ -14,6 +14,7 @@ import {
   packingList,
   removeReservation,
   saveReservation,
+  saveReservations,
 } from "./reservations-service.js";
 
 const IdParam = z.object({ id: z.uuid() });
@@ -108,4 +109,36 @@ export const inventoryGameRoutes = securedRouter()
     requirePermission("inventory.write"),
     validate("param", IdParam),
     async (c) => c.json(await packingList(c.var.db, c.req.valid("param").id)),
+  )
+  // Several reservations at once (SPEC-game-day-payments); quantity 0 removes.
+  .put(
+    "/:id/reservations",
+    requirePermission("inventory.reserve"),
+    validate("param", IdParam),
+    validate(
+      "json",
+      z.object({
+        lines: z
+          .array(z.object({ itemId: z.uuid(), quantity: z.number().int().min(0).max(9999) }))
+          .min(1)
+          .max(200)
+          .refine((l) => new Set(l.map((x) => x.itemId)).size === l.length, {
+            message: "Jeder Artikel nur einmal.",
+          }),
+        memberId: z.uuid().optional(),
+      }),
+    ),
+    async (c) => {
+      const { db, config, member } = c.var;
+      const { memberId, lines } = c.req.valid("json");
+      const who = await target(c, memberId);
+      const saved = await saveReservations(db, {
+        gameId: c.req.valid("param").id,
+        lines,
+        ...who,
+        by: member.id,
+        now: config.now(),
+      });
+      return c.json(saved);
+    },
   );

@@ -19,6 +19,7 @@ import {
   reservationClosed,
   reservationNotFound,
 } from "./errors.js";
+import { ApiError } from "../errors.js";
 import { outstandingSql } from "./outstanding.js";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
@@ -58,65 +59,129 @@ async function reservedFor(tx: Tx | Db, gameId: string, itemId: string, exceptMe
   return row?.n ?? 0;
 }
 
+type SaveArgs = {
+  gameId: string;
+  memberId: string;
+  by: string;
+  privileged: boolean;
+  now: Date;
+};
+
+/** Checks the game is open for reservations and the member is signed up. */
+async function assertCanReserve(tx: Tx, args: SaveArgs) {
+  const [game] = await tx.select().from(games).where(eq(games.id, args.gameId));
+  if (!game) throw gameNotFound();
+  assertOpen(game, args.now, args.privileged);
+  const [signup] = await tx
+    .select({ gameId: gameSignups.gameId })
+    .from(gameSignups)
+    .where(and(eq(gameSignups.gameId, args.gameId), eq(gameSignups.memberId, args.memberId)));
+  if (!signup) throw notSignedUpForGame();
+}
+
+/** Locks the item row, so parallel reservations and stock changes of it wait for this one. */
+async function lockItem(tx: Tx, itemId: string) {
+  const [locked] = await tx
+    .select({ item: inventoryItems, categoryActive: inventoryCategories.active })
+    .from(inventoryItems)
+    .innerJoin(inventoryCategories, eq(inventoryItems.categoryId, inventoryCategories.id))
+    .where(eq(inventoryItems.id, itemId))
+    .for("update", { of: inventoryItems });
+  if (!locked) throw itemNotFound();
+  return locked;
+}
+
+/** Sets the member's quantity of a locked item for the game; 0 removes the reservation. */
+async function saveLine(
+  tx: Tx,
+  args: SaveArgs & { itemId: string; quantity: number },
+  locked: Awaited<ReturnType<typeof lockItem>>,
+) {
+  const mine = and(
+    eq(inventoryReservations.gameId, args.gameId),
+    eq(inventoryReservations.itemId, args.itemId),
+    eq(inventoryReservations.memberId, args.memberId),
+  );
+  if (args.quantity === 0) {
+    await tx.delete(inventoryReservations).where(mine);
+    return undefined;
+  }
+  if (locked.item.archivedAt || !locked.categoryActive) throw itemNotReservable();
+  const others = await reservedFor(tx, args.gameId, args.itemId, args.memberId);
+  const free = Math.max(0, locked.item.qtyInStock - others);
+  if (args.quantity > free) throw notEnoughAvailable(free);
+  const [saved] = await tx
+    .insert(inventoryReservations)
+    .values({
+      gameId: args.gameId,
+      itemId: args.itemId,
+      memberId: args.memberId,
+      quantity: args.quantity,
+      createdBy: args.by,
+    })
+    .onConflictDoUpdate({
+      target: [
+        inventoryReservations.gameId,
+        inventoryReservations.itemId,
+        inventoryReservations.memberId,
+      ],
+      set: { quantity: args.quantity },
+    })
+    .returning();
+  return saved!;
+}
+
 /**
  * Creates or changes a member's reservation of an item for a game. The item row is locked, so two
  * members can't both get the last unit and a parallel stock change waits for this one.
  */
 export async function saveReservation(
   db: Db,
-  args: {
-    gameId: string;
-    itemId: string;
-    memberId: string;
-    quantity: number;
-    by: string;
-    privileged: boolean;
-    now: Date;
-  },
+  args: SaveArgs & { itemId: string; quantity: number },
 ) {
   return db.transaction(async (tx: Tx) => {
-    const [locked] = await tx
-      .select({ item: inventoryItems, categoryActive: inventoryCategories.active })
-      .from(inventoryItems)
-      .innerJoin(inventoryCategories, eq(inventoryItems.categoryId, inventoryCategories.id))
-      .where(eq(inventoryItems.id, args.itemId))
-      .for("update", { of: inventoryItems });
-    if (!locked) throw itemNotFound();
+    const locked = await lockItem(tx, args.itemId);
     if (locked.item.archivedAt || !locked.categoryActive) throw itemNotReservable();
+    await assertCanReserve(tx, args);
+    return (await saveLine(tx, args, locked))!;
+  });
+}
 
-    const [game] = await tx.select().from(games).where(eq(games.id, args.gameId));
-    if (!game) throw gameNotFound();
-    assertOpen(game, args.now, args.privileged);
-
-    const [signup] = await tx
-      .select({ gameId: gameSignups.gameId })
-      .from(gameSignups)
-      .where(and(eq(gameSignups.gameId, args.gameId), eq(gameSignups.memberId, args.memberId)));
-    if (!signup) throw notSignedUpForGame();
-
-    const others = await reservedFor(tx, args.gameId, args.itemId, args.memberId);
-    const free = Math.max(0, locked.item.qtyInStock - others);
-    if (args.quantity > free) throw notEnoughAvailable(free);
-
-    const [saved] = await tx
-      .insert(inventoryReservations)
-      .values({
-        gameId: args.gameId,
-        itemId: args.itemId,
-        memberId: args.memberId,
-        quantity: args.quantity,
-        createdBy: args.by,
+/**
+ * Saves several of a member's reservations for one game at once (SPEC-game-day-payments story 5):
+ * quantity 0 removes. All or nothing; an error names the item. Items are locked in id order, so two
+ * parallel batches can't deadlock. Returns the member's reservations for the game afterwards.
+ */
+export async function saveReservations(
+  db: Db,
+  args: SaveArgs & { lines: { itemId: string; quantity: number }[] },
+) {
+  return db.transaction(async (tx: Tx) => {
+    await assertCanReserve(tx, args);
+    const lines = [...args.lines].sort((a, b) => a.itemId.localeCompare(b.itemId));
+    for (const line of lines) {
+      const locked = await lockItem(tx, line.itemId);
+      try {
+        await saveLine(tx, { ...args, ...line }, locked);
+      } catch (e) {
+        if (e instanceof ApiError)
+          throw new ApiError(e.status, e.code, `${locked.item.name}: ${e.message}`);
+        throw e;
+      }
+    }
+    return tx
+      .select({
+        id: inventoryReservations.id,
+        itemId: inventoryReservations.itemId,
+        quantity: inventoryReservations.quantity,
       })
-      .onConflictDoUpdate({
-        target: [
-          inventoryReservations.gameId,
-          inventoryReservations.itemId,
-          inventoryReservations.memberId,
-        ],
-        set: { quantity: args.quantity },
-      })
-      .returning();
-    return saved!;
+      .from(inventoryReservations)
+      .where(
+        and(
+          eq(inventoryReservations.gameId, args.gameId),
+          eq(inventoryReservations.memberId, args.memberId),
+        ),
+      );
   });
 }
 
