@@ -10,3 +10,7 @@ Plan: [plan-cpa-tokens.md](plan-cpa-tokens.md)
 - [x] T5 App: Tokens – alle Mitglieder + member detail (M)
 - [x] T6 App: book and cancel (M)
 - [ ] Checkpoint: cpa-tokens complete
+
+## Follow-up to-dos
+
+- [ ] New token earning logic (Benji 2026-12-13): replace today's rule (1 token per 3 hours on the member's total, floor(total minutes / 180)). The new logic is still to be defined by Benji; needs a short spec before building (open: does the change apply to past hours too, or only from a start date?).
