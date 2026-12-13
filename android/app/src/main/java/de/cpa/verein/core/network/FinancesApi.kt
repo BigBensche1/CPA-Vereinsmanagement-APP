@@ -2,7 +2,12 @@ package de.cpa.verein.core.network
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.PATCH
+import retrofit2.http.POST
+import retrofit2.http.Path
 import retrofit2.http.Query
 
 /** Finanzen (SPEC-finances): Kassenwart books, Vorstand reads. Amounts are euro cents. */
@@ -23,10 +28,45 @@ interface FinancesApi {
         @Query("month") month: String? = null,
     ): List<FinanceBookingDto>
 
+    @POST("finances/bookings")
+    suspend fun book(
+        @Body body: FinanceBookingRequest,
+    ): FinanceBookingDto
+
+    @POST("finances/bookings/{id}/cancel")
+    suspend fun cancel(
+        @Path("id") id: String,
+    ): FinanceBookingDto
+
+    @GET("finances/gameday-suggestions")
+    suspend fun gameDaySuggestions(): List<GameDaySuggestionDto>
+
+    @POST("finances/gameday-suggestions/{gameId}")
+    suspend fun bookGameDay(
+        @Path("gameId") gameId: String,
+    )
+
     @GET("finances/categories")
     suspend fun categories(
         @Query("all") all: Boolean? = null,
     ): List<FinanceCategoryDto>
+
+    @POST("finances/categories")
+    suspend fun createCategory(
+        @Body body: FinanceCategoryRequest,
+    ): FinanceCategoryDto
+
+    @PATCH("finances/categories/{id}")
+    suspend fun updateCategory(
+        @Path("id") id: String,
+        @Body body: CategoryPatch,
+    ): FinanceCategoryDto
+
+    /** Only unused, non-system categories (else CATEGORY_IN_USE / SYSTEM_CATEGORY). */
+    @DELETE("finances/categories/{id}")
+    suspend fun deleteCategory(
+        @Path("id") id: String,
+    )
 }
 
 @Serializable
@@ -73,4 +113,35 @@ data class FinanceCategoryDto(
     val active: Boolean,
     val systemKey: String? = null,
     val inUse: Boolean = false,
+)
+
+/** Income/expense need [categoryId]; a transfer needs [toAccount]; null fields are left out. */
+@Serializable
+data class FinanceBookingRequest(
+    val kind: String,
+    val account: String,
+    val toAccount: String? = null,
+    val amountCents: Long,
+    /** "YYYY-MM-DD" */
+    val bookedOn: String,
+    val categoryId: String? = null,
+    val note: String? = null,
+)
+
+/** A closed game day whose paid fees are not booked yet; a booked or 0 part is 0. */
+@Serializable
+data class GameDaySuggestionDto(
+    val gameId: String,
+    /** ISO instant */
+    val startsAt: String,
+    val fieldName: String,
+    val gameFeesCents: Long,
+    val lendingFeesCents: Long,
+)
+
+@Serializable
+data class FinanceCategoryRequest(
+    /** "INCOME" or "EXPENSE" */
+    val type: String,
+    val name: String,
 )

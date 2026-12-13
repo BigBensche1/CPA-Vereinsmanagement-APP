@@ -14,6 +14,7 @@ import de.cpa.verein.core.network.FinanceBalancesDto
 import de.cpa.verein.core.network.FinanceBookingDto
 import de.cpa.verein.core.network.FinanceCategoryDto
 import de.cpa.verein.core.network.FinanceSummaryDto
+import de.cpa.verein.core.network.GameDaySuggestionDto
 import de.cpa.verein.ui.theme.CpaVereinTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -69,6 +70,7 @@ class FinancesTest {
         filter: FinanceFilter = FinanceFilter(),
         bookings: FinancesData = data,
         filters: MutableList<FinanceFilter> = mutableListOf(),
+        actions: FinanceActions? = null,
     ) = compose.setContent {
         CpaVereinTheme {
             FinancesContent(
@@ -76,6 +78,7 @@ class FinancesTest {
                 onBack = {},
                 onRetry = {},
                 onFilter = { filters += it },
+                actions = actions,
                 currentMonth = YearMonth.of(2026, 12),
             )
         }
@@ -171,5 +174,55 @@ class FinancesTest {
         show(filter = FinanceFilter(kind = "OPENING"), bookings = data.copy(bookings = emptyList()))
         scrollTo("state_empty")
         compose.onNodeWithText("Keine Buchungen für diesen Filter.").assertIsDisplayed()
+    }
+
+    private val suggestion = GameDaySuggestionDto("g1", "2026-12-14T09:00:00Z", "Waldfeld", 18000, 6500)
+
+    @Test
+    fun vorstandSeesNoBookingActions() {
+        show(bookings = data.copy(suggestions = listOf(suggestion)))
+        compose.onNodeWithTag("finance_new_booking").assertDoesNotExist()
+        compose.onNodeWithTag("finance_suggestion_g1").assertDoesNotExist()
+        scrollTo("finance_booking_b1")
+        compose.onNodeWithTag("finance_actions_b1", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun kassenwartCancelsAfterConfirming() {
+        val cancelled = mutableListOf<FinanceBookingDto>()
+        var opened = 0
+        show(actions = FinanceActions({ opened++ }, { cancelled += it }, {}))
+        compose.onNodeWithTag("finance_new_booking").performClick()
+        assertEquals(1, opened)
+        scrollTo("finance_booking_b1")
+        compose.onNodeWithTag("finance_actions_b1", useUnmergedTree = true).performClick()
+        compose.onNodeWithTag("finance_cancel_b1").performClick()
+        compose.onNodeWithText("Buchung stornieren?").assertIsDisplayed()
+        compose.onNodeWithText("Stornieren").performClick()
+        assertEquals(listOf(income), cancelled)
+        // Already cancelled bookings have no menu.
+        scrollTo("finance_booking_b2")
+        compose.onNodeWithTag("finance_actions_b2", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun kassenwartBooksAGameDay() {
+        val booked = mutableListOf<GameDaySuggestionDto>()
+        show(bookings = data.copy(suggestions = listOf(suggestion)), actions = FinanceActions({}, {}, { booked += it }))
+        scrollTo("finance_suggestion_g1")
+        compose.onNodeWithText("Spieltag 14.12.2026", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Spielgebühren 180,00 €", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Leihgebühren 65,00 €", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("finance_suggestion_book_g1", useUnmergedTree = true).performClick()
+        assertEquals(listOf(suggestion), booked)
+    }
+
+    @Test
+    fun kassenwartOpensCategoriesFromTheMenu() {
+        var opened = 0
+        show(actions = FinanceActions({}, {}, {}, { opened++ }))
+        compose.onNodeWithTag("finance_menu").performClick()
+        compose.onNodeWithTag("finance_open_categories").performClick()
+        assertEquals(1, opened)
     }
 }

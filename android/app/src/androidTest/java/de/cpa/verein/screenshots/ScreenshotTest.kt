@@ -25,6 +25,7 @@ import de.cpa.verein.core.network.FinanceBookingDto
 import de.cpa.verein.core.network.FinanceCategoryDto
 import de.cpa.verein.core.network.FinanceSummaryDto
 import de.cpa.verein.core.network.GameAvailabilityDto
+import de.cpa.verein.core.network.GameDaySuggestionDto
 import de.cpa.verein.core.network.GameDto
 import de.cpa.verein.core.network.GameFieldDto
 import de.cpa.verein.core.network.GameRolesDto
@@ -74,6 +75,13 @@ import de.cpa.verein.feature.calendar.RolesUi
 import de.cpa.verein.feature.calendar.RolesUiState
 import de.cpa.verein.feature.calendar.SignupAdmin
 import de.cpa.verein.feature.calendar.toInput
+import de.cpa.verein.feature.finances.BookingFormContent
+import de.cpa.verein.feature.finances.BookingFormUiState
+import de.cpa.verein.feature.finances.BookingInput
+import de.cpa.verein.feature.finances.FinanceActions
+import de.cpa.verein.feature.finances.FinanceCategoriesContent
+import de.cpa.verein.feature.finances.FinanceCategoriesUiState
+import de.cpa.verein.feature.finances.FinanceCategoryActions
 import de.cpa.verein.feature.finances.FinanceFilter
 import de.cpa.verein.feature.finances.FinancesContent
 import de.cpa.verein.feature.finances.FinancesData
@@ -1156,6 +1164,77 @@ class ScreenshotTest {
                 onFilter = {},
                 tokens = TokenChipState(4, {}),
                 currentMonth = java.time.YearMonth.of(2026, 12),
+            )
+        }
+
+    @Test
+    fun bookingForm() =
+        shoot("49-buchung") {
+            BookingFormContent(
+                BookingFormUiState(
+                    today = java.time.LocalDate.of(2026, 12, 13),
+                    input =
+                        BookingInput(
+                            kind = "EXPENSE",
+                            account = "BARKASSE",
+                            amount = "45,80",
+                            date = java.time.LocalDate.of(2026, 12, 12),
+                            categoryId = "e1",
+                            note = "Getränke Spieltag",
+                        ),
+                    categories = listOf(FinanceCategoryDto("e1", "EXPENSE", "Verpflegung", 4, true)),
+                    loaded = true,
+                ),
+                onBack = {},
+                onChange = {},
+                onSave = {},
+                onRetry = {},
+                tokens = TokenChipState(4, {}),
+            )
+        }
+
+    @Test
+    fun gameDayIncome() =
+        shoot("50-spieltag-einnahmen") {
+            FinancesContent(
+                FinancesUiState(
+                    data =
+                        FinancesData(
+                            FinanceSummaryDto(FinanceBalancesDto(124550, 8000), 18000, 25000),
+                            financeBookings.drop(1),
+                            emptyList(),
+                            listOf(GameDaySuggestionDto("g1", "2026-12-14T09:00:00Z", "Waldfeld", 18000, 6500)),
+                        ),
+                    loading = false,
+                ),
+                onBack = {},
+                onRetry = {},
+                onFilter = {},
+                tokens = TokenChipState(4, {}),
+                actions = FinanceActions({}, {}, {}),
+                currentMonth = java.time.YearMonth.of(2026, 12),
+            )
+        }
+
+    @Test
+    fun financeCategories() =
+        shoot("51-finanz-kategorien") {
+            FinanceCategoriesContent(
+                state =
+                    FinanceCategoriesUiState(
+                        categories =
+                            listOf(
+                                FinanceCategoryDto("i1", "INCOME", "Mitgliedsbeitrag", 1, true, inUse = true),
+                                FinanceCategoryDto("i2", "INCOME", "Spielgebühr", 2, true, "GAME_FEE"),
+                                FinanceCategoryDto("i3", "INCOME", "Leihgebühr", 3, true, "LENDING_FEE"),
+                                FinanceCategoryDto("i4", "INCOME", "Spende", 4, false),
+                            ),
+                        loading = false,
+                    ),
+                onBack = {},
+                onType = {},
+                actions = FinanceCategoryActions({ true }, { _, _ -> true }, { _, _ -> }, { _, _ -> }, {}),
+                tokens = TokenChipState(4, {}),
             )
         }
 }
