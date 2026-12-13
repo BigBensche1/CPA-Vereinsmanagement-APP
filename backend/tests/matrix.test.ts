@@ -77,6 +77,11 @@ const ENDPOINTS: { method: string; path: string; access: Access }[] = [
     path: "/api/v1/inventory/games/:id/reservations",
     access: "inventory.write",
   },
+  {
+    method: "PUT",
+    path: "/api/v1/inventory/games/:id/reservations",
+    access: "inventory.reserve",
+  },
   // Game day (SPEC-game-day): borrowers and writes additionally need the day PIN (tests/gameday).
   { method: "GET", path: "/api/v1/gameday/games/:id", access: "calendar.read" },
   { method: "PUT", path: "/api/v1/gameday/games/:id/pin", access: "inventory.write" },

@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -41,6 +42,7 @@ class HandOutTest {
     private val handedOut = mutableListOf<Triple<String, String, Int>>()
     private val returned = mutableListOf<Pair<String, ReturnRequest>>()
     private val paid = mutableListOf<Triple<String, String?, Boolean>>()
+    private val gamePaid = mutableListOf<Pair<String, Boolean>>()
     private var closed = 0
 
     private fun show(day: () -> GameDayDto) {
@@ -69,6 +71,7 @@ class HandOutTest {
                                 done()
                             },
                             onPaid = { m, i, p -> paid += Triple(m, i, p) },
+                            onGamePaid = { m, p -> gamePaid += m to p },
                             onClose = { done ->
                                 closed++
                                 done()
@@ -99,6 +102,16 @@ class HandOutTest {
         compose.onNodeWithTag("borrower_scroll").performScrollToNode(hasTestTag("paid_all_m1"))
         compose.onNodeWithTag("paid_all_m1").performClick()
         assertEquals(listOf(Triple("m1", "i1", true), Triple("m1", null, true)), paid)
+    }
+
+    @Test
+    fun memberWithoutGearPaysTheGameFee() {
+        show { Samples.day }
+        openBorrower("m3")
+        compose.onNodeWithTag("game_fee_m3").assertTextEquals("3× 15 € (1 + 2 Gäste) · 45 € · offen")
+        compose.onNodeWithTag("paid_game_m3").performClick()
+        assertEquals(listOf("m3" to true), gamePaid)
+        compose.onNodeWithTag("borrower_extra").assertIsDisplayed()
     }
 
     @Test
