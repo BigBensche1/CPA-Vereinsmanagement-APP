@@ -30,6 +30,8 @@ import de.cpa.verein.feature.calendar.GameDetailRoute
 import de.cpa.verein.feature.calendar.GameDetailScreen
 import de.cpa.verein.feature.calendar.GameFormRoute
 import de.cpa.verein.feature.calendar.GameFormScreen
+import de.cpa.verein.feature.finances.BookingFormRoute
+import de.cpa.verein.feature.finances.BookingFormScreen
 import de.cpa.verein.feature.finances.FinancesRoute
 import de.cpa.verein.feature.finances.FinancesScreen
 import de.cpa.verein.feature.gameday.GameDayRoute
@@ -249,7 +251,16 @@ private fun LoggedInNavigation(
             if (session.can("inventory.write")) ItemFormScreen(onBack = { nav.popBackStack() }, tokens = tokens)
         }
         composable<FinancesRoute> {
-            if (session.can("finance.read")) FinancesScreen(onBack = { nav.popBackStack() }, tokens = tokens)
+            if (session.can("finance.read")) {
+                FinancesScreen(
+                    onBack = { nav.popBackStack() },
+                    tokens = tokens,
+                    onNewBooking = if (session.can("finance.write")) ({ nav.navigate(BookingFormRoute) }) else null,
+                )
+            }
+        }
+        composable<BookingFormRoute> {
+            if (session.can("finance.write")) BookingFormScreen(onDone = { nav.popBackStack() }, tokens = tokens)
         }
         composable<MembersRoute> {
             // Guard for deep links / stale back stacks: the server checks again anyway.

@@ -44,5 +44,14 @@ fun kindLabel(kind: String): Int =
         else -> R.string.finance_kind_opening
     }
 
+/** One booking's type, for the form: "Einnahme", "Ausgabe", "Umbuchung", "Anfangsbestand". */
+@StringRes
+fun singularKindLabel(kind: String): Int =
+    when (kind) {
+        "INCOME" -> R.string.finance_one_income
+        "EXPENSE" -> R.string.finance_one_expense
+        else -> kindLabel(kind)
+    }
+
 /** Filter chips for the booking type, in display order. */
 val FINANCE_KINDS = listOf("INCOME", "EXPENSE", "TRANSFER", "OPENING")

@@ -4,10 +4,12 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.cpa.verein.R
 import de.cpa.verein.core.network.FinanceBookingDto
 import de.cpa.verein.core.network.FinanceCategoryDto
 import de.cpa.verein.core.network.FinanceSummaryDto
 import de.cpa.verein.core.network.FinancesApi
+import de.cpa.verein.core.network.GameDaySuggestionDto
 import de.cpa.verein.core.network.apiErrorCode
 import de.cpa.verein.feature.time.loadError
 import kotlinx.coroutines.CancellationException
@@ -40,6 +42,7 @@ data class FinancesData(
     val summary: FinanceSummaryDto,
     val bookings: List<FinanceBookingDto>,
     val categories: List<FinanceCategoryDto>,
+    val suggestions: List<GameDaySuggestionDto> = emptyList(),
 )
 
 data class FinancesUiState(
@@ -47,6 +50,10 @@ data class FinancesUiState(
     val data: FinancesData? = null,
     val loading: Boolean = true,
     @param:StringRes val error: Int? = null,
+    /** An action is running (Storno, game-day booking). */
+    val busy: Boolean = false,
+    /** Result of the last action, shown once as a snackbar. */
+    @param:StringRes val message: Int? = null,
 )
 
 /** Finanzen overview: balances, filtered bookings and sums (SPEC-finances stories 1, 5, 7). */
@@ -84,7 +91,8 @@ class FinancesViewModel
                                 val summary = async { api.summary(f.account, f.kind, f.categoryId, month) }
                                 val bookings = async { api.bookings(f.account, f.kind, f.categoryId, month) }
                                 val categories = async { api.categories(all = true) }
-                                FinancesData(summary.await(), bookings.await(), categories.await())
+                                val suggestions = async { api.gameDaySuggestions() }
+                                FinancesData(summary.await(), bookings.await(), categories.await(), suggestions.await())
                             }
                         _state.update { it.copy(data = data, loading = false) }
                     } catch (e: CancellationException) {
@@ -93,5 +101,36 @@ class FinancesViewModel
                         _state.update { it.copy(error = loadError(e.apiErrorCode()), loading = false) }
                     }
                 }
+        }
+
+        /** Storno (Kassenwart): the booking stays listed, struck through, and stops counting. */
+        fun cancel(booking: FinanceBookingDto) = perform(R.string.finance_cancel_done) { api.cancel(booking.id) }
+
+        /** Books a game day's paid fees as Einnahmen to the Barkasse. */
+        fun bookGameDay(suggestion: GameDaySuggestionDto) =
+            perform(R.string.finance_gameday_done) { api.bookGameDay(suggestion.gameId) }
+
+        fun messageShown() = _state.update { it.copy(message = null) }
+
+        private fun perform(
+            @StringRes done: Int,
+            block: suspend () -> Unit,
+        ) {
+            if (_state.value.busy) return
+            _state.update { it.copy(busy = true) }
+            viewModelScope.launch {
+                try {
+                    block()
+                    _state.update { it.copy(message = done) }
+                    reload()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    _state.update { it.copy(message = financeError(e.apiErrorCode())) }
+                    reload()
+                } finally {
+                    _state.update { it.copy(busy = false) }
+                }
+            }
         }
     }

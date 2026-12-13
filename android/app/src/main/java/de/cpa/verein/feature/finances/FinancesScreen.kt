@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -43,9 +44,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.cpa.verein.R
 import de.cpa.verein.core.network.FinanceBookingDto
 import de.cpa.verein.core.network.FinanceCategoryDto
+import de.cpa.verein.core.network.GameDaySuggestionDto
 import de.cpa.verein.feature.time.CLUB_ZONE
 import de.cpa.verein.feature.time.formatDay
 import de.cpa.verein.feature.time.formatMonth
+import de.cpa.verein.feature.tokens.formatBookingDay
+import de.cpa.verein.ui.components.CpaAction
+import de.cpa.verein.ui.components.CpaActionMenu
+import de.cpa.verein.ui.components.CpaButton
+import de.cpa.verein.ui.components.CpaConfirm
 import de.cpa.verein.ui.components.CpaFilterChip
 import de.cpa.verein.ui.components.CpaListTile
 import de.cpa.verein.ui.components.CpaScaffold
@@ -60,6 +67,7 @@ import java.time.YearMonth
 fun FinancesScreen(
     onBack: () -> Unit,
     tokens: TokenChipState?,
+    onNewBooking: (() -> Unit)?,
     viewModel: FinancesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -70,8 +78,17 @@ fun FinancesScreen(
         onRetry = viewModel::reload,
         onFilter = viewModel::setFilter,
         tokens = tokens,
+        actions = onNewBooking?.let { FinanceActions(it, viewModel::cancel, viewModel::bookGameDay) },
+        onMessageShown = viewModel::messageShown,
     )
 }
+
+/** What the Kassenwart can do on the overview; null for the read-only Vorstand. */
+data class FinanceActions(
+    val onNewBooking: () -> Unit,
+    val onCancel: (FinanceBookingDto) -> Unit,
+    val onBookGameDay: (GameDaySuggestionDto) -> Unit,
+)
 
 /**
  * "Finanzen": the two balance tiles (tap one to filter by that account), type/category/month
@@ -84,9 +101,27 @@ fun FinancesContent(
     onRetry: () -> Unit,
     onFilter: (FinanceFilter) -> Unit,
     tokens: TokenChipState? = null,
+    actions: FinanceActions? = null,
+    onMessageShown: () -> Unit = {},
     currentMonth: YearMonth = YearMonth.now(CLUB_ZONE),
 ) {
-    CpaScaffold(title = stringResource(R.string.finance_title), tokens = tokens, onBack = onBack) { padding ->
+    CpaScaffold(
+        title = stringResource(R.string.finance_title),
+        tokens = tokens,
+        onBack = onBack,
+        message = state.message?.let { stringResource(it) },
+        onMessageShown = onMessageShown,
+        floatingActionButton = {
+            if (actions != null) {
+                ExtendedFloatingActionButton(
+                    onClick = actions.onNewBooking,
+                    icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+                    text = { Text(stringResource(R.string.finance_new_booking)) },
+                    modifier = Modifier.testTag("finance_new_booking"),
+                )
+            }
+        },
+    ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             val data = state.data
             if (state.loading && data != null) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -102,7 +137,14 @@ fun FinancesContent(
                 else -> {
                     LazyColumn(
                         modifier = Modifier.testTag("finance_list"),
-                        contentPadding = PaddingValues(CpaDimens.ScreenPadding),
+                        // Room for the FAB below the last tile (SPEC-ui-polish).
+                        contentPadding =
+                            PaddingValues(
+                                start = CpaDimens.ScreenPadding,
+                                top = CpaDimens.ScreenPadding,
+                                end = CpaDimens.ScreenPadding,
+                                bottom = CpaDimens.ScreenPadding + if (actions != null) 88.dp else 0.dp,
+                            ),
                         verticalArrangement = Arrangement.spacedBy(CpaDimens.TileGap),
                     ) {
                         state.error?.let { error ->
@@ -117,10 +159,23 @@ fun FinancesContent(
                                 onFilter(state.filter.copy(account = if (state.filter.account == it) null else it))
                             }
                         }
+                        if (actions != null) {
+                            items(data.suggestions, key = { "s_${it.gameId}" }) { suggestion ->
+                                GameDaySuggestionTile(
+                                    suggestion,
+                                    enabled = !state.busy,
+                                ) { actions.onBookGameDay(suggestion) }
+                            }
+                        }
                         item { KindChips(state.filter, onFilter) }
                         item { CategoryAndMonth(state.filter, data.categories, currentMonth, onFilter) }
                         item { SumsTile(data.summary.incomeCents, data.summary.expenseCents) }
-                        bookingList(data.bookings, filtered = state.filter.isActive)
+                        bookingList(
+                            data.bookings,
+                            filtered = state.filter.isActive,
+                            onCancel = actions?.onCancel,
+                            busy = state.busy,
+                        )
                     }
                 }
             }
@@ -312,6 +367,8 @@ private fun SumColumn(
 private fun LazyListScope.bookingList(
     bookings: List<FinanceBookingDto>,
     filtered: Boolean,
+    onCancel: ((FinanceBookingDto) -> Unit)?,
+    busy: Boolean,
 ) {
     if (bookings.isEmpty()) {
         item {
@@ -320,12 +377,18 @@ private fun LazyListScope.bookingList(
             )
         }
     }
-    items(bookings, key = { it.id }) { BookingTile(it) }
+    items(bookings, key = { it.id }) { booking ->
+        BookingTile(booking, onCancel = if (booking.cancelledAt == null) onCancel else null, busy = busy)
+    }
 }
 
 /** One booking: amount and category (or type), date and account, note; struck through when cancelled. */
 @Composable
-internal fun BookingTile(booking: FinanceBookingDto) {
+internal fun BookingTile(
+    booking: FinanceBookingDto,
+    onCancel: ((FinanceBookingDto) -> Unit)? = null,
+    busy: Boolean = false,
+) {
     val cancelled = booking.cancelledAt != null
     val what = booking.categoryName ?: stringResource(kindLabel(booking.kind))
     val accounts =
@@ -338,6 +401,34 @@ internal fun BookingTile(booking: FinanceBookingDto) {
         title = "${formatBookingAmount(booking)} · $what",
         subtitle = "${formatDay(booking.bookedOn)} · $accounts",
         modifier = Modifier.testTag("finance_booking_${booking.id}"),
+        trailing = {
+            if (onCancel != null) {
+                CpaActionMenu(
+                    actions =
+                        listOf(
+                            CpaAction(
+                                label = stringResource(R.string.finance_cancel),
+                                tag = "finance_cancel_${booking.id}",
+                                destructive = true,
+                                confirm =
+                                    CpaConfirm(
+                                        title = stringResource(R.string.finance_cancel_title),
+                                        text =
+                                            stringResource(
+                                                R.string.finance_cancel_text,
+                                                formatBookingAmount(booking),
+                                                what,
+                                            ),
+                                        confirmLabel = stringResource(R.string.finance_cancel),
+                                    ),
+                                onClick = { onCancel(booking) },
+                            ),
+                        ),
+                    enabled = !busy,
+                    tag = "finance_actions_${booking.id}",
+                )
+            }
+        },
     ) {
         val decoration = if (cancelled) TextDecoration.LineThrough else null
         booking.note?.let {
@@ -352,5 +443,31 @@ internal fun BookingTile(booking: FinanceBookingDto) {
                 modifier = Modifier.testTag("finance_cancelled_${booking.id}"),
             )
         }
+    }
+}
+
+/** A closed game day with paid fees not booked yet; one tap books them to the Barkasse. */
+@Composable
+private fun GameDaySuggestionTile(
+    suggestion: GameDaySuggestionDto,
+    enabled: Boolean,
+    onBook: () -> Unit,
+) {
+    CpaListTile(
+        title = stringResource(R.string.finance_gameday_title, formatBookingDay(suggestion.startsAt)),
+        subtitle = suggestion.fieldName,
+        modifier = Modifier.testTag("finance_suggestion_${suggestion.gameId}"),
+    ) {
+        if (suggestion.gameFeesCents > 0) {
+            Text(stringResource(R.string.finance_gameday_game_fees, formatMoney(suggestion.gameFeesCents)))
+        }
+        if (suggestion.lendingFeesCents > 0) {
+            Text(stringResource(R.string.finance_gameday_lending_fees, formatMoney(suggestion.lendingFeesCents)))
+        }
+        CpaButton(
+            onClick = onBook,
+            enabled = enabled,
+            modifier = Modifier.padding(top = 4.dp).testTag("finance_suggestion_book_${suggestion.gameId}"),
+        ) { Text(stringResource(R.string.finance_gameday_book)) }
     }
 }
