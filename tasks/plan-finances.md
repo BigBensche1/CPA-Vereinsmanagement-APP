@@ -1,7 +1,7 @@
 # Implementation Plan: Finanzen
 
 Spec: [docs/specs/SPEC-finances.md](../docs/specs/SPEC-finances.md)
-Status: DRAFT 2026-12-13, awaiting Benji's approval. Tracker: `tasks/todo-finances.md`.
+Status: APPROVED 2026-12-13 by Benji. Tracker: `tasks/todo-finances.md`.
 
 ## Overview
 
