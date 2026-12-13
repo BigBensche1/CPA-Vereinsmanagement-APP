@@ -109,8 +109,10 @@ describe("game day: day PIN and access", () => {
       {
         memberId: borrower.member.id,
         displayName: "Bert Borger",
+        gameFee: null,
         feeCents: 3000,
         paid: null,
+        status: "open",
         items: [
           expect.objectContaining({
             itemId: item.id,

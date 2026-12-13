@@ -99,6 +99,16 @@ const ENDPOINTS: { method: string; path: string; access: Access }[] = [
     path: "/api/v1/gameday/games/:id/payments/:memberId/items/:itemId",
     access: "calendar.read",
   },
+  {
+    method: "PUT",
+    path: "/api/v1/gameday/games/:id/payments/:memberId/game",
+    access: "calendar.read",
+  },
+  {
+    method: "DELETE",
+    path: "/api/v1/gameday/games/:id/payments/:memberId/game",
+    access: "calendar.read",
+  },
   { method: "POST", path: "/api/v1/gameday/games/:id/close", access: "calendar.read" },
   { method: "DELETE", path: "/api/v1/gameday/lendings/:id", access: "calendar.read" },
   { method: "POST", path: "/api/v1/gameday/lendings/:id/return", access: "calendar.read" },

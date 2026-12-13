@@ -11,6 +11,14 @@ const mySignupGuests = (memberId: string) =>
     number | null
   >`(select s."guests" from "game_signups" s where s."game_id" = "games"."id" and s."member_id" = ${memberId})`;
 
+/** Manual close of the game day (SPEC-game-day-payments): when, and the closer's name. */
+const closedAt = sql<
+  Date | string | null
+>`(select d."closed_at" from "game_days" d where d."game_id" = "games"."id")`;
+const closedBy = sql<
+  string | null
+>`(select m."display_name" from "game_days" d join "members" m on m."id" = d."closed_by" where d."game_id" = "games"."id")`;
+
 /** Last moment members may sign up, change or cancel: the deadline, or else the game's start. */
 export function effectiveDeadline(game: { signupDeadline: Date | null; startsAt: Date }): Date {
   return game.signupDeadline ?? game.startsAt;
@@ -28,11 +36,13 @@ type GameRow = {
   field: { id: string; name: string; address: string; notes: string | null };
   signedUpCount: number;
   myGuests: number | null;
+  closedAt: Date | string | null;
+  closedBy: string | null;
 };
 
 /** API shape of a game as every member sees it (no names, see SPEC-calendar decision 4). */
 function toGame(row: GameRow, now: Date) {
-  const { myGuests, cancelledAt, ...rest } = row;
+  const { myGuests, cancelledAt, closedAt, closedBy, ...rest } = row;
   const cancelled = cancelledAt !== null;
   return {
     ...rest,
@@ -40,6 +50,8 @@ function toGame(row: GameRow, now: Date) {
     full: row.maxPlayers !== null && row.signedUpCount >= row.maxPlayers,
     signupOpen: !cancelled && now < effectiveDeadline(row),
     mySignup: myGuests === null ? null : { guests: myGuests },
+    /** Only when the game day was closed with the button; automatic closes have no marker. */
+    gameDayClosed: closedAt === null ? null : { by: closedBy, at: new Date(closedAt) },
   };
 }
 
@@ -57,6 +69,8 @@ function selectGames(db: Db, memberId: string) {
       field: { id: fields.id, name: fields.name, address: fields.address, notes: fields.notes },
       signedUpCount,
       myGuests: mySignupGuests(memberId),
+      closedAt,
+      closedBy,
     })
     .from(games)
     .innerJoin(fields, eq(games.fieldId, fields.id));
