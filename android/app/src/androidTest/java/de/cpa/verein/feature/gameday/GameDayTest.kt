@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import de.cpa.verein.R
+import de.cpa.verein.core.network.GameDayClosedDto
 import de.cpa.verein.core.network.GameDayDto
 import de.cpa.verein.feature.calendar.GameDetailContent
 import de.cpa.verein.feature.tokens.LoadUiState
@@ -148,6 +149,17 @@ class GameDayTest {
         compose.onNodeWithTag("gameday_set_pin").assertDoesNotExist()
         compose.onNodeWithTag("gameday_reopen").performClick()
         assertEquals(1, reopened)
+    }
+
+    @Test
+    fun manualCloseShowsWhoClosedIt() {
+        val day =
+            GameDaySamples.unlocked.copy(
+                closed = true,
+                game = GameDaySamples.game.copy(gameDayClosed = GameDayClosedDto("2026-12-13T17:30:00.000Z", "Benji")),
+            )
+        show(day, isVorstand = true)
+        compose.onNodeWithText("Abgeschlossen von Benji, SO 13.12.2026, 18:30 Uhr").assertIsDisplayed()
     }
 
     @Test

@@ -424,6 +424,8 @@
     <string name="gameday_title">Spieltag</string>
     <string name="gameday_open">Spieltag öffnen</string>
     <string name="gameday_closed">Abgeschlossen</string>
+    <string name="gameday_closed_by">Abgeschlossen von %1$s, %2$s</string>
+    <string name="gameday_closed_at">Abgeschlossen am %1$s</string>
     <string name="gameday_open_until">Offen bis %1$s</string>
     <string name="gameday_pin_set_by">PIN festgelegt von %1$s, %2$s</string>
     <string name="gameday_pin_missing">Noch keine Tages-PIN festgelegt.</string>

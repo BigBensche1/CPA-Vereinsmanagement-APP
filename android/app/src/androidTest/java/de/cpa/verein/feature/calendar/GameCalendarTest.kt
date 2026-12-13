@@ -1,5 +1,8 @@
 package de.cpa.verein.feature.calendar
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
@@ -10,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import de.cpa.verein.core.network.GameDayClosedDto
 import de.cpa.verein.core.network.GameDto
 import de.cpa.verein.core.network.GameFieldDto
 import de.cpa.verein.core.network.MySignupDto
@@ -109,5 +113,31 @@ class GameCalendarTest {
         compose.onNodeWithContentDescription("Karte", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("game_open_map", useUnmergedTree = true).performClick()
         assertEquals(listOf("Achleiten 10, 4381 St. Nikola"), maps)
+    }
+
+    @Test
+    fun closedGameDayShowsMarkerInListAndDetail() {
+        val closed = game.copy(gameDayClosed = GameDayClosedDto(at = "2026-12-12T17:30:00.000Z", by = "Benji"))
+        var detail by mutableStateOf(false)
+        compose.setContent {
+            CpaVereinTheme {
+                if (detail) {
+                    GameDetailContent(LoadUiState(data = closed, loading = false), onBack = {}, onRetry = {})
+                } else {
+                    GameCalendarContent(
+                        GameListUiState(games = LoadUiState(data = listOf(closed, cancelled), loading = false)),
+                        onBack = {},
+                        onRetry = {},
+                        onShowPast = {},
+                        onOpenGame = {},
+                    )
+                }
+            }
+        }
+        compose.onNodeWithTag("badge_gameday_closed", useUnmergedTree = true).assertIsDisplayed()
+        detail = true
+        compose
+            .onNodeWithTag("game_closed_by", useUnmergedTree = true)
+            .assertTextEquals("Abgeschlossen von Benji, SA 12.12.2026, 18:30 Uhr")
     }
 }
