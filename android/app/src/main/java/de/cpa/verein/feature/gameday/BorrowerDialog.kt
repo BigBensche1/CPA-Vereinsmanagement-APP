@@ -198,7 +198,7 @@ private fun GameFeeRow(
             1 -> stringResource(R.string.gameday_persons_guest)
             else -> stringResource(R.string.gameday_persons_guests, guests)
         }
-    val state = stringResource(if (fee.paid != null) R.string.gameday_paid_word else R.string.gameday_open)
+    val state = stringResource(if (fee.paid != null) R.string.gameday_paid_word else R.string.gameday_unpaid_word)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Checkbox(
             checked = fee.paid != null,
