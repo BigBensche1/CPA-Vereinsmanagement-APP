@@ -17,3 +17,12 @@ export const systemCategory = () =>
     "SYSTEM_CATEGORY",
     "Diese Kategorie wird für die Spieltag-Einnahmen gebraucht. Umbenennen geht, löschen oder deaktivieren nicht.",
   );
+export const categoryInactive = () =>
+  new ApiError(400, "CATEGORY_INACTIVE", "Diese Kategorie ist deaktiviert.");
+export const categoryWrongType = () =>
+  new ApiError(400, "CATEGORY_WRONG_TYPE", "Die Kategorie passt nicht zur Buchungsart.");
+export const futureDate = () =>
+  new ApiError(400, "FUTURE_DATE", "Das Datum darf nicht in der Zukunft liegen.");
+export const bookingNotFound = () => new ApiError(404, "NOT_FOUND", "Buchung nicht gefunden.");
+export const alreadyCancelled = () =>
+  new ApiError(409, "ALREADY_CANCELLED", "Diese Buchung ist schon storniert.");
