@@ -1,7 +1,7 @@
 # Implementation Plan: game roles Orga, Leitung, Aufbau
 
 Spec: [docs/specs/SPEC-game-roles.md](../docs/specs/SPEC-game-roles.md)
-Status: DRAFT 2026-12-13, awaiting Benji's approval. Tracker: `tasks/todo-game-roles.md`.
+Status: APPROVED by Benji 2026-12-13. Tracker: `tasks/todo-game-roles.md`.
 
 ## Overview
 
