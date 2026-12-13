@@ -1,6 +1,6 @@
 # Spec: Finanzen (Ausgaben, Einnahmen, Vereinskonto, Barkasse)
 
-Status: APPROVED 2026-12-13 via Benji's answers (see "Decisions")
+Status: DONE 2026-12-13 (merged in PR 90, phone check OK). Follow-up: [SPEC-gameday-split](SPEC-gameday-split.md)
 Module `finances` from the [capability map](CAPABILITY-MAP.md). Builds on [SPEC-game-day](SPEC-game-day.md) and [SPEC-game-day-payments](SPEC-game-day-payments.md) (the "bezahlt" ticks).
 
 ## Objective
