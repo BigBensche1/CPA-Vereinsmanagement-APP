@@ -7,6 +7,7 @@ import { meRoutes } from "./members/me.js";
 import { memberRoutes } from "./members/routes.js";
 import { fieldRoutes } from "./calendar/fields.js";
 import { gameRoutes } from "./calendar/games.js";
+import { gameRoleRoutes, pickerMemberRoutes } from "./calendar/roles.js";
 import { signupRoutes } from "./calendar/signups.js";
 import { gameDayRoutes, lendingRoutes } from "./gameday/routes.js";
 import { categoryRoutes } from "./inventory/categories.js";
@@ -68,6 +69,8 @@ export function createApp(db: Db, config: Partial<AppConfig> & Pick<AppConfig, "
   app.route("/time", overviewRoutes);
   app.route("/calendar/fields", fieldRoutes);
   app.route("/calendar/games", gameRoutes);
+  app.route("/calendar/games", gameRoleRoutes); // /calendar/games/:id/roles/:role (SPEC-game-roles)
+  app.route("/calendar/members", pickerMemberRoutes);
   app.route("/calendar/games", signupRoutes); // /calendar/games/:id/signup // /time/overview, /time/members/:id/entries
 
   app.route("/inventory/categories", categoryRoutes);
