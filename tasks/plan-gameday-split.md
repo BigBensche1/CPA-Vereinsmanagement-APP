@@ -1,6 +1,7 @@
 # Implementation Plan: game-day income split
 
 Spec: [SPEC-gameday-split](../docs/specs/SPEC-gameday-split.md) (APPROVED 2026-12-13)
+Status: APPROVED 2026-12-13
 
 ## Overview
 
