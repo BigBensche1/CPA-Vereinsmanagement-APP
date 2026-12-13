@@ -68,6 +68,7 @@ fun GameDetailScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val signup by viewModel.signup.collectAsStateWithLifecycle()
     val members by viewModel.members.collectAsStateWithLifecycle()
+    val roles by viewModel.roles.collectAsStateWithLifecycle()
     val availability by reserveViewModel.state.collectAsStateWithLifecycle()
     val reserveAction by reserveViewModel.action.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -118,6 +119,13 @@ fun GameDetailScreen(
             },
         onOpenGameDay = onOpenGameDay,
         gameDayAlways = gameDayAlways,
+        roles =
+            RolesUi(
+                state = roles,
+                onLoadMembers = viewModel::loadPickerMembers,
+                onSave = viewModel::saveRole,
+                onClearError = viewModel::clearRolesError,
+            ),
     )
 }
 
@@ -141,6 +149,7 @@ fun GameDetailContent(
     reserve: ReserveUi? = null,
     onOpenGameDay: (() -> Unit)? = null,
     gameDayAlways: Boolean = false,
+    roles: RolesUi? = null,
     today: LocalDate = clubToday(),
 ) {
     val game = state.data
@@ -152,6 +161,7 @@ fun GameDetailContent(
     // The member the Vorstand signs up or changes; isChange false for a new sign-up.
     var adminTarget by remember { mutableStateOf<Pair<SignupDto, Boolean>?>(null) }
     var removing by remember { mutableStateOf<SignupDto?>(null) }
+    var editingRole by rememberSaveable { mutableStateOf<GameRole?>(null) }
     CpaScaffold(
         title = game?.let { formatGameDay(it.startsAt) } ?: stringResource(R.string.calendar_game),
         tokens = tokens,
@@ -211,6 +221,20 @@ fun GameDetailContent(
                                     onClick = onOpenGameDay,
                                     modifier = Modifier.fillMaxWidth().testTag("game_day_open"),
                                 ) { Text(stringResource(R.string.gameday_open)) }
+                            }
+                        }
+                        val gameRoles = game.roles
+                        if (roles != null && gameRoles != null && !game.cancelled) {
+                            item(key = "roles") {
+                                HelferTile(
+                                    gameRoles,
+                                    onEdit =
+                                        { role: GameRole ->
+                                            roles.onClearError()
+                                            roles.onLoadMembers()
+                                            editingRole = role
+                                        }.takeIf { game.rolesEditable },
+                                )
                             }
                         }
                         gameDetails(game)
@@ -299,6 +323,17 @@ fun GameDetailContent(
                 },
             )
         }
+    }
+    val role = editingRole
+    val currentRoles = game?.roles
+    if (role != null && roles != null && currentRoles != null) {
+        RolePickerDialog(
+            role = role,
+            current = currentRoles.holders(role),
+            state = roles.state,
+            onDismiss = { editingRole = null },
+            onSave = { ids -> roles.onSave(role, ids) { editingRole = null } },
+        )
     }
     if (leaving) {
         LeaveDialog(
