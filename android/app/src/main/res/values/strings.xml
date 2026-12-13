@@ -476,7 +476,7 @@
     <string name="gameday_persons_alone">ohne Gäste</string>
     <string name="gameday_persons_guests">1 + %1$d Gäste</string>
     <string name="gameday_persons_guest">1 + 1 Gast</string>
-    <string name="gameday_open">offen</string>
+    <string name="gameday_unpaid_word">offen</string>
     <string name="gameday_paid_word">bezahlt</string>
     <string name="gameday_line_open">%1$d× · %2$s · offen</string>
     <string name="gameday_line_paid">%1$d× · %2$s · bezahlt</string>
