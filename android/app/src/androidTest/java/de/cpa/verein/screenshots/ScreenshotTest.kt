@@ -79,6 +79,9 @@ import de.cpa.verein.feature.finances.BookingFormContent
 import de.cpa.verein.feature.finances.BookingFormUiState
 import de.cpa.verein.feature.finances.BookingInput
 import de.cpa.verein.feature.finances.FinanceActions
+import de.cpa.verein.feature.finances.FinanceCategoriesContent
+import de.cpa.verein.feature.finances.FinanceCategoriesUiState
+import de.cpa.verein.feature.finances.FinanceCategoryActions
 import de.cpa.verein.feature.finances.FinanceFilter
 import de.cpa.verein.feature.finances.FinancesContent
 import de.cpa.verein.feature.finances.FinancesData
@@ -1210,6 +1213,28 @@ class ScreenshotTest {
                 tokens = TokenChipState(4, {}),
                 actions = FinanceActions({}, {}, {}),
                 currentMonth = java.time.YearMonth.of(2026, 12),
+            )
+        }
+
+    @Test
+    fun financeCategories() =
+        shoot("51-finanz-kategorien") {
+            FinanceCategoriesContent(
+                state =
+                    FinanceCategoriesUiState(
+                        categories =
+                            listOf(
+                                FinanceCategoryDto("i1", "INCOME", "Mitgliedsbeitrag", 1, true, inUse = true),
+                                FinanceCategoryDto("i2", "INCOME", "Spielgebühr", 2, true, "GAME_FEE"),
+                                FinanceCategoryDto("i3", "INCOME", "Leihgebühr", 3, true, "LENDING_FEE"),
+                                FinanceCategoryDto("i4", "INCOME", "Spende", 4, false),
+                            ),
+                        loading = false,
+                    ),
+                onBack = {},
+                onType = {},
+                actions = FinanceCategoryActions({ true }, { _, _ -> true }, { _, _ -> }, { _, _ -> }, {}),
+                tokens = TokenChipState(4, {}),
             )
         }
 }

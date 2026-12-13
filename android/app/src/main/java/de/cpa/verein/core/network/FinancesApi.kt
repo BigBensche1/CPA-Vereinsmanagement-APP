@@ -3,7 +3,9 @@ package de.cpa.verein.core.network
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -48,6 +50,23 @@ interface FinancesApi {
     suspend fun categories(
         @Query("all") all: Boolean? = null,
     ): List<FinanceCategoryDto>
+
+    @POST("finances/categories")
+    suspend fun createCategory(
+        @Body body: FinanceCategoryRequest,
+    ): FinanceCategoryDto
+
+    @PATCH("finances/categories/{id}")
+    suspend fun updateCategory(
+        @Path("id") id: String,
+        @Body body: CategoryPatch,
+    ): FinanceCategoryDto
+
+    /** Only unused, non-system categories (else CATEGORY_IN_USE / SYSTEM_CATEGORY). */
+    @DELETE("finances/categories/{id}")
+    suspend fun deleteCategory(
+        @Path("id") id: String,
+    )
 }
 
 @Serializable
@@ -118,4 +137,11 @@ data class GameDaySuggestionDto(
     val fieldName: String,
     val gameFeesCents: Long,
     val lendingFeesCents: Long,
+)
+
+@Serializable
+data class FinanceCategoryRequest(
+    /** "INCOME" or "EXPENSE" */
+    val type: String,
+    val name: String,
 )

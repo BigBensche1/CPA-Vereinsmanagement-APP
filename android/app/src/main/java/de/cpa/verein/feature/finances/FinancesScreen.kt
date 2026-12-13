@@ -68,6 +68,7 @@ fun FinancesScreen(
     onBack: () -> Unit,
     tokens: TokenChipState?,
     onNewBooking: (() -> Unit)?,
+    onOpenCategories: () -> Unit,
     viewModel: FinancesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -78,7 +79,7 @@ fun FinancesScreen(
         onRetry = viewModel::reload,
         onFilter = viewModel::setFilter,
         tokens = tokens,
-        actions = onNewBooking?.let { FinanceActions(it, viewModel::cancel, viewModel::bookGameDay) },
+        actions = onNewBooking?.let { FinanceActions(it, viewModel::cancel, viewModel::bookGameDay, onOpenCategories) },
         onMessageShown = viewModel::messageShown,
     )
 }
@@ -88,6 +89,7 @@ data class FinanceActions(
     val onNewBooking: () -> Unit,
     val onCancel: (FinanceBookingDto) -> Unit,
     val onBookGameDay: (GameDaySuggestionDto) -> Unit,
+    val onOpenCategories: () -> Unit = {},
 )
 
 /**
@@ -111,6 +113,18 @@ fun FinancesContent(
         onBack = onBack,
         message = state.message?.let { stringResource(it) },
         onMessageShown = onMessageShown,
+        actions = {
+            if (actions != null) {
+                CpaActionMenu(
+                    listOf(
+                        CpaAction(stringResource(R.string.finance_categories_title), "finance_open_categories") {
+                            actions.onOpenCategories()
+                        },
+                    ),
+                    tag = "finance_menu",
+                )
+            }
+        },
         floatingActionButton = {
             if (actions != null) {
                 ExtendedFloatingActionButton(
@@ -143,7 +157,7 @@ fun FinancesContent(
                                 start = CpaDimens.ScreenPadding,
                                 top = CpaDimens.ScreenPadding,
                                 end = CpaDimens.ScreenPadding,
-                                bottom = CpaDimens.ScreenPadding + if (actions != null) 88.dp else 0.dp,
+                                bottom = if (actions != null) CpaDimens.FabClearance else CpaDimens.ScreenPadding,
                             ),
                         verticalArrangement = Arrangement.spacedBy(CpaDimens.TileGap),
                     ) {
