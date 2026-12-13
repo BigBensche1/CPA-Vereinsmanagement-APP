@@ -23,6 +23,7 @@ import de.cpa.verein.core.network.FieldDto
 import de.cpa.verein.core.network.GameAvailabilityDto
 import de.cpa.verein.core.network.GameDto
 import de.cpa.verein.core.network.GameFieldDto
+import de.cpa.verein.core.network.GameRolesDto
 import de.cpa.verein.core.network.ItemCategoryDto
 import de.cpa.verein.core.network.ItemDto
 import de.cpa.verein.core.network.MeResponse
@@ -35,6 +36,7 @@ import de.cpa.verein.core.network.MySignupDto
 import de.cpa.verein.core.network.PackingLineDto
 import de.cpa.verein.core.network.PackingListDto
 import de.cpa.verein.core.network.PackingMemberDto
+import de.cpa.verein.core.network.PickerMemberDto
 import de.cpa.verein.core.network.QuantitiesDto
 import de.cpa.verein.core.network.ReservableItemDto
 import de.cpa.verein.core.network.ReservationGameDto
@@ -42,6 +44,7 @@ import de.cpa.verein.core.network.ReservationGroupDto
 import de.cpa.verein.core.network.ReservationLineDto
 import de.cpa.verein.core.network.ReserveGameDto
 import de.cpa.verein.core.network.ReservedItemDto
+import de.cpa.verein.core.network.RoleHolderDto
 import de.cpa.verein.core.network.SignupDto
 import de.cpa.verein.core.network.TimeEntryDto
 import de.cpa.verein.core.network.TimeOverviewDto
@@ -61,6 +64,10 @@ import de.cpa.verein.feature.calendar.GameDetailContent
 import de.cpa.verein.feature.calendar.GameFormContent
 import de.cpa.verein.feature.calendar.GameFormUiState
 import de.cpa.verein.feature.calendar.GameListUiState
+import de.cpa.verein.feature.calendar.GameRole
+import de.cpa.verein.feature.calendar.RolePickerDialog
+import de.cpa.verein.feature.calendar.RolesUi
+import de.cpa.verein.feature.calendar.RolesUiState
 import de.cpa.verein.feature.calendar.SignupAdmin
 import de.cpa.verein.feature.calendar.toInput
 import de.cpa.verein.feature.gameday.BorrowerCallbacks
@@ -1051,6 +1058,42 @@ class ScreenshotTest {
                 error = null,
                 onDismiss = {},
                 onConfirm = {},
+            )
+        }
+
+    private val helfer =
+        GameRolesDto(
+            orga = listOf(RoleHolderDto("m1", "Anna Berger")),
+            aufbau = listOf(RoleHolderDto("m1", "Anna Berger"), RoleHolderDto("m2", "Max Muster")),
+        )
+    private val pickerMembers =
+        listOf(
+            PickerMemberDto("m1", "Anna Berger"),
+            PickerMemberDto("m2", "Max Muster"),
+            PickerMemberDto("m3", "Vera Vorstand"),
+        )
+
+    @Test
+    fun gameRoles() =
+        shoot("46-helfer") {
+            GameDetailContent(
+                LoadUiState(data = games.first().copy(roles = helfer, rolesEditable = true), loading = false),
+                onBack = {},
+                onRetry = {},
+                tokens = TokenChipState(4, {}),
+                roles = RolesUi(RolesUiState(members = pickerMembers), {}, { _, _, _ -> }, {}),
+            )
+        }
+
+    @Test
+    fun gameRolePicker() =
+        shootDialog("47-helfer-auswahl") {
+            RolePickerDialog(
+                role = GameRole.AUFBAU,
+                current = helfer.aufbau,
+                state = RolesUiState(members = pickerMembers),
+                onDismiss = {},
+                onSave = {},
             )
         }
 }
