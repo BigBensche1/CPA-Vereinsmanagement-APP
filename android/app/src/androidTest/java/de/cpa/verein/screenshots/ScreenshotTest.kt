@@ -25,6 +25,7 @@ import de.cpa.verein.core.network.FinanceBookingDto
 import de.cpa.verein.core.network.FinanceCategoryDto
 import de.cpa.verein.core.network.FinanceSummaryDto
 import de.cpa.verein.core.network.GameAvailabilityDto
+import de.cpa.verein.core.network.GameDayPayerDto
 import de.cpa.verein.core.network.GameDaySuggestionDto
 import de.cpa.verein.core.network.GameDto
 import de.cpa.verein.core.network.GameFieldDto
@@ -86,6 +87,9 @@ import de.cpa.verein.feature.finances.FinanceFilter
 import de.cpa.verein.feature.finances.FinancesContent
 import de.cpa.verein.feature.finances.FinancesData
 import de.cpa.verein.feature.finances.FinancesUiState
+import de.cpa.verein.feature.finances.GameDayPayersDialog
+import de.cpa.verein.feature.finances.GameDaySplitDialog
+import de.cpa.verein.feature.finances.PayersView
 import de.cpa.verein.feature.gameday.BorrowerCallbacks
 import de.cpa.verein.feature.gameday.BorrowerDialog
 import de.cpa.verein.feature.gameday.GameDayActionState
@@ -1211,8 +1215,35 @@ class ScreenshotTest {
                 onRetry = {},
                 onFilter = {},
                 tokens = TokenChipState(4, {}),
-                actions = FinanceActions({}, {}, {}),
+                actions = FinanceActions({}, {}, { _, _ -> }),
                 currentMonth = java.time.YearMonth.of(2026, 12),
+            )
+        }
+
+    @Test
+    fun gameDaySplit() =
+        shootDialog("52-spieltag-aufteilen") {
+            GameDaySplitDialog(
+                GameDaySuggestionDto("g1", "2026-12-14T09:00:00Z", "Waldfeld", 18000, 6500),
+                onDismiss = {},
+                onBook = {},
+            )
+        }
+
+    @Test
+    fun gameDayPayers() =
+        shootDialog("53-wer-hat-bezahlt") {
+            GameDayPayersDialog(
+                PayersView(
+                    "g1",
+                    "14.12.2026",
+                    listOf(
+                        GameDayPayerDto("m1", "Bert Borger", 3000, 4500),
+                        GameDayPayerDto("m2", "Clara Clever", 1500, 0),
+                        GameDayPayerDto("m3", "Dora Dunkel", 1500, 2000),
+                    ),
+                ),
+                onDismiss = {},
             )
         }
 

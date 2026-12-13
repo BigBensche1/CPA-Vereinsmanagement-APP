@@ -68,6 +68,7 @@ fun financeError(code: String?): Int =
         "ALREADY_CANCELLED" -> R.string.finance_error_already_cancelled
         "GAMEDAY_BOOKED" -> R.string.finance_error_gameday_booked
         "GAMEDAY_NOT_CLOSED" -> R.string.finance_error_gameday_open
+        "SPLIT_MISMATCH" -> R.string.finance_error_split_mismatch
         "CATEGORY_EXISTS" -> R.string.finance_error_category_exists
         "CATEGORY_IN_USE" -> R.string.finance_error_category_in_use
         "SYSTEM_CATEGORY" -> R.string.finance_error_system_category
