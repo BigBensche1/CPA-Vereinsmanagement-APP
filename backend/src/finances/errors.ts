@@ -26,3 +26,11 @@ export const futureDate = () =>
 export const bookingNotFound = () => new ApiError(404, "NOT_FOUND", "Buchung nicht gefunden.");
 export const alreadyCancelled = () =>
   new ApiError(409, "ALREADY_CANCELLED", "Diese Buchung ist schon storniert.");
+export const gameDayNotClosedYet = () =>
+  new ApiError(
+    409,
+    "GAMEDAY_NOT_CLOSED",
+    "Der Spieltag ist noch offen. Einnahmen können erst nach dem Abschließen gebucht werden.",
+  );
+export const gameDayBooked = () =>
+  new ApiError(409, "GAMEDAY_BOOKED", "Die Einnahmen dieses Spieltags sind schon gebucht.");
