@@ -98,16 +98,14 @@ fun GameBadge(
     }
 }
 
-/** Status labels of a game: cancelled, full, closed, and the member's own sign-up. */
-@OptIn(ExperimentalLayoutApi::class)
 /** "Abgeschlossen von Benji, 13.12.2026 18:30" (or without a name if the member is gone). */
 @Composable
-fun closedByText(
-    closed: GameDayClosedDto,
-): String =
+fun closedByText(closed: GameDayClosedDto): String =
     closed.by?.let { stringResource(R.string.gameday_closed_by, it, formatDateTime(closed.at)) }
         ?: stringResource(R.string.gameday_closed_at, formatDateTime(closed.at))
 
+/** Status labels of a game: cancelled, full, closed, and the member's own sign-up. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GameBadges(game: GameDto) {
     val colors = MaterialTheme.colorScheme
