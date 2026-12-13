@@ -18,8 +18,26 @@ type Suggestion = {
 const at = (now: Date) => testApp(db, () => now);
 const suggestions = async (auth: Auth, now = AUTO_CLOSED) =>
   (await (await at(now).request(SUGGESTIONS, { headers: auth })).json()) as Suggestion[];
-const bookIt = (auth: Auth, gameId: string, now = AUTO_CLOSED) =>
-  at(now).request(`${SUGGESTIONS}/${gameId}`, { method: "POST", headers: auth });
+type Part = { barkasseCents: number; vereinskontoCents: number };
+const cash = (cents: number): Part => ({ barkasseCents: cents, vereinskontoCents: 0 });
+/** Books with the given split; without one, everything that is open goes to the Barkasse. */
+async function bookIt(
+  auth: Auth,
+  gameId: string,
+  now = AUTO_CLOSED,
+  split?: { gameFees: Part; lendingFees: Part },
+) {
+  const open = (await suggestions(auth, now)).find((s) => s.gameId === gameId);
+  const body = split ?? {
+    gameFees: cash(open?.gameFeesCents ?? 0),
+    lendingFees: cash(open?.lendingFeesCents ?? 0),
+  };
+  return at(now).request(`${SUGGESTIONS}/${gameId}`, {
+    method: "POST",
+    headers: { ...auth, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
 const bookings = async (auth: Auth) =>
   (await (await at(AUTO_CLOSED).request(BOOKINGS, { headers: auth })).json()) as Booking[];
 
@@ -129,16 +147,124 @@ describe("finances: game-day suggestions", () => {
   it("refuses a second booking when two taps race", async () => {
     const { game } = await paidSetup();
     const k = await kassenwart(db);
-    const results = await Promise.all([bookIt(k, game.id), bookIt(k, game.id)]);
-    expect(results.map((r) => r.status).sort()).toEqual([204, 409]);
+    const split = { gameFees: cash(3000), lendingFees: cash(3000) };
+    const results = await Promise.all(
+      Array.from({ length: 8 }, () => bookIt(k, game.id, AUTO_CLOSED, split)),
+    );
+    expect(results.map((r) => r.status).sort()).toEqual([204, ...Array(7).fill(409)]);
     expect((await bookings(k)).length).toBe(2);
   });
 
-  it("lets the Vorstand see suggestions but not book them", async () => {
+  it("lets the Vorstand see suggestions and payers but not book them", async () => {
     const { game } = await paidSetup();
     const v = await vorstand(db);
     expect(await suggestions(v)).toHaveLength(1);
     expect((await bookIt(v, game.id)).status).toBe(403);
+    expect(
+      (await at(AUTO_CLOSED).request(`${SUGGESTIONS}/${game.id}/payers`, { headers: v })).status,
+    ).toBe(200);
+  });
+
+  it("splits each part between Barkasse and Vereinskonto", async () => {
+    const { game } = await paidSetup(18000, 6500);
+    const k = await kassenwart(db);
+    const res = await bookIt(k, game.id, AUTO_CLOSED, {
+      gameFees: { barkasseCents: 12000, vereinskontoCents: 6000 },
+      lendingFees: cash(6500),
+    });
+    expect(res.status).toBe(204);
+    expect((await bookings(k)).map((b) => [b.account, b.categoryName, b.amountCents])).toEqual(
+      expect.arrayContaining([
+        ["BARKASSE", "Spielgebühr", 12000],
+        ["VEREINSKONTO", "Spielgebühr", 6000],
+        ["BARKASSE", "Leihgebühr", 6500],
+      ]),
+    );
+    expect((await bookings(k)).length).toBe(3);
+    const summary = (await (
+      await at(AUTO_CLOSED).request(SUMMARY, { headers: k })
+    ).json()) as Summary;
+    expect(summary.balances).toEqual(
+      expect.objectContaining({ BARKASSE: 18500, VEREINSKONTO: 6000 }),
+    );
+    expect(await suggestions(k)).toEqual([]);
+  });
+
+  it("refuses a split that does not add up to the open amount", async () => {
+    const { game } = await paidSetup(18000, 6500);
+    const k = await kassenwart(db);
+    for (const split of [
+      { gameFees: { barkasseCents: 12000, vereinskontoCents: 5000 }, lendingFees: cash(6500) },
+      { gameFees: cash(18000), lendingFees: cash(0) },
+      { gameFees: cash(18100), lendingFees: cash(6500) },
+    ]) {
+      const res = await bookIt(k, game.id, AUTO_CLOSED, split);
+      expect(res.status).toBe(400);
+      expect(await errorCode(res)).toBe("SPLIT_MISMATCH");
+    }
+    const bad = await at(AUTO_CLOSED).request(`${SUGGESTIONS}/${game.id}`, {
+      method: "POST",
+      headers: k,
+    });
+    expect(bad.status).toBe(400);
+    expect(await bookings(k)).toEqual([]);
+  });
+
+  it("re-offers exactly a cancelled split part, bookable to the other account", async () => {
+    const { game } = await paidSetup(18000, 6500);
+    const k = await kassenwart(db);
+    await bookIt(k, game.id, AUTO_CLOSED, {
+      gameFees: { barkasseCents: 12000, vereinskontoCents: 6000 },
+      lendingFees: cash(6500),
+    });
+    const bank = (await bookings(k)).find((b) => b.account === "VEREINSKONTO")!;
+    await at(AUTO_CLOSED).request(`${BOOKINGS}/${bank.id}/cancel`, { method: "POST", headers: k });
+    expect(await suggestions(k)).toEqual([
+      expect.objectContaining({ gameFeesCents: 6000, lendingFeesCents: 0 }),
+    ]);
+    expect(
+      (await bookIt(k, game.id, AUTO_CLOSED, { gameFees: cash(6000), lendingFees: cash(0) }))
+        .status,
+    ).toBe(204);
+    expect(await suggestions(k)).toEqual([]);
+  });
+
+  it("offers only the difference when ticks were added after a booking", async () => {
+    const { game } = await paidSetup(3000, 3000);
+    const k = await kassenwart(db);
+    await bookIt(k, game.id);
+    await db.update(gameDayGamePayments).set({ amountCents: 4500, persons: 3 });
+    expect(await suggestions(k)).toEqual([
+      expect.objectContaining({ gameFeesCents: 1500, lendingFeesCents: 0 }),
+    ]);
+  });
+
+  it("shows nothing for a part where more was booked than paid", async () => {
+    const { game } = await paidSetup(3000, 3000);
+    const k = await kassenwart(db);
+    await bookIt(k, game.id);
+    await db.update(gameDayGamePayments).set({ amountCents: 1500, persons: 1 });
+    expect(await suggestions(k)).toEqual([]);
+  });
+
+  it("lists who paid what, game fee incl. guests and lending fees", async () => {
+    const s = await paidSetup(3000, 4500);
+    const k = await kassenwart(db);
+    const res = await at(AUTO_CLOSED).request(`${SUGGESTIONS}/${s.game.id}/payers`, { headers: k });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([
+      {
+        memberId: s.borrower.member.id,
+        name: s.borrower.member.displayName,
+        gameFeeCents: 3000,
+        lendingFeeCents: 4500,
+      },
+    ]);
+    const unknown = await at(AUTO_CLOSED).request(
+      `${SUGGESTIONS}/00000000-0000-4000-8000-000000000000/payers`,
+      { headers: k },
+    );
+    expect(unknown.status).toBe(404);
   });
 
   it("answers 404 for an unknown game", async () => {

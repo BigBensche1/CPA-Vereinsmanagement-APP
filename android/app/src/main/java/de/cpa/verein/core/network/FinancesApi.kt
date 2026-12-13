@@ -41,10 +41,18 @@ interface FinancesApi {
     @GET("finances/gameday-suggestions")
     suspend fun gameDaySuggestions(): List<GameDaySuggestionDto>
 
+    /** Each part's Barkasse + Vereinskonto must equal its open amount (else SPLIT_MISMATCH). */
     @POST("finances/gameday-suggestions/{gameId}")
     suspend fun bookGameDay(
         @Path("gameId") gameId: String,
+        @Body body: GameDaySplitRequest,
     )
+
+    /** Who paid what on a game day (SPEC-gameday-split story 6). */
+    @GET("finances/gameday-suggestions/{gameId}/payers")
+    suspend fun gameDayPayers(
+        @Path("gameId") gameId: String,
+    ): List<GameDayPayerDto>
 
     @GET("finances/categories")
     suspend fun categories(
@@ -128,7 +136,7 @@ data class FinanceBookingRequest(
     val note: String? = null,
 )
 
-/** A closed game day whose paid fees are not booked yet; a booked or 0 part is 0. */
+/** A closed game day with paid fees not fully booked yet: per part, paid minus booked. */
 @Serializable
 data class GameDaySuggestionDto(
     val gameId: String,
@@ -144,4 +152,26 @@ data class FinanceCategoryRequest(
     /** "INCOME" or "EXPENSE" */
     val type: String,
     val name: String,
+)
+
+/** How much of one part (game fees or lending fees) goes to each account, in cents. */
+@Serializable
+data class PartSplitDto(
+    val barkasseCents: Long,
+    val vereinskontoCents: Long,
+)
+
+@Serializable
+data class GameDaySplitRequest(
+    val gameFees: PartSplitDto,
+    val lendingFees: PartSplitDto,
+)
+
+/** One member's paid fees on a game day; the game fee includes their guests. */
+@Serializable
+data class GameDayPayerDto(
+    val memberId: String,
+    val name: String,
+    val gameFeeCents: Long,
+    val lendingFeeCents: Long,
 )

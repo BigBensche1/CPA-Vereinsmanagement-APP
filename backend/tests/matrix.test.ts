@@ -65,6 +65,11 @@ const ENDPOINTS: { method: string; path: string; access: Access }[] = [
   { method: "GET", path: "/api/v1/finances/summary", access: "finance.read" },
   { method: "GET", path: "/api/v1/finances/gameday-suggestions", access: "finance.read" },
   { method: "POST", path: "/api/v1/finances/gameday-suggestions/:gameId", access: "finance.write" },
+  {
+    method: "GET",
+    path: "/api/v1/finances/gameday-suggestions/:gameId/payers",
+    access: "finance.read",
+  },
   { method: "GET", path: "/api/v1/inventory/categories", access: "inventory.read" },
   { method: "POST", path: "/api/v1/inventory/categories", access: "inventory.write" },
   { method: "PATCH", path: "/api/v1/inventory/categories/:id", access: "inventory.write" },

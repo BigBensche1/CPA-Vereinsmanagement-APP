@@ -1,6 +1,6 @@
 # Spec: Finanzen (Ausgaben, Einnahmen, Vereinskonto, Barkasse)
 
-Status: APPROVED 2026-12-13 via Benji's answers (see "Decisions")
+Status: DONE 2026-12-13 (merged in PR 90, phone check OK). Follow-up: [SPEC-gameday-split](SPEC-gameday-split.md)
 Module `finances` from the [capability map](CAPABILITY-MAP.md). Builds on [SPEC-game-day](SPEC-game-day.md) and [SPEC-game-day-payments](SPEC-game-day-payments.md) (the "bezahlt" ticks).
 
 ## Objective
@@ -28,7 +28,7 @@ The club keeps its money in two places: the **Vereinskonto** (official bank acco
   - Einnahmen: Mitgliedsbeitrag, Spielgebühr, Leihgebühr, Spende, Sonstiges
   - Ausgaben: Spielfeldmiete, Ausrüstung, Reparatur, Verpflegung, Gebühren, Sonstiges
   "Spielgebühr" and "Leihgebühr" are used by the game-day booking and can be renamed but not deleted or deactivated.
-- **Game-day income** (decision 1): two sums per closed game day, the paid **game fees** (`game_day_game_payments`) and the paid **lending fees** (`game_day_item_payments`). Suggested only after the day is closed; booked together as two Einnahmen (a sum of 0 is skipped). Booked once per game and category (a second booking is refused); cancelling a booking frees that part again, so the suggestion then shows only what is not booked. If ticks change after a reopen, the suggestion shows the new sums.
+- **Game-day income** (decision 1): two sums per closed game day, the paid **game fees** (`game_day_game_payments`) and the paid **lending fees** (`game_day_item_payments`). Suggested only after the day is closed; booked together as two Einnahmen (a sum of 0 is skipped). Open amount = paid minus active bookings per part; split between Barkasse and Vereinskonto per [SPEC-gameday-split](SPEC-gameday-split.md). If ticks change after a reopen, the suggestion shows the new sums.
 - **Who** (decision 2): only the Kassenwart books, cancels and maintains categories (`finance.write`); Kassenwart and Vorstand read (`finance.read`). Every booking stores who created it and when.
 
 ## Tech Stack
