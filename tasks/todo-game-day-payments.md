@@ -2,7 +2,7 @@
 
 Plan: [plan-game-day-payments.md](plan-game-day-payments.md)
 
-- [ ] T1 Game fee line and borrower status API, migration 0010 (M)
+- [x] T1 Game fee line and borrower status API, migration 0010 (M)
 - [ ] T2 Closed marker in the API (S)
 - [ ] T3 Save several reservations at once (S)
 - [ ] Checkpoint: Backend

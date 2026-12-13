@@ -71,6 +71,13 @@
       "when": 1797093865512,
       "tag": "0009_drop_borrower_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797121459751,
+      "tag": "0010_game_fee_payments",
+      "breakpoints": true
     }
   ]
 }
