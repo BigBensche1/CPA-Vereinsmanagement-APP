@@ -440,3 +440,26 @@ export const gameDayGamePayments = pgTable(
     check("game_day_game_payments_amount_check", sql`${t.amountCents} >= 0`),
   ],
 );
+
+/**
+ * Who takes over a job for a game (SPEC-game-roles): Orga, Leitung, Aufbau. Any number of members
+ * per job; any member may edit while the game day is open.
+ */
+export const gameRoles = pgTable(
+  "game_roles",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    role: text("role").notNull(),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "restrict" }),
+    assignedBy: uuid("assigned_by").references(() => members.id, { onDelete: "set null" }),
+    assignedAt: timestamp("assigned_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.role, t.memberId] }),
+    check("game_roles_role_check", sql`${t.role} in ('ORGA', 'LEITUNG', 'AUFBAU')`),
+  ],
+);

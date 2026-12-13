@@ -53,6 +53,8 @@ const ENDPOINTS: { method: string; path: string; access: Access }[] = [
   { method: "DELETE", path: "/api/v1/calendar/games/:id", access: "calendar.write" },
   { method: "PUT", path: "/api/v1/calendar/games/:id/signup", access: "calendar.read" },
   { method: "DELETE", path: "/api/v1/calendar/games/:id/signup", access: "calendar.read" },
+  { method: "PUT", path: "/api/v1/calendar/games/:id/roles/:role", access: "calendar.read" },
+  { method: "GET", path: "/api/v1/calendar/members", access: "calendar.read" },
   { method: "GET", path: "/api/v1/inventory/categories", access: "inventory.read" },
   { method: "POST", path: "/api/v1/inventory/categories", access: "inventory.write" },
   { method: "PATCH", path: "/api/v1/inventory/categories/:id", access: "inventory.write" },

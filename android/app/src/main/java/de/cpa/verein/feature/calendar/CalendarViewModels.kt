@@ -9,6 +9,7 @@ import de.cpa.verein.core.network.CalendarApi
 import de.cpa.verein.core.network.GameDto
 import de.cpa.verein.core.network.MemberDto
 import de.cpa.verein.core.network.MembersApi
+import de.cpa.verein.core.network.RoleRequest
 import de.cpa.verein.core.network.SignupRequest
 import de.cpa.verein.core.network.apiErrorCode
 import de.cpa.verein.feature.time.loadError
@@ -117,6 +118,51 @@ class GameDetailViewModel
 
         fun clearError() = mutableSignup.update { it.copy(error = null) }
 
+        private val mutableRoles = MutableStateFlow(RolesUiState())
+
+        /** Role picker members and the state of a role change (SPEC-game-roles). */
+        val roles: StateFlow<RolesUiState> = mutableRoles.asStateFlow()
+
+        fun loadPickerMembers() {
+            mutableRoles.update { it.copy(error = null) }
+            viewModelScope.launch {
+                try {
+                    val members = api.pickerMembers()
+                    mutableRoles.update { it.copy(members = members) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    mutableRoles.update { it.copy(members = emptyList(), error = loadError(e.apiErrorCode())) }
+                }
+            }
+        }
+
+        /** Saves who holds [role]; [onDone] runs after success (closes the picker). */
+        fun saveRole(
+            role: GameRole,
+            memberIds: List<String>,
+            onDone: () -> Unit,
+        ) {
+            if (mutableRoles.value.saving) return
+            mutableRoles.update { it.copy(saving = true, error = null) }
+            viewModelScope.launch {
+                try {
+                    val view = api.saveRole(gameId, role.key, RoleRequest(memberIds))
+                    mutableRoles.update { it.copy(saving = false) }
+                    mutableState.update {
+                        it.copy(data = it.data?.copy(roles = view.roles, rolesEditable = view.rolesEditable))
+                    }
+                    onDone()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    mutableRoles.update { it.copy(saving = false, error = rolesError(e.apiErrorCode())) }
+                }
+            }
+        }
+
+        fun clearRolesError() = mutableRoles.update { it.copy(error = null) }
+
         private fun perform(
             onDone: () -> Unit = {},
             block: suspend () -> GameDto,
@@ -129,7 +175,18 @@ class GameDetailViewModel
                     // Sign-up calls answer without names; the Vorstand's list comes from a reload.
                     val withNames = state.value.data?.signups != null
                     mutableSignup.value = SignupUiState()
-                    mutableState.update { it.copy(data = game.copy(signups = it.data?.signups)) }
+                    // Sign-up answers carry neither names nor roles: keep those from the detail.
+                    mutableState.update {
+                        val old = it.data
+                        it.copy(
+                            data =
+                                game.copy(
+                                    signups = old?.signups,
+                                    roles = old?.roles,
+                                    rolesEditable = old?.rolesEditable ?: false,
+                                ),
+                        )
+                    }
                     onDone()
                     if (withNames) reload()
                 } catch (e: CancellationException) {
