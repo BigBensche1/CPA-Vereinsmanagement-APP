@@ -27,8 +27,8 @@ The club keeps its money in two places: the **Vereinskonto** (official bank acco
 - **Categories**: set up like the Bestand categories (decision 4): one list per type with its own screen, where the Kassenwart adds, renames, reorders, deactivates and deletes unused categories. Seeded defaults:
   - Einnahmen: Mitgliedsbeitrag, Spielgebühr, Leihgebühr, Spende, Sonstiges
   - Ausgaben: Spielfeldmiete, Ausrüstung, Reparatur, Verpflegung, Gebühren, Sonstiges
-  "Spielgebühr" and "Leihgebühr" are used by the game-day booking and can be renamed but not deleted.
-- **Game-day income** (decision 1): two sums per closed game day, the paid **game fees** (`game_day_game_payments`) and the paid **lending fees** (`game_day_item_payments`). Suggested only after the day is closed; booked together as two Einnahmen (a sum of 0 is skipped). Booked once per game (a second booking is refused); cancelling the bookings frees the game day again. If ticks change after a reopen, the suggestion shows the new sums.
+  "Spielgebühr" and "Leihgebühr" are used by the game-day booking and can be renamed but not deleted or deactivated.
+- **Game-day income** (decision 1): two sums per closed game day, the paid **game fees** (`game_day_game_payments`) and the paid **lending fees** (`game_day_item_payments`). Suggested only after the day is closed; booked together as two Einnahmen (a sum of 0 is skipped). Booked once per game and category (a second booking is refused); cancelling a booking frees that part again, so the suggestion then shows only what is not booked. If ticks change after a reopen, the suggestion shows the new sums.
 - **Who** (decision 2): only the Kassenwart books, cancels and maintains categories (`finance.write`); Kassenwart and Vorstand read (`finance.read`). Every booking stores who created it and when.
 
 ## Tech Stack

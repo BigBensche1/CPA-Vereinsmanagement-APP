@@ -20,7 +20,12 @@ import de.cpa.verein.core.network.ActivityDto
 import de.cpa.verein.core.network.BookingDto
 import de.cpa.verein.core.network.CategoryDto
 import de.cpa.verein.core.network.FieldDto
+import de.cpa.verein.core.network.FinanceBalancesDto
+import de.cpa.verein.core.network.FinanceBookingDto
+import de.cpa.verein.core.network.FinanceCategoryDto
+import de.cpa.verein.core.network.FinanceSummaryDto
 import de.cpa.verein.core.network.GameAvailabilityDto
+import de.cpa.verein.core.network.GameDaySuggestionDto
 import de.cpa.verein.core.network.GameDto
 import de.cpa.verein.core.network.GameFieldDto
 import de.cpa.verein.core.network.GameRolesDto
@@ -70,6 +75,17 @@ import de.cpa.verein.feature.calendar.RolesUi
 import de.cpa.verein.feature.calendar.RolesUiState
 import de.cpa.verein.feature.calendar.SignupAdmin
 import de.cpa.verein.feature.calendar.toInput
+import de.cpa.verein.feature.finances.BookingFormContent
+import de.cpa.verein.feature.finances.BookingFormUiState
+import de.cpa.verein.feature.finances.BookingInput
+import de.cpa.verein.feature.finances.FinanceActions
+import de.cpa.verein.feature.finances.FinanceCategoriesContent
+import de.cpa.verein.feature.finances.FinanceCategoriesUiState
+import de.cpa.verein.feature.finances.FinanceCategoryActions
+import de.cpa.verein.feature.finances.FinanceFilter
+import de.cpa.verein.feature.finances.FinancesContent
+import de.cpa.verein.feature.finances.FinancesData
+import de.cpa.verein.feature.finances.FinancesUiState
 import de.cpa.verein.feature.gameday.BorrowerCallbacks
 import de.cpa.verein.feature.gameday.BorrowerDialog
 import de.cpa.verein.feature.gameday.GameDayActionState
@@ -1094,6 +1110,131 @@ class ScreenshotTest {
                 state = RolesUiState(members = pickerMembers),
                 onDismiss = {},
                 onSave = {},
+            )
+        }
+
+    private val financeBookings =
+        listOf(
+            FinanceBookingDto(
+                "f1",
+                "INCOME",
+                "BARKASSE",
+                amountCents = 18000,
+                bookedOn = "2026-12-14",
+                categoryName = "Spielgebühr",
+                note = "Spieltag 14.12.2026",
+            ),
+            FinanceBookingDto(
+                "f2",
+                "EXPENSE",
+                "VEREINSKONTO",
+                amountCents = 25000,
+                bookedOn = "2026-12-10",
+                categoryName = "Spielfeldmiete",
+            ),
+            FinanceBookingDto("f3", "TRANSFER", "BARKASSE", "VEREINSKONTO", 10000, "2026-12-08"),
+            FinanceBookingDto(
+                "f4",
+                "EXPENSE",
+                "BARKASSE",
+                amountCents = 1250,
+                bookedOn = "2026-12-05",
+                categoryName = "Verpflegung",
+                cancelledAt = "2026-12-06T09:00:00Z",
+                cancelledByName = "Karl Kassa",
+            ),
+        )
+
+    @Test
+    fun finances() =
+        shoot("48-finanzen") {
+            FinancesContent(
+                FinancesUiState(
+                    filter = FinanceFilter(kind = "INCOME"),
+                    data =
+                        FinancesData(
+                            FinanceSummaryDto(FinanceBalancesDto(124550, -2300), 18000, 25000),
+                            financeBookings,
+                            listOf(FinanceCategoryDto("c1", "INCOME", "Spielgebühr", 1, true, "GAME_FEE")),
+                        ),
+                    loading = false,
+                ),
+                onBack = {},
+                onRetry = {},
+                onFilter = {},
+                tokens = TokenChipState(4, {}),
+                currentMonth = java.time.YearMonth.of(2026, 12),
+            )
+        }
+
+    @Test
+    fun bookingForm() =
+        shoot("49-buchung") {
+            BookingFormContent(
+                BookingFormUiState(
+                    today = java.time.LocalDate.of(2026, 12, 13),
+                    input =
+                        BookingInput(
+                            kind = "EXPENSE",
+                            account = "BARKASSE",
+                            amount = "45,80",
+                            date = java.time.LocalDate.of(2026, 12, 12),
+                            categoryId = "e1",
+                            note = "Getränke Spieltag",
+                        ),
+                    categories = listOf(FinanceCategoryDto("e1", "EXPENSE", "Verpflegung", 4, true)),
+                    loaded = true,
+                ),
+                onBack = {},
+                onChange = {},
+                onSave = {},
+                onRetry = {},
+                tokens = TokenChipState(4, {}),
+            )
+        }
+
+    @Test
+    fun gameDayIncome() =
+        shoot("50-spieltag-einnahmen") {
+            FinancesContent(
+                FinancesUiState(
+                    data =
+                        FinancesData(
+                            FinanceSummaryDto(FinanceBalancesDto(124550, 8000), 18000, 25000),
+                            financeBookings.drop(1),
+                            emptyList(),
+                            listOf(GameDaySuggestionDto("g1", "2026-12-14T09:00:00Z", "Waldfeld", 18000, 6500)),
+                        ),
+                    loading = false,
+                ),
+                onBack = {},
+                onRetry = {},
+                onFilter = {},
+                tokens = TokenChipState(4, {}),
+                actions = FinanceActions({}, {}, {}),
+                currentMonth = java.time.YearMonth.of(2026, 12),
+            )
+        }
+
+    @Test
+    fun financeCategories() =
+        shoot("51-finanz-kategorien") {
+            FinanceCategoriesContent(
+                state =
+                    FinanceCategoriesUiState(
+                        categories =
+                            listOf(
+                                FinanceCategoryDto("i1", "INCOME", "Mitgliedsbeitrag", 1, true, inUse = true),
+                                FinanceCategoryDto("i2", "INCOME", "Spielgebühr", 2, true, "GAME_FEE"),
+                                FinanceCategoryDto("i3", "INCOME", "Leihgebühr", 3, true, "LENDING_FEE"),
+                                FinanceCategoryDto("i4", "INCOME", "Spende", 4, false),
+                            ),
+                        loading = false,
+                    ),
+                onBack = {},
+                onType = {},
+                actions = FinanceCategoryActions({ true }, { _, _ -> true }, { _, _ -> }, { _, _ -> }, {}),
+                tokens = TokenChipState(4, {}),
             )
         }
 }

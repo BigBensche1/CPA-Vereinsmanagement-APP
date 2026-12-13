@@ -13,6 +13,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -22,6 +23,14 @@ export const roleEnum = pgEnum("role", ["MITGLIED", "KASSENWART", "VORSTAND"]);
 export const memberStatusEnum = pgEnum("member_status", ["invited", "active", "deactivated"]);
 export const accessCodeKindEnum = pgEnum("access_code_kind", ["invite", "reset"]);
 export const tokenBookingKindEnum = pgEnum("token_booking_kind", ["spend", "bonus", "correction"]);
+export const financeCategoryTypeEnum = pgEnum("finance_category_type", ["INCOME", "EXPENSE"]);
+export const financeAccountEnum = pgEnum("finance_account", ["VEREINSKONTO", "BARKASSE"]);
+export const financeBookingKindEnum = pgEnum("finance_booking_kind", [
+  "INCOME",
+  "EXPENSE",
+  "TRANSFER",
+  "OPENING",
+]);
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -461,5 +470,74 @@ export const gameRoles = pgTable(
   (t) => [
     primaryKey({ columns: [t.gameId, t.role, t.memberId] }),
     check("game_roles_role_check", sql`${t.role} in ('ORGA', 'LEITUNG', 'AUFBAU')`),
+  ],
+);
+
+/**
+ * Finance categories (SPEC-finances), one list per type, maintained by the Kassenwart like the
+ * Bestand categories. `system_key` marks the categories the game-day booking uses; they can be
+ * renamed but not deleted or deactivated.
+ */
+export const financeCategories = pgTable(
+  "finance_categories",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    type: financeCategoryTypeEnum("type").notNull(),
+    name: citext("name").notNull(),
+    sortOrder: integer("sort_order").notNull(),
+    active: boolean("active").notNull().default(true),
+    systemKey: text("system_key").unique(),
+    ...timestamps,
+  },
+  (t) => [
+    unique("finance_categories_type_name_unique").on(t.type, t.name),
+    check("finance_categories_name_check", sql`char_length(${t.name}) between 1 and 40`),
+    check(
+      "finance_categories_system_key_check",
+      sql`${t.systemKey} in ('GAME_FEE', 'LENDING_FEE')`,
+    ),
+  ],
+);
+
+/**
+ * Bookings on the Vereinskonto or the Barkasse (SPEC-finances). Never deleted: a Storno sets
+ * cancelled_at/by and the balance stops counting the row. Balances are computed, never stored.
+ */
+export const financeBookings = pgTable(
+  "finance_bookings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    kind: financeBookingKindEnum("kind").notNull(),
+    account: financeAccountEnum("account").notNull(),
+    toAccount: financeAccountEnum("to_account"),
+    amountCents: integer("amount_cents").notNull(),
+    bookedOn: date("booked_on").notNull(),
+    categoryId: uuid("category_id").references(() => financeCategories.id, {
+      onDelete: "restrict",
+    }),
+    note: text("note"),
+    gameId: uuid("game_id").references(() => games.id, { onDelete: "set null" }),
+    createdBy: uuid("created_by").references(() => members.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    cancelledBy: uuid("cancelled_by").references(() => members.id, { onDelete: "set null" }),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("finance_bookings_booked_on_idx").on(t.bookedOn),
+    index("finance_bookings_category_idx").on(t.categoryId),
+    // A game day is booked once per category (game fees, lending fees) until it is cancelled.
+    uniqueIndex("finance_bookings_game_category_unique")
+      .on(t.gameId, t.categoryId)
+      .where(sql`${t.cancelledAt} is null and ${t.gameId} is not null`),
+    check("finance_bookings_amount_check", sql`${t.amountCents} between 1 and 99999999`),
+    check(
+      "finance_bookings_transfer_check",
+      sql`(${t.kind} = 'TRANSFER') = (${t.toAccount} is not null) and ${t.toAccount} is distinct from ${t.account}`,
+    ),
+    check(
+      "finance_bookings_category_check",
+      sql`(${t.kind} in ('INCOME', 'EXPENSE')) = (${t.categoryId} is not null)`,
+    ),
+    check("finance_bookings_note_check", sql`char_length(${t.note}) <= 500`),
   ],
 );
