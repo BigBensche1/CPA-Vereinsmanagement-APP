@@ -13,4 +13,4 @@ Plan: [plan-calendar.md](plan-calendar.md)
 
 ## Follow-up to-dos
 
-- [ ] Game roles (Benji 2026-12-13): each game gets three fields "Orga", "Leitung" and "Aufbau". In each field one or more Mitglieder (not guests) can be picked, so everyone knows who takes over that job. Every Mitglied can fill them in, not only the Vorstand. Needs its own short spec (open: may a member add/remove others or only themselves? shown on the game tile or only on the detail?).
+- [ ] Game roles (Benji 2026-12-13): each game gets three fields "Orga", "Leitung" and "Aufbau". In each field one or more Mitglieder (not guests) can be picked, so everyone knows who takes over that job. Every Mitglied can fill them in, not only the Vorstand. Decided: any Mitglied can add or remove other members too (not only themselves); shown only on the game detail, not on the game tile.
