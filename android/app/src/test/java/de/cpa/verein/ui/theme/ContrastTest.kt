@@ -65,6 +65,13 @@ class ContrastTest {
     }
 
     @Test
+    fun borrowerStatusLabelsAreReadable() {
+        assertContrast("status offen", scheme.onPrimaryContainer, scheme.statusOpen)
+        assertContrast("status ausgegeben", scheme.onPrimaryContainer, scheme.statusOut)
+        assertContrast("status fertig", scheme.onPrimaryContainer, scheme.statusDone)
+    }
+
+    @Test
     fun bordersAndDecorationAreVisible() {
         for (bg in tileBackgrounds) {
             assertContrast("outline on tile", scheme.outline, bg, minimum = 3.0)

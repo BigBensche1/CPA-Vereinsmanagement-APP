@@ -25,6 +25,7 @@ import de.cpa.verein.R
 import de.cpa.verein.core.network.BorrowerDto
 import de.cpa.verein.core.network.BorrowerItemDto
 import de.cpa.verein.core.network.BorrowerLendingDto
+import de.cpa.verein.core.network.GameFeeDto
 import de.cpa.verein.feature.inventory.formatEuro
 import de.cpa.verein.ui.components.CpaAction
 import de.cpa.verein.ui.components.CpaActionMenu
@@ -37,6 +38,8 @@ data class BorrowerCallbacks(
     val onUndo: (BorrowerLendingDto) -> Unit,
     /** itemId null = all lines ("Alles bezahlt"). */
     val onPaid: (itemId: String?, paid: Boolean) -> Unit,
+    /** The game fee line's own "bezahlt". */
+    val onGamePaid: (paid: Boolean) -> Unit = {},
 )
 
 /**
@@ -61,6 +64,10 @@ fun BorrowerDialog(
                 Modifier.verticalScroll(rememberScrollState()).testTag("borrower_scroll"),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                borrower.gameFee?.let { fee ->
+                    GameFeeRow(borrower.memberId, fee, saving, callbacks.onGamePaid)
+                    HorizontalDivider()
+                }
                 borrower.items.forEach { line ->
                     ItemSection(borrower, line, saving, callbacks)
                     HorizontalDivider()
@@ -176,6 +183,48 @@ private fun LendingRow(
     }
 }
 
+/** "Spielgebühr" with "3× 15 € (1 + 2 Gäste) · 45 € · offen" and its checkbox. */
+@Composable
+private fun GameFeeRow(
+    memberId: String,
+    fee: GameFeeDto,
+    saving: Boolean,
+    onPaid: (Boolean) -> Unit,
+) {
+    val guests = fee.persons - 1
+    val persons =
+        when (guests) {
+            0 -> stringResource(R.string.gameday_persons_alone)
+            1 -> stringResource(R.string.gameday_persons_guest)
+            else -> stringResource(R.string.gameday_persons_guests, guests)
+        }
+    val state = stringResource(if (fee.paid != null) R.string.gameday_paid_word else R.string.gameday_unpaid_word)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(
+            checked = fee.paid != null,
+            onCheckedChange = onPaid,
+            enabled = !saving,
+            modifier = Modifier.testTag("paid_game_$memberId"),
+        )
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.gameday_game_fee), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(
+                    R.string.gameday_game_fee_line,
+                    fee.persons,
+                    formatEuro(fee.priceCents),
+                    persons,
+                    formatEuro(fee.paid?.amountCents ?: fee.feeCents),
+                    state,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("game_fee_$memberId"),
+            )
+        }
+    }
+}
+
 @Composable
 private fun lineFee(line: BorrowerItemDto): String {
     val amount =
@@ -208,7 +257,7 @@ private fun PayAllRow(
     } else {
         Button(
             onClick = onPayAll,
-            enabled = !saving && borrower.items.any { it.owed > 0 },
+            enabled = !saving && (borrower.gameFee != null || borrower.items.any { it.owed > 0 }),
             modifier = Modifier.fillMaxWidth().testTag("paid_all_${borrower.memberId}"),
         ) {
             val total =

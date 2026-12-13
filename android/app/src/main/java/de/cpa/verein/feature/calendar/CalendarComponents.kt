@@ -31,8 +31,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import de.cpa.verein.R
+import de.cpa.verein.core.network.GameDayClosedDto
 import de.cpa.verein.core.network.GameDto
 import de.cpa.verein.ui.theme.brand
+import de.cpa.verein.ui.theme.statusDone
 
 /**
  * The soldier from the event flyer, fading into the background on the left and bottom. Its size
@@ -96,6 +98,12 @@ fun GameBadge(
     }
 }
 
+/** "Abgeschlossen von Benji, 13.12.2026 18:30" (or without a name if the member is gone). */
+@Composable
+fun closedByText(closed: GameDayClosedDto): String =
+    closed.by?.let { stringResource(R.string.gameday_closed_by, it, formatDateTime(closed.at)) }
+        ?: stringResource(R.string.gameday_closed_at, formatDateTime(closed.at))
+
 /** Status labels of a game: cancelled, full, closed, and the member's own sign-up. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -129,6 +137,14 @@ fun GameBadges(game: GameDto) {
                     Modifier.testTag("badge_closed"),
                 )
             }
+        }
+        if (game.gameDayClosed != null) {
+            GameBadge(
+                stringResource(R.string.gameday_closed),
+                colors.statusDone,
+                colors.onPrimaryContainer,
+                Modifier.testTag("badge_gameday_closed"),
+            )
         }
         game.mySignup?.let { mine ->
             val text =
@@ -232,6 +248,14 @@ private fun GameTileBody(
                     color = colors.onSurfaceVariant,
                     modifier = Modifier.testTag("game_deadline"),
                 )
+                game.gameDayClosed?.let { closed ->
+                    Text(
+                        closedByText(closed),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.testTag("game_closed_by"),
+                    )
+                }
             }
             GameBadges(game)
         }

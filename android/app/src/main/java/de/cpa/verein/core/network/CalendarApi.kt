@@ -130,6 +130,14 @@ data class GameDto(
     val signupOpen: Boolean = true,
     val mySignup: MySignupDto? = null,
     val signups: List<SignupDto>? = null,
+    /** Set when the game day was closed with the button (who and when). */
+    val gameDayClosed: GameDayClosedDto? = null,
+)
+
+@Serializable
+data class GameDayClosedDto(
+    val at: String,
+    val by: String? = null,
 )
 
 @Serializable

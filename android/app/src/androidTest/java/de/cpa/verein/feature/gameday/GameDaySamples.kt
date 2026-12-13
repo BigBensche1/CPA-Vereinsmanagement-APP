@@ -5,6 +5,7 @@ import de.cpa.verein.core.network.BorrowerItemDto
 import de.cpa.verein.core.network.BorrowerLendingDto
 import de.cpa.verein.core.network.GameDayDto
 import de.cpa.verein.core.network.GameDto
+import de.cpa.verein.core.network.GameFeeDto
 import de.cpa.verein.core.network.GameFieldDto
 import de.cpa.verein.core.network.PaidDto
 import de.cpa.verein.core.network.ReturnedDto
@@ -74,6 +75,17 @@ object GameDaySamples {
                 ),
             feeCents = 1500,
             paid = PaidDto(1500, "2026-12-13T08:11:00Z", "Hanna Helfer"),
+            status = "done",
+        )
+
+    /** Signed up with 2 guests, no gear: only the game fee. */
+    val carla =
+        BorrowerDto(
+            memberId = "m3",
+            displayName = "Carla Wimmer",
+            items = emptyList(),
+            feeCents = 4500,
+            gameFee = GameFeeDto(persons = 3, priceCents = 1500, feeCents = 4500),
         )
 
     /** As a member without the PIN sees it on the game day. */
@@ -93,7 +105,7 @@ object GameDaySamples {
             unlocked = true,
             pinSetBy = "Benji",
             pinSetAt = "2026-12-12T15:04:00Z",
-            borrowers = listOf(anna, ben),
+            borrowers = listOf(anna, carla, ben),
             signedUp = listOf(SignupMemberDto("m1", "Anna Berger"), SignupMemberDto("m2", "Ben Huber")),
         )
 }

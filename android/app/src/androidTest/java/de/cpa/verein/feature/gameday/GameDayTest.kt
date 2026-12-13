@@ -6,6 +6,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -14,11 +16,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import de.cpa.verein.R
+import de.cpa.verein.core.network.GameDayClosedDto
 import de.cpa.verein.core.network.GameDayDto
 import de.cpa.verein.feature.calendar.GameDetailContent
 import de.cpa.verein.feature.tokens.LoadUiState
 import de.cpa.verein.ui.theme.CpaVereinTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.time.LocalDate
@@ -98,10 +102,15 @@ class GameDayTest {
         day = GameDaySamples.unlocked
         compose.onNodeWithTag("gameday_pin_set_by").assertIsDisplayed()
         compose.onNodeWithTag("gameday").performScrollToNode(hasTestTag("borrower_m1"))
-        compose.onNodeWithTag("borrower_m1").assertIsDisplayed()
-        compose.onNodeWithText("Leihgebühr 30 € · offen").assertIsDisplayed()
-        compose.onNodeWithTag("gameday").performScrollToNode(hasTestTag("borrower_m2"))
-        compose.onNodeWithText("Leihgebühr 15 € · bezahlt").assertIsDisplayed()
+        compose.onNodeWithTag("borrower_status_m1", useUnmergedTree = true).assertTextEquals("offen")
+        compose.onNodeWithTag("borrower_total_m1", useUnmergedTree = true).assertTextEquals("30 €")
+        compose.onNodeWithTag("borrower_status_m2", useUnmergedTree = true).assertTextEquals("fertig")
+        compose.onNodeWithTag("borrower_total_m3", useUnmergedTree = true).assertTextEquals("45 €")
+        // Three tiles side by side on the ~320 dp emulator.
+        val first = compose.onNodeWithTag("borrower_m1").getUnclippedBoundsInRoot()
+        val third = compose.onNodeWithTag("borrower_m2").getUnclippedBoundsInRoot()
+        assertEquals(first.top, third.top)
+        assertTrue(third.left > first.right)
     }
 
     @Test
@@ -140,6 +149,17 @@ class GameDayTest {
         compose.onNodeWithTag("gameday_set_pin").assertDoesNotExist()
         compose.onNodeWithTag("gameday_reopen").performClick()
         assertEquals(1, reopened)
+    }
+
+    @Test
+    fun manualCloseShowsWhoClosedIt() {
+        val day =
+            GameDaySamples.unlocked.copy(
+                closed = true,
+                game = GameDaySamples.game.copy(gameDayClosed = GameDayClosedDto("2026-12-13T17:30:00.000Z", "Benji")),
+            )
+        show(day, isVorstand = true)
+        compose.onNodeWithText("Abgeschlossen von Benji, SO 13.12.2026, 18:30 Uhr").assertIsDisplayed()
     }
 
     @Test
