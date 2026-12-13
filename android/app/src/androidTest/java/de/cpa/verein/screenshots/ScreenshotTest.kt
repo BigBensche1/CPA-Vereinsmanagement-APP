@@ -78,6 +78,7 @@ import de.cpa.verein.feature.inventory.ItemAdmin
 import de.cpa.verein.feature.inventory.ItemDetailContent
 import de.cpa.verein.feature.inventory.ItemFormContent
 import de.cpa.verein.feature.inventory.ItemFormUiState
+import de.cpa.verein.feature.inventory.ItemInfoDialog
 import de.cpa.verein.feature.inventory.MyReservationsContent
 import de.cpa.verein.feature.inventory.PackingListContent
 import de.cpa.verein.feature.inventory.PackingListUiState
@@ -789,9 +790,11 @@ class ScreenshotTest {
                 "M4 Mietwaffe",
                 "Waffen",
                 1500,
+                valueCents = 25000,
+                joule = 1.14,
                 inStock = 3,
                 free = 1,
-                MyReservationDto("r1", 2),
+                myReservation = MyReservationDto("r1", 2),
             ),
             ReservableItemDto("i2", "G-02", "AK Mietwaffe", "Waffen", 1500, inStock = 2, free = 0),
             ReservableItemDto("i3", "S-01", "Vollmaske", "Schutzausrüstung", 0, inStock = 12, free = 10),
@@ -824,7 +827,7 @@ class ScreenshotTest {
                                 loading = false,
                             ),
                         action = ReserveActionState(),
-                        onReserve = { _, _, _ -> },
+                        onSave = { _, _ -> },
                         onCancel = { _, _ -> },
                     ),
             )
@@ -837,8 +840,14 @@ class ScreenshotTest {
                 items = reservable,
                 action = ReserveActionState(),
                 onDismiss = {},
-                onConfirm = { _, _ -> },
+                onSave = {},
             )
+        }
+
+    @Test
+    fun reserveItemInfo() =
+        shootDialog("45-artikel-info") {
+            ItemInfoDialog(reservable.first(), onDismiss = {})
         }
 
     @Test

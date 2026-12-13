@@ -386,6 +386,10 @@
     <string name="reservation_confirm_ok">Bestätigen</string>
     <string name="reservation_confirm_cancel">Abbrechen</string>
     <string name="reservation_free">%1$d frei</string>
+    <string name="reservation_info">Details anzeigen</string>
+    <string name="reservation_info_category">Kategorie</string>
+    <string name="reservation_info_free">Frei für dieses Spiel</string>
+    <string name="reservation_info_close">Schließen</string>
     <string name="reservation_all">Alle</string>
     <string name="reservation_total">Gesamt: %1$d Stück</string>
     <string name="reservation_less">Weniger</string>

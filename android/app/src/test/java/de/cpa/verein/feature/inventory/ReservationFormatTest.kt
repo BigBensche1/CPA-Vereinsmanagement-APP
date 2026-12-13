@@ -1,12 +1,14 @@
 package de.cpa.verein.feature.inventory
 
 import de.cpa.verein.R
+import de.cpa.verein.core.network.ApiErrorDetail
 import de.cpa.verein.core.network.MyReservationDto
 import de.cpa.verein.core.network.PackingLineDto
 import de.cpa.verein.core.network.PackingListDto
 import de.cpa.verein.core.network.PackingMemberDto
 import de.cpa.verein.core.network.ReservableItemDto
 import de.cpa.verein.core.network.ReservationGameDto
+import de.cpa.verein.core.network.ReserveLineDto
 import de.cpa.verein.core.network.ReservedItemDto
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -33,6 +35,28 @@ class ReservationFormatTest {
         assertEquals(3, reservableMax(item("a", free = 3)))
         assertEquals(3, reservableMax(item("a", free = 1, mine = 2)))
         assertEquals(0, reservableMax(item("a", free = 0)))
+    }
+
+    @Test
+    fun changedLinesSendOnlyWhatDiffersFromMyReservation() {
+        val items = listOf(item("a", free = 1, mine = 2), item("b", free = 3), item("c", free = 3, mine = 1))
+        val picked = mapOf("a" to 2, "b" to 1, "c" to 0)
+        assertEquals(listOf(ReserveLineDto("b", 1), ReserveLineDto("c", 0)), changedLines(items, picked))
+        assertEquals(emptyList<ReserveLineDto>(), changedLines(items, emptyMap()))
+    }
+
+    @Test
+    fun pickedTotalsUseMyQuantityForUntouchedItems() {
+        val items = listOf(item("a", free = 1, mine = 2), item("b", free = 3))
+        assertEquals(ReservedTotals(3, 4500), pickedTotals(items, mapOf("b" to 1)))
+        assertEquals(ReservedTotals(0, 0), pickedTotals(items, mapOf("a" to 0)))
+    }
+
+    @Test
+    fun failedItemNameComesFromTheServerMessagePrefix() {
+        assertEquals("M4 Mietwaffe", failedItemName(ApiErrorDetail("NOT_ENOUGH_AVAILABLE", "M4 Mietwaffe: not enough")))
+        assertEquals(null, failedItemName(ApiErrorDetail("OFFLINE", "")))
+        assertEquals(null, failedItemName(ApiErrorDetail("VALIDATION", "invalid body")))
     }
 
     @Test

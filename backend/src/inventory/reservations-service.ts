@@ -270,6 +270,8 @@ export async function gameAvailability(
       name: r.item.name,
       categoryName: r.categoryName,
       lendingPriceCents: r.item.lendingPriceCents,
+      valueCents: r.item.valueCents,
+      joule: r.item.joule,
       inStock: r.item.qtyInStock,
       free: Math.max(0, r.item.qtyInStock - r.reservedTotal),
       myReservation:
