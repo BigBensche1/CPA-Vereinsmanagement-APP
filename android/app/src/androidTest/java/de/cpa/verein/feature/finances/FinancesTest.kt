@@ -89,7 +89,11 @@ class FinancesTest {
     @Test
     fun showsBalancesNegativeAndSums() {
         show()
-        compose.onNodeWithTag("finance_balance_VEREINSKONTO_amount", useUnmergedTree = true).assertTextEquals("−12,34 €")
+        compose
+            .onNodeWithTag(
+                "finance_balance_VEREINSKONTO_amount",
+                useUnmergedTree = true,
+            ).assertTextEquals("−12,34 €")
         compose.onNodeWithTag("finance_balance_BARKASSE_amount", useUnmergedTree = true).assertTextEquals("35,00 €")
         compose.onNodeWithTag("finance_sum_income").assertTextEquals("+25,00 €")
         compose.onNodeWithTag("finance_sum_net").assertTextEquals("25,00 €")
