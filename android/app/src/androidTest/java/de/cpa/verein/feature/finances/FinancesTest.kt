@@ -212,4 +212,13 @@ class FinancesTest {
         compose.onNodeWithTag("finance_suggestion_book_g1", useUnmergedTree = true).performClick()
         assertEquals(listOf(suggestion), booked)
     }
+
+    @Test
+    fun kassenwartOpensCategoriesFromTheMenu() {
+        var opened = 0
+        show(actions = FinanceActions({}, {}, {}, { opened++ }))
+        compose.onNodeWithTag("finance_menu").performClick()
+        compose.onNodeWithTag("finance_open_categories").performClick()
+        assertEquals(1, opened)
+    }
 }

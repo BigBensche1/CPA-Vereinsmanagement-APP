@@ -558,4 +558,6 @@
     <string name="finance_gameday_lending_fees">Leihgebühren %1$s</string>
     <string name="finance_gameday_book">In Barkasse buchen</string>
     <string name="finance_gameday_done">Spieltag-Einnahmen gebucht.</string>
+    <string name="finance_categories_title">Finanz-Kategorien</string>
+    <string name="finance_category_system">Für Spieltag-Einnahmen</string>
 </resources>

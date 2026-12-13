@@ -8,5 +8,5 @@ Plan: [plan-finances.md](plan-finances.md)
 - [ ] Checkpoint: Backend
 - [x] T4 App: Finanzen overview (M)
 - [x] T5 App: booking form, Storno, game-day suggestion (M)
-- [ ] T6 App: finance categories screen (S)
+- [x] T6 App: finance categories screen (S)
 - [ ] Checkpoint: Complete

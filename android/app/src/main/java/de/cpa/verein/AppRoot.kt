@@ -32,6 +32,8 @@ import de.cpa.verein.feature.calendar.GameFormRoute
 import de.cpa.verein.feature.calendar.GameFormScreen
 import de.cpa.verein.feature.finances.BookingFormRoute
 import de.cpa.verein.feature.finances.BookingFormScreen
+import de.cpa.verein.feature.finances.FinanceCategoriesRoute
+import de.cpa.verein.feature.finances.FinanceCategoriesScreen
 import de.cpa.verein.feature.finances.FinancesRoute
 import de.cpa.verein.feature.finances.FinancesScreen
 import de.cpa.verein.feature.gameday.GameDayRoute
@@ -256,8 +258,12 @@ private fun LoggedInNavigation(
                     onBack = { nav.popBackStack() },
                     tokens = tokens,
                     onNewBooking = if (session.can("finance.write")) ({ nav.navigate(BookingFormRoute) }) else null,
+                    onOpenCategories = { nav.navigate(FinanceCategoriesRoute) },
                 )
             }
+        }
+        composable<FinanceCategoriesRoute> {
+            if (session.can("finance.write")) FinanceCategoriesScreen(onBack = { nav.popBackStack() }, tokens = tokens)
         }
         composable<BookingFormRoute> {
             if (session.can("finance.write")) BookingFormScreen(onDone = { nav.popBackStack() }, tokens = tokens)
