@@ -56,6 +56,11 @@ private val CpaShapes =
  */
 val ColorScheme.brand: Color get() = CpaRed
 
+/** Filled status labels on borrower tiles; text on them is [ColorScheme.onPrimaryContainer]. */
+val ColorScheme.statusOpen: Color get() = CpaBarRed
+val ColorScheme.statusOut: Color get() = CpaStatusOrange
+val ColorScheme.statusDone: Color get() = CpaStatusGreen
+
 /** The CPA look: always dark, whatever the phone's light/dark setting (CAPABILITY-MAP decision 13). */
 @Composable
 fun CpaVereinTheme(content: @Composable () -> Unit) {

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -74,6 +73,7 @@ fun GameDayScreen(
                 onUndo = viewModel::undoHandOut,
                 onReturn = viewModel::giveBack,
                 onPaid = viewModel::setPaid,
+                onGamePaid = viewModel::setGamePaid,
                 onClose = viewModel::close,
             ),
     )
@@ -87,6 +87,7 @@ data class GameDayRecording(
     val onUndo: (lendingId: String) -> Unit,
     val onReturn: (lendingId: String, back: ReturnRequest, onDone: () -> Unit) -> Unit,
     val onPaid: (memberId: String, itemId: String?, paid: Boolean) -> Unit,
+    val onGamePaid: (memberId: String, paid: Boolean) -> Unit,
     val onClose: (onDone: () -> Unit) -> Unit,
 )
 
@@ -303,7 +304,10 @@ private fun LazyListScope.borrowers(
             )
         }
     }
-    items(borrowers, key = { it.memberId }) { b ->
-        BorrowerTile(b, onClick = onOpen?.let { open -> { open(b.memberId) } })
+    item(key = "borrowers_grid") {
+        val columns = borrowerColumns()
+        Column(verticalArrangement = Arrangement.spacedBy(CpaDimens.TileGap)) {
+            borrowers.chunked(columns).forEach { row -> BorrowerRow(row, columns, onOpen) }
+        }
     }
 }

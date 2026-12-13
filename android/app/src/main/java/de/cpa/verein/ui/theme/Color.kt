@@ -18,3 +18,7 @@ internal val CpaDarkRed = Color(0xFF8A090E)
 internal val CpaOffWhite = Color(0xFFF2EEEA)
 internal val CpaMuted = Color(0xFFAEA49D)
 internal val CpaErrorRed = Color(0xFFFF6B6B)
+
+/** Borrower tile states (SPEC-game-day-payments story 3), filled with off-white text: ≥ 4.5:1. */
+internal val CpaStatusOrange = Color(0xFFA34A00)
+internal val CpaStatusGreen = Color(0xFF276B2B)

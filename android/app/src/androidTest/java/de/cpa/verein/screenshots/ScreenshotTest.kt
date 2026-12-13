@@ -1009,6 +1009,18 @@ class ScreenshotTest {
         }
 
     @Test
+    fun gameDayGameFee() =
+        shootDialog("44-spieltag-spielgebuehr") {
+            BorrowerDialog(
+                borrower = GameDaySamples.carla,
+                saving = false,
+                error = null,
+                callbacks = BorrowerCallbacks({}, { _, _ -> }, {}, { _, _ -> }),
+                onDismiss = {},
+            )
+        }
+
+    @Test
     fun gameDayBorrower() =
         shootDialog("42-spieltag-ausleiher") {
             BorrowerDialog(
