@@ -85,6 +85,13 @@
       "when": 1797172286098,
       "tag": "0011_game_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797189096872,
+      "tag": "0012_finances",
+      "breakpoints": true
     }
   ]
 }

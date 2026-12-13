@@ -5,7 +5,7 @@ import androidx.annotation.StringRes
 import de.cpa.verein.R
 
 /** Screens a start-page tile can open. Modules add their destination when they ship. */
-enum class HomeDestination { CALENDAR, TIME, INVENTORY, MEMBERS, PROFILE }
+enum class HomeDestination { CALENDAR, TIME, INVENTORY, FINANCE, MEMBERS, PROFILE }
 
 /** One start-page tile; [destination] null means the module is not built yet ("Bald verfügbar"). */
 data class HomeTile(
@@ -37,12 +37,12 @@ val HOME_TILES =
             "inventory.read",
             HomeDestination.INVENTORY,
         ),
+        HomeTile("finance", R.string.tile_finance, R.drawable.ic_payments, "finance.read", HomeDestination.FINANCE),
         HomeTile("members", R.string.tile_members, R.drawable.ic_group, "members.manage", HomeDestination.MEMBERS),
         HomeTile("profile", R.string.tile_profile, R.drawable.ic_person, "profile.own", HomeDestination.PROFILE),
         HomeTile("dashboard", R.string.tile_dashboard, R.drawable.ic_dashboard, "dashboard.view", null),
         HomeTile("announcements", R.string.tile_announcements, R.drawable.ic_campaign, "announcements.read", null),
         HomeTile("helpbox", R.string.tile_helpbox, R.drawable.ic_contact_support, "helpbox.submit", null),
-        HomeTile("finance", R.string.tile_finance, R.drawable.ic_payments, "finance.read", null),
     )
 
 /**
