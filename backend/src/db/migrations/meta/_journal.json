@@ -57,6 +57,20 @@
       "when": 1797088275439,
       "tag": "0007_game_day",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797093857312,
+      "tag": "0008_item_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797093865512,
+      "tag": "0009_drop_borrower_payments",
+      "breakpoints": true
     }
   ]
 }

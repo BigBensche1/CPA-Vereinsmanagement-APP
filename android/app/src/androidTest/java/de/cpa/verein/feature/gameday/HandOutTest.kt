@@ -40,7 +40,7 @@ class HandOutTest {
 
     private val handedOut = mutableListOf<Triple<String, String, Int>>()
     private val returned = mutableListOf<Pair<String, ReturnRequest>>()
-    private val paid = mutableListOf<Pair<String, Boolean>>()
+    private val paid = mutableListOf<Triple<String, String?, Boolean>>()
     private var closed = 0
 
     private fun show(day: () -> GameDayDto) {
@@ -68,7 +68,7 @@ class HandOutTest {
                                 returned += id to back
                                 done()
                             },
-                            onPaid = { m, p -> paid += m to p },
+                            onPaid = { m, i, p -> paid += Triple(m, i, p) },
                             onClose = { done ->
                                 closed++
                                 done()
@@ -95,8 +95,22 @@ class HandOutTest {
         compose.onNodeWithTag("handout_ok").performClick()
         assertEquals(listOf(Triple("m1", "i3", 1)), handedOut)
 
-        compose.onNodeWithTag("paid_m1").performClick()
-        assertEquals(listOf("m1" to true), paid)
+        compose.onNodeWithTag("paid_m1_i1").performClick()
+        compose.onNodeWithTag("borrower_scroll").performScrollToNode(hasTestTag("paid_all_m1"))
+        compose.onNodeWithTag("paid_all_m1").performClick()
+        assertEquals(listOf(Triple("m1", "i1", true), Triple("m1", null, true)), paid)
+    }
+
+    @Test
+    fun paidBorrowerShowsTheTotalAndCanUntickALine() {
+        show { Samples.day }
+        openBorrower("m2")
+        compose.onNodeWithTag("paid_all_m2").assertDoesNotExist()
+        compose.onNodeWithTag("borrower_scroll").performScrollToNode(hasTestTag("paid_all_done_m2"))
+        compose.onNodeWithTag("paid_all_done_m2").assertIsDisplayed()
+        compose.onNodeWithTag("borrower_scroll").performScrollToNode(hasTestTag("paid_m2_i1"))
+        compose.onNodeWithTag("paid_m2_i1").performClick()
+        assertEquals(listOf(Triple("m2", "i1", false)), paid)
     }
 
     @Test

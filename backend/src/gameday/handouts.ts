@@ -2,7 +2,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { gameCancelled } from "../calendar/errors.js";
 import type { Db } from "../db/client.js";
 import {
-  gameDayPayments,
+  gameDayItemPayments,
   gameDays,
   gameSignups,
   inventoryCategories,
@@ -24,7 +24,15 @@ import {
   nothingToPay,
   returnSumMismatch,
 } from "./errors.js";
-import { type GameRow, hasAccess, isClosed, loadGame, loadGameDay, type Tx } from "./service.js";
+import {
+  type GameRow,
+  hasAccess,
+  isClosed,
+  listBorrowers,
+  loadGame,
+  loadGameDay,
+  type Tx,
+} from "./service.js";
 
 type Actor = { memberId: string; privileged: boolean; now: Date };
 
@@ -226,41 +234,56 @@ export async function returnLending(
 }
 
 /** Lending fee of everything handed out to the member on this game day. */
-async function feeOf(db: Db | Tx, gameId: string, memberId: string) {
-  const [row] = await db
-    .select({
-      n: sql<number>`coalesce(sum(${inventoryLendings.quantity} * ${inventoryItems.lendingPriceCents}), 0)::int`,
-      count: sql<number>`count(*)::int`,
-    })
-    .from(inventoryLendings)
-    .innerJoin(inventoryItems, eq(inventoryLendings.itemId, inventoryItems.id))
-    .where(and(eq(inventoryLendings.gameId, gameId), eq(inventoryLendings.memberId, memberId)));
-  return { cents: row?.n ?? 0, lendings: row?.count ?? 0 };
-}
+type PaymentTarget = Actor & { gameId: string; borrowerId: string; itemId?: string };
 
-/** Ticks "bezahlt" for a borrower with the current fee (SPEC-game-day decision 4). */
-export async function markPaid(db: Db, args: Actor & { gameId: string; borrowerId: string }) {
-  const { gameId, borrowerId, now } = args;
+/**
+ * Ticks "bezahlt" (SPEC-game-day decision 4) for one item line, or for all of a borrower's lines
+ * ("Alles bezahlt"). A line costs its reservation even before it is handed out, or more if more
+ * was handed out; the quantity and fee are stored at tick time.
+ */
+export async function markPaid(db: Db, args: PaymentTarget) {
+  const { gameId, borrowerId, itemId, now } = args;
   await assertCanRecord(db, await loadGame(db, gameId), args);
-  const fee = await feeOf(db, gameId, borrowerId);
-  if (fee.lendings === 0) throw nothingToPay();
-  const values = { amountCents: fee.cents, markedBy: args.memberId, markedAt: now };
-  await db
-    .insert(gameDayPayments)
-    .values({ gameId, memberId: borrowerId, ...values })
-    .onConflictDoUpdate({
-      target: [gameDayPayments.gameId, gameDayPayments.memberId],
-      set: { ...values, updatedAt: now },
-    });
-  return { amountCents: fee.cents };
+  const borrower = (await listBorrowers(db, gameId)).find((b) => b.memberId === borrowerId);
+  const lines = (borrower?.items ?? []).filter(
+    (l) => l.owed > 0 && (itemId === undefined || l.itemId === itemId),
+  );
+  if (lines.length === 0) throw nothingToPay();
+  await db.transaction(async (tx) => {
+    for (const l of lines) {
+      const values = {
+        quantity: l.owed,
+        amountCents: l.feeCents,
+        markedBy: args.memberId,
+        markedAt: now,
+      };
+      await tx
+        .insert(gameDayItemPayments)
+        .values({ gameId, memberId: borrowerId, itemId: l.itemId, ...values })
+        .onConflictDoUpdate({
+          target: [
+            gameDayItemPayments.gameId,
+            gameDayItemPayments.memberId,
+            gameDayItemPayments.itemId,
+          ],
+          set: { ...values, updatedAt: now },
+        });
+    }
+  });
+  return { amountCents: lines.reduce((n, l) => n + l.feeCents, 0) };
 }
 
-export async function unmarkPaid(db: Db, args: Actor & { gameId: string; borrowerId: string }) {
+/** Takes "bezahlt" back for one item line, or for all of a borrower's lines. */
+export async function unmarkPaid(db: Db, args: PaymentTarget) {
   await assertCanRecord(db, await loadGame(db, args.gameId), args);
   await db
-    .delete(gameDayPayments)
+    .delete(gameDayItemPayments)
     .where(
-      and(eq(gameDayPayments.gameId, args.gameId), eq(gameDayPayments.memberId, args.borrowerId)),
+      and(
+        eq(gameDayItemPayments.gameId, args.gameId),
+        eq(gameDayItemPayments.memberId, args.borrowerId),
+        args.itemId === undefined ? undefined : eq(gameDayItemPayments.itemId, args.itemId),
+      ),
     );
 }
 

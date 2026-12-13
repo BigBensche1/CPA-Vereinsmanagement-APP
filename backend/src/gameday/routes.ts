@@ -14,6 +14,7 @@ import { gameDayView, reopen, setPin, unlock } from "./service.js";
 
 const IdParam = z.object({ id: z.uuid() });
 const PaymentParam = z.object({ id: z.uuid(), memberId: z.uuid() });
+const ItemPaymentParam = PaymentParam.extend({ itemId: z.uuid() });
 const Qty = z.number().int().min(0).max(10_000);
 
 type Vars = {
@@ -122,6 +123,27 @@ export const gameDayRoutes = securedRouter()
     async (c) => {
       const { id, memberId } = c.req.valid("param");
       await unmarkPaid(c.var.db, { ...actor(c.var), gameId: id, borrowerId: memberId });
+      return c.body(null, 204);
+    },
+  )
+  .put(
+    "/:id/payments/:memberId/items/:itemId",
+    requirePermission("calendar.read"),
+    validate("param", ItemPaymentParam),
+    async (c) => {
+      const { id, memberId, itemId } = c.req.valid("param");
+      return c.json(
+        await markPaid(c.var.db, { ...actor(c.var), gameId: id, borrowerId: memberId, itemId }),
+      );
+    },
+  )
+  .delete(
+    "/:id/payments/:memberId/items/:itemId",
+    requirePermission("calendar.read"),
+    validate("param", ItemPaymentParam),
+    async (c) => {
+      const { id, memberId, itemId } = c.req.valid("param");
+      await unmarkPaid(c.var.db, { ...actor(c.var), gameId: id, borrowerId: memberId, itemId });
       return c.body(null, 204);
     },
   )

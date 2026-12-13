@@ -86,7 +86,7 @@ data class GameDayRecording(
     val onHandOut: (memberId: String, itemId: String, quantity: Int, onDone: () -> Unit) -> Unit,
     val onUndo: (lendingId: String) -> Unit,
     val onReturn: (lendingId: String, back: ReturnRequest, onDone: () -> Unit) -> Unit,
-    val onPaid: (memberId: String, paid: Boolean) -> Unit,
+    val onPaid: (memberId: String, itemId: String?, paid: Boolean) -> Unit,
     val onClose: (onDone: () -> Unit) -> Unit,
 )
 

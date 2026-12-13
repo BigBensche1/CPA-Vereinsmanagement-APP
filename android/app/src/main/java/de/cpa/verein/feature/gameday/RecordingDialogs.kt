@@ -59,7 +59,7 @@ internal fun RecordingDialogs(
                         dialogs.returning = line to lending
                     },
                     onUndo = { recording.onUndo(it.id) },
-                    onPaid = { recording.onPaid(borrower.memberId, it) },
+                    onPaid = { itemId, paid -> recording.onPaid(borrower.memberId, itemId, paid) },
                 ),
             onDismiss = { dialogs.borrower = null },
         )

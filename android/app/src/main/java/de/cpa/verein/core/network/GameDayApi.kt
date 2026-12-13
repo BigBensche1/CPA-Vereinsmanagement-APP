@@ -66,6 +66,21 @@ interface GameDayApi {
         @Path("memberId") memberId: String,
     )
 
+    /** "bezahlt" for one item line of a borrower. */
+    @PUT("gameday/games/{id}/payments/{memberId}/items/{itemId}")
+    suspend fun markItemPaid(
+        @Path("id") gameId: String,
+        @Path("memberId") memberId: String,
+        @Path("itemId") itemId: String,
+    )
+
+    @DELETE("gameday/games/{id}/payments/{memberId}/items/{itemId}")
+    suspend fun unmarkItemPaid(
+        @Path("id") gameId: String,
+        @Path("memberId") memberId: String,
+        @Path("itemId") itemId: String,
+    )
+
     /** "Spieltag abschließen": HANDOUTS_OPEN while gear is still out. */
     @POST("gameday/games/{id}/close")
     suspend fun close(
@@ -105,6 +120,10 @@ data class BorrowerItemDto(
     val reserved: Int,
     val lendings: List<BorrowerLendingDto>,
     val reservationId: String? = null,
+    /** What this line costs: the reservation, or more if more was handed out. */
+    val owed: Int = 0,
+    val feeCents: Int = 0,
+    val paid: PaidDto? = null,
 )
 
 @Serializable
