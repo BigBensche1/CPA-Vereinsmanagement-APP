@@ -556,7 +556,16 @@
     <string name="finance_gameday_title">Spieltag %1$s</string>
     <string name="finance_gameday_game_fees">Spielgebühren %1$s</string>
     <string name="finance_gameday_lending_fees">Leihgebühren %1$s</string>
-    <string name="finance_gameday_book">In Barkasse buchen</string>
+    <string name="finance_gameday_book">Buchen</string>
+    <string name="finance_split_title">Spieltag %1$s buchen</string>
+    <string name="finance_split_book">Buchen</string>
+    <string name="finance_split_invalid">Barkasse und Vereinskonto müssen zusammen genau %1$s ergeben.</string>
+    <string name="finance_error_split_mismatch">Die offenen Beträge haben sich geändert. Bitte neu aufteilen.</string>
+    <string name="finance_payers_title">Wer hat bezahlt? · %1$s</string>
+    <string name="finance_payers_line">Spiel %1$s · Leihe %2$s</string>
+    <string name="finance_payers_total">Gesamt: Spiel %1$s · Leihe %2$s</string>
+    <string name="finance_payers_empty">Keine Zahlungen erfasst.</string>
+    <string name="finance_payers_close">Schließen</string>
     <string name="finance_gameday_done">Spieltag-Einnahmen gebucht.</string>
     <string name="finance_categories_title">Finanz-Kategorien</string>
     <string name="finance_category_system">Für Spieltag-Einnahmen</string>

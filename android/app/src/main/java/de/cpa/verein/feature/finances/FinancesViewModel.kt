@@ -9,6 +9,7 @@ import de.cpa.verein.core.network.FinanceBookingDto
 import de.cpa.verein.core.network.FinanceCategoryDto
 import de.cpa.verein.core.network.FinanceSummaryDto
 import de.cpa.verein.core.network.FinancesApi
+import de.cpa.verein.core.network.GameDaySplitRequest
 import de.cpa.verein.core.network.GameDaySuggestionDto
 import de.cpa.verein.core.network.apiErrorCode
 import de.cpa.verein.feature.time.loadError
@@ -54,6 +55,8 @@ data class FinancesUiState(
     val busy: Boolean = false,
     /** Result of the last action, shown once as a snackbar. */
     @param:StringRes val message: Int? = null,
+    /** The open "Wer hat bezahlt?" pop-up, if any. */
+    val payers: PayersView? = null,
 )
 
 /** Finanzen overview: balances, filtered bookings and sums (SPEC-finances stories 1, 5, 7). */
@@ -106,9 +109,32 @@ class FinancesViewModel
         /** Storno (Kassenwart): the booking stays listed, struck through, and stops counting. */
         fun cancel(booking: FinanceBookingDto) = perform(R.string.finance_cancel_done) { api.cancel(booking.id) }
 
-        /** Books a game day's paid fees as Einnahmen to the Barkasse. */
-        fun bookGameDay(suggestion: GameDaySuggestionDto) =
-            perform(R.string.finance_gameday_done) { api.bookGameDay(suggestion.gameId) }
+        /** Books a game day's open fees as Einnahmen, split between Barkasse and Vereinskonto. */
+        fun bookGameDay(
+            suggestion: GameDaySuggestionDto,
+            split: GameDaySplitRequest,
+        ) = perform(R.string.finance_gameday_done) { api.bookGameDay(suggestion.gameId, split) }
+
+        /** Opens "Wer hat bezahlt?" for a game day and loads its payers. */
+        fun showPayers(
+            gameId: String,
+            day: String,
+        ) {
+            _state.update { it.copy(payers = PayersView(gameId, day)) }
+            viewModelScope.launch {
+                val loaded =
+                    try {
+                        PayersView(gameId, day, payers = api.gameDayPayers(gameId))
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        PayersView(gameId, day, error = financeError(e.apiErrorCode()))
+                    }
+                _state.update { if (it.payers?.gameId == gameId) it.copy(payers = loaded) else it }
+            }
+        }
+
+        fun hidePayers() = _state.update { it.copy(payers = null) }
 
         fun messageShown() = _state.update { it.copy(message = null) }
 
