@@ -13,7 +13,6 @@ import {
   text,
   timestamp,
   unique,
-  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -525,10 +524,7 @@ export const financeBookings = pgTable(
   (t) => [
     index("finance_bookings_booked_on_idx").on(t.bookedOn),
     index("finance_bookings_category_idx").on(t.categoryId),
-    // A game day is booked once per category (game fees, lending fees) until it is cancelled.
-    uniqueIndex("finance_bookings_game_category_unique")
-      .on(t.gameId, t.categoryId)
-      .where(sql`${t.cancelledAt} is null and ${t.gameId} is not null`),
+    index("finance_bookings_game_idx").on(t.gameId),
     check("finance_bookings_amount_check", sql`${t.amountCents} between 1 and 99999999`),
     check(
       "finance_bookings_transfer_check",

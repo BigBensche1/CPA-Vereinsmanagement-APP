@@ -34,3 +34,9 @@ export const gameDayNotClosedYet = () =>
   );
 export const gameDayBooked = () =>
   new ApiError(409, "GAMEDAY_BOOKED", "Die Einnahmen dieses Spieltags sind schon gebucht.");
+export const splitMismatch = () =>
+  new ApiError(
+    400,
+    "SPLIT_MISMATCH",
+    "Barkasse und Vereinskonto müssen zusammen genau den offenen Betrag ergeben.",
+  );
