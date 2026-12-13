@@ -6,6 +6,18 @@ on:
   push:
     branches: [main]
     paths: ["android/**", ".github/workflows/android.yml"]
+  # Manual run, e.g. UI tests once on the top branch of a PR stack.
+  workflow_dispatch:
+    inputs:
+      screenshots:
+        description: "Also take the screenshots"
+        type: boolean
+        default: false
+
+# The repo is private, so every minute counts: a newer commit on the same PR cancels the older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -21,26 +33,25 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew assembleDebug assembleLive testDebugUnitTest lintDebug ktlintCheck
+      # APKs only from main or a manual run; PR runs keep no APK (artifact storage is billed).
       - uses: actions/upload-artifact@v4
-        if: success()
-        with:
-          name: app-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 14
-      - uses: actions/upload-artifact@v4
-        if: success()
+        if: success() && github.event_name != 'pull_request'
         with:
           name: app-live
           path: android/app/build/outputs/apk/live/app-live.apk
-          retention-days: 30
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: reports
           path: android/app/build/reports
+          retention-days: 7
 
   # Compose UI tests (androidTest) on an emulator.
+  # The emulator job is the expensive one (~11 min): it runs on PRs into main and on manual runs,
+  # not on PRs further up a stack and not again after the merge to main.
   ui-tests:
+    if: github.event_name == 'workflow_dispatch' || github.base_ref == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -62,14 +73,15 @@ jobs:
           target: google_apis
           disable-animations: true
           working-directory: android
-          # Normal UI tests, then the screenshot run on its own (connectedDebugAndroidTest uninstalls
-          # the app afterwards, so screenshots are taken with an instrument call and pulled via run-as).
+          # Normal UI tests, then (manual runs with screenshots only) the screenshot run on its own:
+          # connectedDebugAndroidTest uninstalls the app afterwards, so screenshots are taken with an
+          # instrument call and pulled via run-as. The runner executes each line on its own, hence one if per line.
           script: |
             ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=de.cpa.verein.screenshots.ScreenshotTest
-            ./gradlew installDebug installDebugAndroidTest
-            adb shell am instrument -w -e class de.cpa.verein.screenshots.ScreenshotTest de.cpa.verein.test/androidx.test.runner.AndroidJUnitRunner
-            mkdir -p app/build/screenshots
-            adb exec-out run-as de.cpa.verein tar -cf - files/screenshots | tar -xf - -C app/build/screenshots
+            if [ "${{ inputs.screenshots }}" = "true" ]; then ./gradlew installDebug installDebugAndroidTest; fi
+            if [ "${{ inputs.screenshots }}" = "true" ]; then adb shell am instrument -w -e class de.cpa.verein.screenshots.ScreenshotTest de.cpa.verein.test/androidx.test.runner.AndroidJUnitRunner; fi
+            if [ "${{ inputs.screenshots }}" = "true" ]; then mkdir -p app/build/screenshots; fi
+            if [ "${{ inputs.screenshots }}" = "true" ]; then adb exec-out run-as de.cpa.verein tar -cf - files/screenshots | tar -xf - -C app/build/screenshots; fi
       - name: Show failing UI tests
         if: failure()
         working-directory: android
@@ -83,13 +95,14 @@ jobs:
                       print((failure.text or "")[:3000])
           PY
       - uses: actions/upload-artifact@v4
-        if: success()
+        if: success() && inputs.screenshots
         with:
           name: screenshots
           path: android/app/build/screenshots/files/screenshots
-          retention-days: 30
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: ui-test-reports
           path: android/app/build/reports/androidTests
+          retention-days: 7
