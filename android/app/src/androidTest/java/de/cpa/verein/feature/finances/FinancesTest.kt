@@ -3,6 +3,7 @@ package de.cpa.verein.feature.finances
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -10,11 +11,15 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
 import de.cpa.verein.core.network.FinanceBalancesDto
 import de.cpa.verein.core.network.FinanceBookingDto
 import de.cpa.verein.core.network.FinanceCategoryDto
 import de.cpa.verein.core.network.FinanceSummaryDto
+import de.cpa.verein.core.network.GameDayPayerDto
+import de.cpa.verein.core.network.GameDaySplitRequest
 import de.cpa.verein.core.network.GameDaySuggestionDto
+import de.cpa.verein.core.network.PartSplitDto
 import de.cpa.verein.ui.theme.CpaVereinTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -71,15 +76,18 @@ class FinancesTest {
         bookings: FinancesData = data,
         filters: MutableList<FinanceFilter> = mutableListOf(),
         actions: FinanceActions? = null,
+        payers: PayersView? = null,
+        opened: MutableList<Pair<String, String>> = mutableListOf(),
     ) = compose.setContent {
         CpaVereinTheme {
             FinancesContent(
-                state = FinancesUiState(filter = filter, data = bookings, loading = false),
+                state = FinancesUiState(filter = filter, data = bookings, loading = false, payers = payers),
                 onBack = {},
                 onRetry = {},
                 onFilter = { filters += it },
                 actions = actions,
                 currentMonth = YearMonth.of(2026, 12),
+                onShowPayers = { id, day -> opened += id to day },
             )
         }
     }
@@ -182,7 +190,8 @@ class FinancesTest {
     fun vorstandSeesNoBookingActions() {
         show(bookings = data.copy(suggestions = listOf(suggestion)))
         compose.onNodeWithTag("finance_new_booking").assertDoesNotExist()
-        compose.onNodeWithTag("finance_suggestion_g1").assertDoesNotExist()
+        scrollTo("finance_suggestion_g1")
+        compose.onNodeWithTag("finance_suggestion_book_g1", useUnmergedTree = true).assertDoesNotExist()
         scrollTo("finance_booking_b1")
         compose.onNodeWithTag("finance_actions_b1", useUnmergedTree = true).assertDoesNotExist()
     }
@@ -191,7 +200,7 @@ class FinancesTest {
     fun kassenwartCancelsAfterConfirming() {
         val cancelled = mutableListOf<FinanceBookingDto>()
         var opened = 0
-        show(actions = FinanceActions({ opened++ }, { cancelled += it }, {}))
+        show(actions = FinanceActions({ opened++ }, { cancelled += it }, { _, _ -> }))
         compose.onNodeWithTag("finance_new_booking").performClick()
         assertEquals(1, opened)
         scrollTo("finance_booking_b1")
@@ -206,21 +215,79 @@ class FinancesTest {
     }
 
     @Test
-    fun kassenwartBooksAGameDay() {
-        val booked = mutableListOf<GameDaySuggestionDto>()
-        show(bookings = data.copy(suggestions = listOf(suggestion)), actions = FinanceActions({}, {}, { booked += it }))
+    fun kassenwartSplitsAGameDayBetweenTheAccounts() {
+        val booked = mutableListOf<Pair<GameDaySuggestionDto, GameDaySplitRequest>>()
+        show(
+            bookings = data.copy(suggestions = listOf(suggestion)),
+            actions = FinanceActions({}, {}, { s, split -> booked += s to split }),
+        )
         scrollTo("finance_suggestion_g1")
         compose.onNodeWithText("Spieltag 14.12.2026", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("Spielgebühren 180,00 €", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("Leihgebühren 65,00 €", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithTag("finance_suggestion_book_g1", useUnmergedTree = true).performClick()
-        assertEquals(listOf(suggestion), booked)
+        compose.onNodeWithTag("split_game_barkasse").performTextReplacement("120")
+        compose.onNodeWithTag("split_game_vereinskonto").assertTextContains("60,00")
+        compose.onNodeWithTag("split_book").performClick()
+        assertEquals(
+            listOf(suggestion to GameDaySplitRequest(PartSplitDto(12000, 6000), PartSplitDto(6500, 0))),
+            booked,
+        )
+    }
+
+    @Test
+    fun splitAboveTheTotalCannotBeBooked() {
+        show(
+            bookings = data.copy(suggestions = listOf(suggestion.copy(lendingFeesCents = 0))),
+            actions = FinanceActions({}, {}, { _, _ -> }),
+        )
+        scrollTo("finance_suggestion_g1")
+        compose.onNodeWithTag("finance_suggestion_book_g1", useUnmergedTree = true).performClick()
+        // Nothing open for lending fees: that part is not shown.
+        compose.onNodeWithTag("split_lending_barkasse").assertDoesNotExist()
+        compose.onNodeWithTag("split_game_barkasse").performTextReplacement("200")
+        compose.onNodeWithTag("split_game_error").assertIsDisplayed()
+        compose.onNodeWithTag("split_book").assertIsNotEnabled()
+    }
+
+    @Test
+    fun tappingAGameDayOpensWhoPaid() {
+        val opened = mutableListOf<Pair<String, String>>()
+        val gameBooking = income.copy(id = "b9", gameId = "g1", categoryName = "Spielgebühr")
+        show(
+            bookings = data.copy(bookings = listOf(gameBooking, cancelled), suggestions = listOf(suggestion)),
+            opened = opened,
+        )
+        scrollTo("finance_suggestion_g1")
+        compose.onNodeWithTag("finance_suggestion_g1").performClick()
+        scrollTo("finance_booking_b9")
+        compose.onNodeWithTag("finance_booking_b9").performClick()
+        assertEquals(listOf("g1" to "14.12.2026", "g1" to "05.12.2026"), opened)
+    }
+
+    @Test
+    fun whoPaidListsMembersAndTotals() {
+        show(
+            payers =
+                PayersView(
+                    "g1",
+                    "14.12.2026",
+                    listOf(
+                        GameDayPayerDto("m1", "Bert Borger", 3000, 4500),
+                        GameDayPayerDto("m2", "Clara Clever", 1500, 0),
+                    ),
+                ),
+        )
+        compose.onNodeWithText("Wer hat bezahlt? · 14.12.2026").assertIsDisplayed()
+        compose.onNodeWithText("Bert Borger").assertIsDisplayed()
+        compose.onNodeWithText("Spiel 30,00 € · Leihe 45,00 €").assertIsDisplayed()
+        compose.onNodeWithTag("payers_total").assertTextEquals("Gesamt: Spiel 45,00 € · Leihe 45,00 €")
     }
 
     @Test
     fun kassenwartOpensCategoriesFromTheMenu() {
         var opened = 0
-        show(actions = FinanceActions({}, {}, {}, { opened++ }))
+        show(actions = FinanceActions({}, {}, { _, _ -> }, { opened++ }))
         compose.onNodeWithTag("finance_menu").performClick()
         compose.onNodeWithTag("finance_open_categories").performClick()
         assertEquals(1, opened)

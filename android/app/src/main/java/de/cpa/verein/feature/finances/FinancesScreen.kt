@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.cpa.verein.R
 import de.cpa.verein.core.network.FinanceBookingDto
 import de.cpa.verein.core.network.FinanceCategoryDto
+import de.cpa.verein.core.network.GameDaySplitRequest
 import de.cpa.verein.core.network.GameDaySuggestionDto
 import de.cpa.verein.feature.time.CLUB_ZONE
 import de.cpa.verein.feature.time.formatDay
@@ -81,6 +82,8 @@ fun FinancesScreen(
         tokens = tokens,
         actions = onNewBooking?.let { FinanceActions(it, viewModel::cancel, viewModel::bookGameDay, onOpenCategories) },
         onMessageShown = viewModel::messageShown,
+        onShowPayers = viewModel::showPayers,
+        onHidePayers = viewModel::hidePayers,
     )
 }
 
@@ -88,7 +91,7 @@ fun FinancesScreen(
 data class FinanceActions(
     val onNewBooking: () -> Unit,
     val onCancel: (FinanceBookingDto) -> Unit,
-    val onBookGameDay: (GameDaySuggestionDto) -> Unit,
+    val onBookGameDay: (GameDaySuggestionDto, GameDaySplitRequest) -> Unit,
     val onOpenCategories: () -> Unit = {},
 )
 
@@ -106,7 +109,19 @@ fun FinancesContent(
     actions: FinanceActions? = null,
     onMessageShown: () -> Unit = {},
     currentMonth: YearMonth = YearMonth.now(CLUB_ZONE),
+    onShowPayers: (gameId: String, day: String) -> Unit = { _, _ -> },
+    onHidePayers: () -> Unit = {},
 ) {
+    var splitFor by remember { mutableStateOf<GameDaySuggestionDto?>(null) }
+    splitFor?.let { suggestion ->
+        if (actions != null) {
+            GameDaySplitDialog(suggestion, onDismiss = { splitFor = null }) {
+                splitFor = null
+                actions.onBookGameDay(suggestion, it)
+            }
+        }
+    }
+    state.payers?.let { GameDayPayersDialog(it, onDismiss = onHidePayers) }
     CpaScaffold(
         title = stringResource(R.string.finance_title),
         tokens = tokens,
@@ -173,13 +188,14 @@ fun FinancesContent(
                                 onFilter(state.filter.copy(account = if (state.filter.account == it) null else it))
                             }
                         }
-                        if (actions != null) {
-                            items(data.suggestions, key = { "s_${it.gameId}" }) { suggestion ->
-                                GameDaySuggestionTile(
-                                    suggestion,
-                                    enabled = !state.busy,
-                                ) { actions.onBookGameDay(suggestion) }
-                            }
+                        items(data.suggestions, key = { "s_${it.gameId}" }) { suggestion ->
+                            val day = formatBookingDay(suggestion.startsAt)
+                            GameDaySuggestionTile(
+                                suggestion,
+                                enabled = !state.busy,
+                                onOpen = { onShowPayers(suggestion.gameId, day) },
+                                onBook = actions?.let { { splitFor = suggestion } },
+                            )
                         }
                         item { KindChips(state.filter, onFilter) }
                         item { CategoryAndMonth(state.filter, data.categories, currentMonth, onFilter) }
@@ -189,6 +205,7 @@ fun FinancesContent(
                             filtered = state.filter.isActive,
                             onCancel = actions?.onCancel,
                             busy = state.busy,
+                            onOpenGame = onShowPayers,
                         )
                     }
                 }
@@ -383,6 +400,7 @@ private fun LazyListScope.bookingList(
     filtered: Boolean,
     onCancel: ((FinanceBookingDto) -> Unit)?,
     busy: Boolean,
+    onOpenGame: (gameId: String, day: String) -> Unit,
 ) {
     if (bookings.isEmpty()) {
         item {
@@ -392,7 +410,13 @@ private fun LazyListScope.bookingList(
         }
     }
     items(bookings, key = { it.id }) { booking ->
-        BookingTile(booking, onCancel = if (booking.cancelledAt == null) onCancel else null, busy = busy)
+        val day = formatDay(booking.bookedOn)
+        BookingTile(
+            booking,
+            onCancel = if (booking.cancelledAt == null) onCancel else null,
+            busy = busy,
+            onOpen = booking.gameId?.let { gameId -> { onOpenGame(gameId, day) } },
+        )
     }
 }
 
@@ -402,6 +426,7 @@ internal fun BookingTile(
     booking: FinanceBookingDto,
     onCancel: ((FinanceBookingDto) -> Unit)? = null,
     busy: Boolean = false,
+    onOpen: (() -> Unit)? = null,
 ) {
     val cancelled = booking.cancelledAt != null
     val what = booking.categoryName ?: stringResource(kindLabel(booking.kind))
@@ -415,6 +440,7 @@ internal fun BookingTile(
         title = "${formatBookingAmount(booking)} · $what",
         subtitle = "${formatDay(booking.bookedOn)} · $accounts",
         modifier = Modifier.testTag("finance_booking_${booking.id}"),
+        onClick = onOpen,
         trailing = {
             if (onCancel != null) {
                 CpaActionMenu(
@@ -460,17 +486,22 @@ internal fun BookingTile(
     }
 }
 
-/** A closed game day with paid fees not booked yet; one tap books them to the Barkasse. */
+/**
+ * A closed game day with paid fees not fully booked yet. Tapping it shows who paid what;
+ * "Buchen" (Kassenwart only, [onBook] null for the Vorstand) opens the split dialog.
+ */
 @Composable
 private fun GameDaySuggestionTile(
     suggestion: GameDaySuggestionDto,
     enabled: Boolean,
-    onBook: () -> Unit,
+    onOpen: () -> Unit,
+    onBook: (() -> Unit)?,
 ) {
     CpaListTile(
         title = stringResource(R.string.finance_gameday_title, formatBookingDay(suggestion.startsAt)),
         subtitle = suggestion.fieldName,
         modifier = Modifier.testTag("finance_suggestion_${suggestion.gameId}"),
+        onClick = onOpen,
     ) {
         if (suggestion.gameFeesCents > 0) {
             Text(stringResource(R.string.finance_gameday_game_fees, formatMoney(suggestion.gameFeesCents)))
@@ -478,10 +509,12 @@ private fun GameDaySuggestionTile(
         if (suggestion.lendingFeesCents > 0) {
             Text(stringResource(R.string.finance_gameday_lending_fees, formatMoney(suggestion.lendingFeesCents)))
         }
-        CpaButton(
-            onClick = onBook,
-            enabled = enabled,
-            modifier = Modifier.padding(top = 4.dp).testTag("finance_suggestion_book_${suggestion.gameId}"),
-        ) { Text(stringResource(R.string.finance_gameday_book)) }
+        if (onBook != null) {
+            CpaButton(
+                onClick = onBook,
+                enabled = enabled,
+                modifier = Modifier.padding(top = 4.dp).testTag("finance_suggestion_book_${suggestion.gameId}"),
+            ) { Text(stringResource(R.string.finance_gameday_book)) }
+        }
     }
 }
