@@ -74,6 +74,19 @@ interface GameDayApi {
         @Path("itemId") itemId: String,
     )
 
+    /** "bezahlt" for the game fee line (price × persons). */
+    @PUT("gameday/games/{id}/payments/{memberId}/game")
+    suspend fun markGamePaid(
+        @Path("id") gameId: String,
+        @Path("memberId") memberId: String,
+    )
+
+    @DELETE("gameday/games/{id}/payments/{memberId}/game")
+    suspend fun unmarkGamePaid(
+        @Path("id") gameId: String,
+        @Path("memberId") memberId: String,
+    )
+
     @DELETE("gameday/games/{id}/payments/{memberId}/items/{itemId}")
     suspend fun unmarkItemPaid(
         @Path("id") gameId: String,
@@ -107,6 +120,19 @@ data class BorrowerDto(
     val memberId: String,
     val displayName: String,
     val items: List<BorrowerItemDto>,
+    /** Game fee plus gear. */
+    val feeCents: Int,
+    val paid: PaidDto? = null,
+    val gameFee: GameFeeDto? = null,
+    /** "open", "out" or "done" (tile colour). */
+    val status: String = "open",
+)
+
+/** Game price × persons (member + guests), with its own "bezahlt". */
+@Serializable
+data class GameFeeDto(
+    val persons: Int,
+    val priceCents: Int,
     val feeCents: Int,
     val paid: PaidDto? = null,
 )

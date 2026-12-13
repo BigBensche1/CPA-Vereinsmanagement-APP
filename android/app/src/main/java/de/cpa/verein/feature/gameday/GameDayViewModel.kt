@@ -108,6 +108,11 @@ class GameDayViewModel
             }
         }
 
+        fun setGamePaid(
+            memberId: String,
+            paid: Boolean,
+        ) = perform { if (paid) api.markGamePaid(gameId, memberId) else api.unmarkGamePaid(gameId, memberId) }
+
         fun close(onDone: () -> Unit) = perform(onDone) { api.close(gameId) }
 
         fun clearError() = mutableAction.update { it.copy(error = null) }

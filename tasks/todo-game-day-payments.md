@@ -6,7 +6,7 @@ Plan: [plan-game-day-payments.md](plan-game-day-payments.md)
 - [x] T2 Closed marker in the API (S)
 - [x] T3 Save several reservations at once (S)
 - [x] Checkpoint: Backend
-- [ ] T4 App: tile grid with colours and the game fee line (M)
+- [x] T4 App: tile grid with colours and the game fee line (M)
 - [ ] T5 App: closed marker (S)
 - [ ] T6 App: multi-item reserve dialog and item pop-up (M)
 - [ ] Checkpoint: Complete
