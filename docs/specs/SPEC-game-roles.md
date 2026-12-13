@@ -9,7 +9,7 @@ Each game gets three jobs: **Orga**, **Leitung** and **Aufbau**. Members fill in
 
 ### User stories
 
-1. As **any member**, I open a game in the Spielkalender and see a "Helfer" tile with three rows: Orga, Leitung, Aufbau. Each row shows the names of the members who took that job, or "Noch offen".
+1. As **any member**, I open a game in the Spielkalender and see a "Helfer" tile with three rows: Orga, Leitung, Aufbau. Each row shows the names of the members who took that job, or "Keiner".
 2. As any member, I tap a row and a pop-up lists all active members with a checkbox each. I tick one or more names, including other members, not only myself, and save. Unticking removes someone.
 3. As any member, I see the change straight away on the game detail. The game tile in the Spielkalender stays as it is (the roles show only on the detail).
 4. Once the game day is closed, nobody can change the roles any more, the Vorstand included. To fix something, the Vorstand reopens the game day first.
@@ -57,7 +57,7 @@ game_roles  game_id FK games (cascade), role text CHECK (role IN ('ORGA','LEITUN
 ## Testing Strategy
 
 - **Backend:** member sets a job for themselves and for another member; several names per job; empty list clears; inactive or unknown member rejected; locked after close for everyone incl. Vorstand, editable again after reopen; deleting the game removes roles; `GET /calendar/members` lists only active members; matrix test for the new routes.
-- **Android UI:** Helfer tile shows three rows with names or "Noch offen"; picker ticks two names and saves both; unticking removes; locked state hides the edit action.
+- **Android UI:** Helfer tile shows three rows with names or "Keiner"; picker ticks two names and saves both; unticking removes; locked state hides the edit action.
 - **Screenshots:** game detail with the Helfer tile, picker pop-up.
 
 ## Boundaries

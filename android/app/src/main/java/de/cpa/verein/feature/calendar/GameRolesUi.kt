@@ -65,7 +65,7 @@ data class RolesUi(
     val onClearError: () -> Unit,
 )
 
-/** "Helfer" tile: one row per job with the names or "Noch offen"; rows open the picker when [onEdit] is set. */
+/** "Helfer" tile: one row per job with the names or "Keiner"; rows open the picker when [onEdit] is set. */
 @Composable
 fun HelferTile(
     roles: GameRolesDto,

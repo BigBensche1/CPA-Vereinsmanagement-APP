@@ -75,7 +75,7 @@ class GameRolesTest {
         show(game)
         scrollToRoles()
         compose.onNodeWithTag("roles_names_orga", useUnmergedTree = true).assertTextEquals("Anna Berger")
-        compose.onNodeWithTag("roles_names_leitung", useUnmergedTree = true).assertTextEquals("Noch offen")
+        compose.onNodeWithTag("roles_names_leitung", useUnmergedTree = true).assertTextEquals("Keiner")
         compose
             .onNodeWithTag("roles_names_aufbau", useUnmergedTree = true)
             .assertTextEquals("Anna Berger, Max Muster")

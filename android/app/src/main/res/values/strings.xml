@@ -503,7 +503,7 @@
     <string name="roles_orga">Orga</string>
     <string name="roles_leitung">Leitung</string>
     <string name="roles_aufbau">Aufbau</string>
-    <string name="roles_open">Noch offen</string>
+    <string name="roles_open">Keiner</string>
     <string name="roles_locked">Spieltag abgeschlossen, keine Änderungen mehr</string>
     <string name="roles_pick_title">%1$s: wer übernimmt?</string>
     <string name="roles_error_closed">Der Spieltag ist abgeschlossen. Helfer können nicht mehr geändert werden.</string>
