@@ -2,7 +2,7 @@
 
 Plan: [plan-game-roles.md](plan-game-roles.md)
 
-- [ ] T1 Game roles API (M)
+- [x] T1 Game roles API (M)
 - [ ] Checkpoint: Backend
-- [ ] T2 App: Helfer tile and picker pop-up (M)
+- [x] T2 App: Helfer tile and picker pop-up (M)
 - [ ] Checkpoint: Complete

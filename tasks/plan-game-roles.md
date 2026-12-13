@@ -53,7 +53,7 @@ T1 Roles API (migration 0011) ── T2 App: Helfer tile + picker
 **Description:** Show the three jobs on the game detail and let members edit them through a checkbox pop-up.
 
 **Acceptance criteria:**
-- [ ] Game detail shows a "Helfer" tile with rows Orga, Leitung, Aufbau; names comma-separated or "Noch offen".
+- [ ] Game detail shows a "Helfer" tile with rows Orga, Leitung, Aufbau; names comma-separated or "Keiner".
 - [ ] Tapping a row (only when `rolesEditable`) opens a pop-up with all active members and checkboxes, pre-ticked; Speichern saves and the tile updates; errors show in the pop-up.
 - [ ] When the game day is closed the rows aren't tappable; the Spielkalender tile is unchanged.
 

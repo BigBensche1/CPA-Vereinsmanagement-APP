@@ -55,6 +55,18 @@ interface CalendarApi {
         @Path("id") id: String,
     )
 
+    /** Replaces who holds a job ("orga", "leitung", "aufbau") for the game (SPEC-game-roles). */
+    @PUT("calendar/games/{id}/roles/{role}")
+    suspend fun saveRole(
+        @Path("id") gameId: String,
+        @Path("role") role: String,
+        @Body body: RoleRequest,
+    ): GameRolesViewDto
+
+    /** Active members (id and name only), for the role picker. */
+    @GET("calendar/members")
+    suspend fun pickerMembers(): List<PickerMemberDto>
+
     /** Active fields; with [all] (Vorstand) also inactive ones and whether games use them. */
     @GET("calendar/fields")
     suspend fun fields(
@@ -132,6 +144,39 @@ data class GameDto(
     val signups: List<SignupDto>? = null,
     /** Set when the game day was closed with the button (who and when). */
     val gameDayClosed: GameDayClosedDto? = null,
+    /** Who holds Orga, Leitung, Aufbau; only on the game detail. */
+    val roles: GameRolesDto? = null,
+    val rolesEditable: Boolean = false,
+)
+
+@Serializable
+data class RoleHolderDto(
+    val memberId: String,
+    val name: String,
+)
+
+@Serializable
+data class GameRolesDto(
+    val orga: List<RoleHolderDto> = emptyList(),
+    val leitung: List<RoleHolderDto> = emptyList(),
+    val aufbau: List<RoleHolderDto> = emptyList(),
+)
+
+@Serializable
+data class GameRolesViewDto(
+    val roles: GameRolesDto,
+    val rolesEditable: Boolean,
+)
+
+@Serializable
+data class RoleRequest(
+    val memberIds: List<String>,
+)
+
+@Serializable
+data class PickerMemberDto(
+    val id: String,
+    val name: String,
 )
 
 @Serializable
