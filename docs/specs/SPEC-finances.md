@@ -1,6 +1,6 @@
 # Spec: Finanzen (Ausgaben, Einnahmen, Vereinskonto, Barkasse)
 
-Status: DRAFT 2026-12-13, awaiting Benji's answers (see "Open Questions")
+Status: APPROVED 2026-12-13 via Benji's answers (see "Decisions")
 Module `finances` from the [capability map](CAPABILITY-MAP.md). Builds on [SPEC-game-day](SPEC-game-day.md) and [SPEC-game-day-payments](SPEC-game-day-payments.md) (the "bezahlt" ticks).
 
 ## Objective
@@ -14,7 +14,7 @@ The club keeps its money in two places: the **Vereinskonto** (official bank acco
 3. As Kassenwart, I book a **Umbuchung** (transfer) between the two accounts, e.g. cash from the Barkasse paid into the bank. It moves money but is neither income nor expense.
 4. As Kassenwart, I correct a mistake by **cancelling** a booking (Storno). The booking stays in the list, struck through, with who cancelled it and when; the balance no longer counts it. Bookings are never deleted.
 5. As Kassenwart, I filter the list by account, type, category and month, and see the sums for the filter.
-6. As Kassenwart, after a game day is closed I see a suggestion **"Spieltag 14.12.: 245 € bar eingenommen"** (all "bezahlt" ticks of that day). One tap books it as Einnahme to the Barkasse with category "Spieltag", linked to the game. A game day can be booked only once.
+6. As Kassenwart, after a game day is closed I see a suggestion tile **"Spieltag 14.12."** with two amounts from the "bezahlt" ticks of that day: **Spielgebühren 180 €** and **Leihgebühren 65 €**. One tap books them as two Einnahmen to the Barkasse (categories "Spielgebühr" and "Leihgebühr"), linked to the game. A game day can be booked only once.
 7. As **Vorstand**, I see everything the Kassenwart sees (balances, list, filters, sums) but cannot book or cancel.
 8. As **Mitglied**, I don't see the Finanzen tile.
 
@@ -22,17 +22,18 @@ The club keeps its money in two places: the **Vereinskonto** (official bank acco
 
 - **Amounts** in euro cents, positive; the type decides the sign. Max. 999 999,99 €.
 - **Balance** per account = start balance + Einnahmen − Ausgaben ± Umbuchungen, cancelled bookings excluded. A balance may go negative (the bank account can be overdrawn); the tile then shows it in red.
-- **Start balances**: the Kassenwart sets one start balance per account with a date, once, when starting to use the module (changeable later only by cancelling and re-entering).
+- **Start balances**: both accounts start at 0 € (decision 5). The current real balances are entered later as one **Anfangsbestand** booking per account with a date (changeable only by cancelling and re-entering).
 - **Date**: the day the money moved; may be in the past, not in the future.
-- **Categories**: one list per type, maintained by the Kassenwart (add, rename, deactivate), seeded with defaults:
-  - Einnahmen: Mitgliedsbeitrag, Spieltag, Spende, Sonstiges
+- **Categories**: set up like the Bestand categories (decision 4): one list per type with its own screen, where the Kassenwart adds, renames, reorders, deactivates and deletes unused categories. Seeded defaults:
+  - Einnahmen: Mitgliedsbeitrag, Spielgebühr, Leihgebühr, Spende, Sonstiges
   - Ausgaben: Spielfeldmiete, Ausrüstung, Reparatur, Verpflegung, Gebühren, Sonstiges
-- **Game-day income**: the sum of all "bezahlt" amounts (game fee and gear lines) of a closed game day. Suggested only after the day is closed. Booked once per game (a second booking is refused); cancelling that booking frees the game day again. If ticks change after a reopen, the suggestion shows the new sum.
-- **Who**: Kassenwart books and cancels (`finance.write`); Kassenwart and Vorstand read (`finance.read`). Every booking stores who created it and when.
+  "Spielgebühr" and "Leihgebühr" are used by the game-day booking and can be renamed but not deleted.
+- **Game-day income** (decision 1): two sums per closed game day, the paid **game fees** (`game_day_game_payments`) and the paid **lending fees** (`game_day_item_payments`). Suggested only after the day is closed; booked together as two Einnahmen (a sum of 0 is skipped). Booked once per game (a second booking is refused); cancelling the bookings frees the game day again. If ticks change after a reopen, the suggestion shows the new sums.
+- **Who** (decision 2): only the Kassenwart books, cancels and maintains categories (`finance.write`); Kassenwart and Vorstand read (`finance.read`). Every booking stores who created it and when.
 
 ## Tech Stack
 
-As before; no new dependencies (receipt photos are out of scope here, see Open Questions).
+As before; no new dependencies. Receipt photos come later (decision 3).
 
 ## Commands
 
@@ -46,11 +47,12 @@ Unchanged: backend `pnpm lint && pnpm typecheck && pnpm test`; Android `./gradle
 ### Data model
 
 ```
-finance_categories  id, type ('INCOME'|'EXPENSE'), name, active, sort, unique (type, lower(name))
+finance_categories  id, type ('INCOME'|'EXPENSE'), name, active, sort_order, system_key ('GAME_FEE'|'LENDING_FEE'|null),
+                    unique (type, lower(name))
 finance_accounts    'VEREINSKONTO' | 'BARKASSE' (enum, no table); start balance stored as an opening booking
 finance_bookings    id, kind ('INCOME'|'EXPENSE'|'TRANSFER'|'OPENING'), account, to_account (TRANSFER only),
                     amount_cents > 0, booked_on date, category_id (INCOME/EXPENSE only), note (≤ 500),
-                    game_id FK games (unique where not cancelled; game-day income only),
+                    game_id FK games (game-day income only; unique per (game_id, category) where not cancelled),
                     created_by, created_at, cancelled_by, cancelled_at
 ```
 
@@ -63,13 +65,13 @@ finance_bookings    id, kind ('INCOME'|'EXPENSE'|'TRANSFER'|'OPENING'), account,
 | `POST /finances/bookings` | finance.write | income, expense, transfer or opening balance |
 | `POST /finances/bookings/{id}/cancel` | finance.write | Storno |
 | `GET /finances/categories` | finance.read | both lists (with `all=true` also inactive) |
-| `POST`/`PATCH /finances/categories[/{id}]` | finance.write | add, rename, (de)activate |
-| `GET /finances/gameday-suggestions` | finance.read | closed game days with paid sums not booked yet |
-| `POST /finances/gameday-suggestions/{gameId}` | finance.write | book that sum as Einnahme to the Barkasse |
+| `POST`/`PATCH`/`DELETE /finances/categories[/{id}]` | finance.write | add, rename, reorder, (de)activate, delete unused |
+| `GET /finances/gameday-suggestions` | finance.read | closed game days not booked yet, with game-fee and lending-fee sums |
+| `POST /finances/gameday-suggestions/{gameId}` | finance.write | book both sums as two Einnahmen to the Barkasse |
 
 ## Testing Strategy
 
-- **Backend:** balances with start balance, income, expense, transfer, cancelled bookings; negative balance; future date refused; category of the wrong type refused; inactive category refused; game-day suggestion = sum of ticks, only after close, booked once, freed by Storno, new sum after reopen; Vorstand can read but gets 403 on writes; Mitglied 403 everywhere; matrix test.
+- **Backend:** balances with start balance, income, expense, transfer, cancelled bookings; negative balance; future date refused; category of the wrong type refused; inactive category refused; game-day suggestion = game-fee and lending-fee sums of the ticks, only after close, two bookings (0 skipped), booked once, freed by Storno, new sums after reopen; system categories can't be deleted; Vorstand can read but gets 403 on writes; Mitglied 403 everywhere; matrix test.
 - **Android UI:** balance tiles, booking form (type, account, amount, date, category), transfer, Storno with confirm, filter sums, game-day suggestion tile and booking; read-only for the Vorstand.
 - **Screenshots:** overview, booking form, transfer, game-day suggestion, categories.
 
@@ -83,14 +85,14 @@ finance_bookings    id, kind ('INCOME'|'EXPENSE'|'TRANSFER'|'OPENING'), account,
 
 1. Kassenwart sets start balances, books one income, one expense and one transfer; both balance tiles show the right amounts.
 2. A cancelled booking stays visible, struck through, and no longer counts.
-3. After a game day with 245 € ticked "bezahlt" is closed, the suggestion appears; one tap books it to the Barkasse; a second try is refused.
+3. After a game day with 180 € game fees and 65 € lending fees ticked "bezahlt" is closed, the suggestion shows both; one tap books two Einnahmen to the Barkasse; a second try is refused.
 4. The Vorstand sees everything but has no booking buttons; members don't see the tile.
 5. All tests pass in CI; screenshots show the new screens.
 
-## Open Questions
+## Decisions (Benji, 2026-12-13)
 
-1. **Game-day cash:** OK that it's a suggestion the Kassenwart confirms with one tap (my assumption), rather than booked automatically when the game day closes?
-2. **Who books:** only the Kassenwart (my assumption, as in the capability map), or the Vorstand too?
-3. **Receipt photos** for Ausgaben: later, as with item pictures (my assumption), or now? Now needs you to set up a Vercel Blob store first.
-4. **Categories:** are the default lists above right? Anything to add, e.g. Versicherung, Verbandsbeitrag?
-5. **Start balances:** do you know the current Vereinskonto and Barkasse balances to enter at the start, or should we start at 0?
+1. Game-day revenue is split into **game fees** and **lending fees** (two bookings, own categories).
+2. **Only the Kassenwart** books.
+3. **Receipt photos later.**
+4. **Categories set up like in Bestand** (own screen, maintained in the app).
+5. **Start at 0 €**; the real balances are entered later.
