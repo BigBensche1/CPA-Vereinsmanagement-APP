@@ -12,6 +12,7 @@ import { signupRoutes } from "./calendar/signups.js";
 import { gameDayRoutes, lendingRoutes } from "./gameday/routes.js";
 import { financeBookingRoutes, financeSummaryRoutes } from "./finances/bookings.js";
 import { financeCategoryRoutes } from "./finances/categories.js";
+import { gameDaySuggestionRoutes } from "./finances/gameday.js";
 import { categoryRoutes } from "./inventory/categories.js";
 import { itemRoutes } from "./inventory/items.js";
 import { inventoryGameRoutes, reservationRoutes } from "./inventory/reservations.js";
@@ -84,6 +85,7 @@ export function createApp(db: Db, config: Partial<AppConfig> & Pick<AppConfig, "
   app.route("/finances/categories", financeCategoryRoutes); // SPEC-finances
   app.route("/finances/bookings", financeBookingRoutes);
   app.route("/finances/summary", financeSummaryRoutes);
+  app.route("/finances/gameday-suggestions", gameDaySuggestionRoutes);
 
   return app;
 }
