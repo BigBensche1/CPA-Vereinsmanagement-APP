@@ -101,10 +101,10 @@ class GameDayTest {
         day = GameDaySamples.unlocked
         compose.onNodeWithTag("gameday_pin_set_by").assertIsDisplayed()
         compose.onNodeWithTag("gameday").performScrollToNode(hasTestTag("borrower_m1"))
-        compose.onNodeWithTag("borrower_status_m1").assertTextEquals("offen")
-        compose.onNodeWithTag("borrower_total_m1").assertTextEquals("30 €")
-        compose.onNodeWithTag("borrower_status_m2").assertTextEquals("fertig")
-        compose.onNodeWithTag("borrower_total_m3").assertTextEquals("45 €")
+        compose.onNodeWithTag("borrower_status_m1", useUnmergedTree = true).assertTextEquals("offen")
+        compose.onNodeWithTag("borrower_total_m1", useUnmergedTree = true).assertTextEquals("30 €")
+        compose.onNodeWithTag("borrower_status_m2", useUnmergedTree = true).assertTextEquals("fertig")
+        compose.onNodeWithTag("borrower_total_m3", useUnmergedTree = true).assertTextEquals("45 €")
         // Three tiles side by side on the ~320 dp emulator.
         val first = compose.onNodeWithTag("borrower_m1").getUnclippedBoundsInRoot()
         val third = compose.onNodeWithTag("borrower_m2").getUnclippedBoundsInRoot()
