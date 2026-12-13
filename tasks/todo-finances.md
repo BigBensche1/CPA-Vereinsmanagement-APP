@@ -2,7 +2,7 @@
 
 Plan: [plan-finances.md](plan-finances.md)
 
-- [ ] T1 Schema and categories API (M)
+- [x] T1 Schema and categories API (M)
 - [ ] T2 Bookings, Storno and balances API (M)
 - [ ] T3 Game-day suggestions API (S)
 - [ ] Checkpoint: Backend
