@@ -8,8 +8,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.cpa.verein.core.network.GameAvailabilityDto
 import de.cpa.verein.core.network.InventoryApi
 import de.cpa.verein.core.network.ReservationGroupDto
+import de.cpa.verein.core.network.ReserveBatchRequest
+import de.cpa.verein.core.network.ReserveLineDto
 import de.cpa.verein.core.network.ReserveRequest
-import de.cpa.verein.core.network.apiErrorCode
+import de.cpa.verein.core.network.apiError
 import de.cpa.verein.feature.calendar.GameDetailRoute
 import de.cpa.verein.feature.tokens.LoadViewModel
 import kotlinx.coroutines.CancellationException
@@ -25,10 +27,14 @@ import javax.inject.Inject
 @Serializable
 object MyReservationsRoute
 
-/** A reservation change in progress: busy flag and the last error. */
+/**
+ * A reservation change in progress: busy flag and the last error. [errorItem] names the item a
+ * batch save failed on ("M4 Mietwaffe"), so the dialog can say which line to fix.
+ */
 data class ReserveActionState(
     val saving: Boolean = false,
     @StringRes val error: Int? = null,
+    val errorItem: String? = null,
 )
 
 /** Shared by the game detail and "Meine Reservierungen": saves or cancels, then reloads. */
@@ -46,19 +52,25 @@ private class ReservationActions(
         onDone: () -> Unit,
     ) = run(onDone) { api.reserve(ReserveRequest(gameId, itemId, quantity)) }
 
+    fun saveAll(
+        gameId: String,
+        lines: List<ReserveLineDto>,
+        onDone: () -> Unit,
+    ) = run(onDone) { api.saveReservations(gameId, ReserveBatchRequest(lines)) }
+
     fun cancel(
         reservationId: String,
         onDone: () -> Unit,
     ) = run(onDone) { api.cancelReservation(reservationId) }
 
-    fun clearError() = state.update { it.copy(error = null) }
+    fun clearError() = state.update { it.copy(error = null, errorItem = null) }
 
     private fun run(
         onDone: () -> Unit,
         block: suspend () -> Unit,
     ) {
         if (state.value.saving) return
-        state.update { it.copy(saving = true, error = null) }
+        state.update { it.copy(saving = true, error = null, errorItem = null) }
         scope.launch {
             try {
                 block()
@@ -67,7 +79,13 @@ private class ReservationActions(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                state.update { it.copy(error = reservationErrorMessage(e.apiErrorCode())) }
+                val error = e.apiError()
+                state.update {
+                    it.copy(
+                        error = reservationErrorMessage(error?.code),
+                        errorItem = error?.let(::failedItemName),
+                    )
+                }
                 reload()
             } finally {
                 state.update { it.copy(saving = false) }
@@ -90,11 +108,10 @@ class ReserveViewModel
         private val actions = ReservationActions(api, viewModelScope, ::reload)
         val action: StateFlow<ReserveActionState> = actions.state.asStateFlow()
 
-        fun reserve(
-            itemId: String,
-            quantity: Int,
+        fun saveAll(
+            lines: List<ReserveLineDto>,
             onDone: () -> Unit,
-        ) = actions.reserve(gameId, itemId, quantity, onDone)
+        ) = actions.saveAll(gameId, lines, onDone)
 
         fun cancel(
             reservationId: String,

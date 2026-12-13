@@ -195,7 +195,7 @@ fun ItemDetailContent(
 
 /** "Label ........ value" inside a detail tile. */
 @Composable
-private fun DetailRow(
+internal fun DetailRow(
     label: String,
     value: String,
     tag: String,

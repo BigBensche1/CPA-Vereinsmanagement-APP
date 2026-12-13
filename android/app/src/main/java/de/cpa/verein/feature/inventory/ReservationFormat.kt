@@ -1,8 +1,10 @@
 package de.cpa.verein.feature.inventory
 
 import de.cpa.verein.R
+import de.cpa.verein.core.network.ApiErrorDetail
 import de.cpa.verein.core.network.PackingListDto
 import de.cpa.verein.core.network.ReservableItemDto
+import de.cpa.verein.core.network.ReserveLineDto
 import de.cpa.verein.core.network.ReservedItemDto
 
 /** Most units of [item] I can reserve for the game: what's free plus what I already hold. */
@@ -59,6 +61,36 @@ fun summarizeByPerson(list: PackingListDto): List<PersonSummary> =
         .map { (memberId, entries) ->
             PersonSummary(memberId, entries.first().first.displayName, entries.map { it.second })
         }.sortedBy { it.displayName.lowercase() }
+
+/**
+ * The item a batch save failed on: the server prefixes its message with the item name
+ * ("M4 Mietwaffe: not enough available"). Null for other errors.
+ */
+fun failedItemName(error: ApiErrorDetail): String? =
+    error.message.substringBefore(": ", missingDelimiterValue = "").ifBlank { null }
+
+/**
+ * The lines to send when saving the reserve dialog: only items whose quantity differs from what I
+ * hold now (0 cancels), in the list's order.
+ */
+fun changedLines(
+    items: List<ReservableItemDto>,
+    quantities: Map<String, Int>,
+): List<ReserveLineDto> =
+    items.mapNotNull { item ->
+        val wanted = quantities[item.id] ?: return@mapNotNull null
+        if (wanted == (item.myReservation?.quantity ?: 0)) null else ReserveLineDto(item.id, wanted)
+    }
+
+/** Units and lending fee of the quantities picked in the reserve dialog. */
+fun pickedTotals(
+    items: List<ReservableItemDto>,
+    quantities: Map<String, Int>,
+): ReservedTotals =
+    items.fold(ReservedTotals(0, 0)) { sum, item ->
+        val quantity = quantities[item.id] ?: item.myReservation?.quantity ?: 0
+        ReservedTotals(sum.units + quantity, sum.lendingCents + lendingCents(quantity, item.lendingPriceCents))
+    }
 
 /** Error texts for reserving (SPEC-reservations error codes). */
 fun reservationErrorMessage(code: String?): Int =

@@ -24,7 +24,7 @@ Four improvements Benji asked for after testing the game day:
 4. As **any member**, I see "Abgeschlossen von Benji, 13.12. 18:30" on a game day that was closed with the button. In the Spielkalender, such a game has an "Abgeschlossen" marker. A game day that closed automatically at the end of the next day just shows "Abgeschlossen".
 5. As a **member**, I tap "Ausrüstung reservieren", confirm the fee notice as today, and see all reservable items grouped by category (category chips stay). Each row has the item and **− quantity +** buttons (0 to what's free). My existing reservations are filled in. Below the list I see the total lending fee. **Speichern** saves all rows in one go. Setting a row to 0 cancels that reservation.
 6. As a member, I tap an item's name in that list and a small pop-up shows its details: category, item no., joule (weapons), value, lending price and how many are free for this game.
-7. As **Vorstand**, I use the same pop-up when I reserve for a member from the packing list.
+7. As **Vorstand**, I use the same pop-up when I reserve for a member from the packing list. *(Later: the batch API already takes `memberId`, but the dialog needs the member's own reservations and free units, which the availability call only gives for the caller. Until then the packing list keeps its one-item dialog.)*
 
 ### Rules
 

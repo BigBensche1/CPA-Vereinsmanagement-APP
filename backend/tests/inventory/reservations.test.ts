@@ -76,7 +76,14 @@ describe("inventory reservations", () => {
     const a = await availabilityOf(m.auth, gameA.id);
     expect(a.game).toMatchObject({ id: gameA.id, reservationOpen: true, signedUp: true });
     expect(a.items).toEqual([
-      expect.objectContaining({ id: item.id, categoryName: "Waffen", inStock: 3, free: 1 }),
+      expect.objectContaining({
+        id: item.id,
+        categoryName: "Waffen",
+        inStock: 3,
+        free: 1,
+        valueCents: 25000,
+        joule: 1.14,
+      }),
     ]);
     expect(a.items[0]!.myReservation?.quantity).toBe(2);
     const b = await availabilityOf(m.auth, gameB.id);

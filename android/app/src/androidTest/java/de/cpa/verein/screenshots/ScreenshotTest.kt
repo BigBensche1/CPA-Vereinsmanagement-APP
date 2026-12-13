@@ -78,6 +78,7 @@ import de.cpa.verein.feature.inventory.ItemAdmin
 import de.cpa.verein.feature.inventory.ItemDetailContent
 import de.cpa.verein.feature.inventory.ItemFormContent
 import de.cpa.verein.feature.inventory.ItemFormUiState
+import de.cpa.verein.feature.inventory.ItemInfoDialog
 import de.cpa.verein.feature.inventory.MyReservationsContent
 import de.cpa.verein.feature.inventory.PackingListContent
 import de.cpa.verein.feature.inventory.PackingListUiState
@@ -824,7 +825,7 @@ class ScreenshotTest {
                                 loading = false,
                             ),
                         action = ReserveActionState(),
-                        onReserve = { _, _, _ -> },
+                        onSave = { _, _ -> },
                         onCancel = { _, _ -> },
                     ),
             )
@@ -837,8 +838,14 @@ class ScreenshotTest {
                 items = reservable,
                 action = ReserveActionState(),
                 onDismiss = {},
-                onConfirm = { _, _ -> },
+                onSave = {},
             )
+        }
+
+    @Test
+    fun reserveItemInfo() =
+        shootDialog("45-artikel-info") {
+            ItemInfoDialog(reservable.first(), onDismiss = {})
         }
 
     @Test
