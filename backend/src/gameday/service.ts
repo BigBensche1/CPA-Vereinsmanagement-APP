@@ -5,6 +5,7 @@ import { findGame } from "../calendar/service.js";
 import type { Db } from "../db/client.js";
 import {
   gameDayAccess,
+  gameDayGamePayments,
   gameDayItemPayments,
   gameDays,
   games,
@@ -189,16 +190,35 @@ type Paid = { amountCents: number; markedBy: string | null; markedAt: Date };
 
 type ItemInfo = Pick<BorrowerItem, "itemId" | "itemNo" | "name" | "lendingPriceCents">;
 
-type Borrower = {
-  memberId: string;
-  displayName: string;
-  items: BorrowerItem[];
+/** The game price for a signed-up member and their guests (SPEC-game-day-payments). */
+type GameFee = {
+  persons: number;
+  priceCents: number;
   feeCents: number;
-  /** Set once every item line is paid (the sum, and the latest tick). */
+  /** Only while the paid persons cover the current persons. */
   paid: Paid | null;
 };
 
-/** Everyone with reservations or hand-outs for the game, with their items, fee and "bezahlt". */
+/** open = something unpaid or reserved gear not handed out; out = paid, gear out; done = all set. */
+export type BorrowerStatus = "open" | "out" | "done";
+
+type Borrower = {
+  memberId: string;
+  displayName: string;
+  gameFee: GameFee | null;
+  items: BorrowerItem[];
+  /** Game fee plus gear. */
+  feeCents: number;
+  /** Set once the game fee and every item line are paid (the sum, and the latest tick). */
+  paid: Paid | null;
+  status: BorrowerStatus;
+};
+
+/**
+ * Everyone with something to pay on the game day: every signed-up member when the game has a
+ * price, and everyone with reservations or hand-outs. With game fee, items, total, "bezahlt" and
+ * status; open tiles first.
+ */
 export async function listBorrowers(db: Db | Tx, gameId: string): Promise<Borrower[]> {
   const item = {
     itemId: inventoryItems.id,
@@ -244,15 +264,68 @@ export async function listBorrowers(db: Db | Tx, gameId: string): Promise<Borrow
     .from(gameDayItemPayments)
     .where(eq(gameDayItemPayments.gameId, gameId));
 
-  const borrowers = new Map<string, Borrower & { byItem: Map<string, BorrowerItem> }>();
+  const [game] = await db
+    .select({ priceCents: games.priceCents })
+    .from(games)
+    .where(eq(games.id, gameId));
+  const price = game?.priceCents ?? 0;
+  const signups = await db
+    .select({
+      memberId: gameSignups.memberId,
+      guests: gameSignups.guests,
+      displayName: members.displayName,
+    })
+    .from(gameSignups)
+    .innerJoin(members, eq(gameSignups.memberId, members.id))
+    .where(eq(gameSignups.gameId, gameId));
+  const gameMarker = sql<
+    string | null
+  >`(select m."display_name" from "members" m where m."id" = ${gameDayGamePayments.markedBy})`;
+  const gamePayments = await db
+    .select({
+      memberId: gameDayGamePayments.memberId,
+      persons: gameDayGamePayments.persons,
+      amountCents: gameDayGamePayments.amountCents,
+      markedAt: gameDayGamePayments.markedAt,
+      markedBy: gameMarker,
+    })
+    .from(gameDayGamePayments)
+    .where(eq(gameDayGamePayments.gameId, gameId));
+
+  type Draft = Omit<Borrower, "status"> & { byItem: Map<string, BorrowerItem> };
+  const borrowers = new Map<string, Draft>();
   const borrower = (memberId: string, displayName: string) => {
     let b = borrowers.get(memberId);
     if (!b) {
-      b = { memberId, displayName, items: [], feeCents: 0, paid: null, byItem: new Map() };
+      b = {
+        memberId,
+        displayName,
+        gameFee: null,
+        items: [],
+        feeCents: 0,
+        paid: null,
+        byItem: new Map(),
+      };
       borrowers.set(memberId, b);
     }
     return b;
   };
+  if (price > 0) {
+    const paidGame = new Map(gamePayments.map((p) => [p.memberId, p]));
+    for (const s of signups) {
+      const persons = 1 + s.guests;
+      const p = paidGame.get(s.memberId);
+      borrower(s.memberId, s.displayName).gameFee = {
+        persons,
+        priceCents: price,
+        feeCents: persons * price,
+        paid:
+          p && p.persons >= persons
+            ? { amountCents: p.amountCents, markedBy: p.markedBy, markedAt: p.markedAt }
+            : null,
+      };
+    }
+  }
   const line = (b: ReturnType<typeof borrower>, i: ItemInfo) => {
     let l = b.byItem.get(i.itemId);
     if (!l) {
@@ -309,28 +382,47 @@ export async function listBorrowers(db: Db | Tx, gameId: string): Promise<Borrow
         l.paid = { amountCents: p.amountCents, markedBy: p.markedBy, markedAt: p.markedAt };
       }
     }
-    b.paid = allPaid(b.items);
+    b.feeCents += b.gameFee?.feeCents ?? 0;
+    b.paid = allPaid(b);
   }
+  const order: Record<BorrowerStatus, number> = { open: 0, out: 1, done: 2 };
   return [...borrowers.values()]
     .map((b): Borrower => ({
       memberId: b.memberId,
       displayName: b.displayName,
+      gameFee: b.gameFee,
       items: b.items.sort((a, c) => a.name.localeCompare(c.name, "de")),
       feeCents: b.feeCents,
       paid: b.paid,
+      status: borrowerStatus(b),
     }))
-    .sort((a, c) => a.displayName.localeCompare(c.displayName, "de"));
+    .sort(
+      (a, c) =>
+        order[a.status] - order[c.status] || a.displayName.localeCompare(c.displayName, "de"),
+    );
 }
 
-function allPaid(items: BorrowerItem[]): Paid | null {
-  const lines = items.filter((l) => l.owed > 0);
+/** Every owed line paid: the game fee (if any) and each item line with something owed. */
+function allPaid(b: Pick<Borrower, "gameFee" | "items">): Paid | null {
+  const lines: { paid: Paid | null }[] = b.items.filter((l) => l.owed > 0);
+  if (b.gameFee) lines.push(b.gameFee);
   if (lines.length === 0 || lines.some((l) => l.paid === null)) return null;
-  const latest = lines.reduce((a, l) => (l.paid!.markedAt > a.paid!.markedAt ? l : a));
+  const paid = lines.map((l) => l.paid!);
+  const latest = paid.reduce((a, p) => (p.markedAt > a.markedAt ? p : a));
   return {
-    amountCents: lines.reduce((n, l) => n + l.paid!.amountCents, 0),
-    markedBy: latest.paid!.markedBy,
-    markedAt: latest.paid!.markedAt,
+    amountCents: paid.reduce((n, p) => n + p.amountCents, 0),
+    markedBy: latest.markedBy,
+    markedAt: latest.markedAt,
   };
+}
+
+/** Tile colour (SPEC-game-day-payments story 3). */
+export function borrowerStatus(b: Pick<Borrower, "paid" | "items">): BorrowerStatus {
+  if (b.paid === null) return "open";
+  const lent = (l: BorrowerItem) => l.lendings.reduce((n, x) => n + x.quantity, 0);
+  if (b.items.some((l) => lent(l) < l.reserved)) return "open";
+  if (b.items.some((l) => l.lendings.some((x) => x.returned === null))) return "out";
+  return "done";
 }
 
 /** The game-day screen: header for everyone; PIN info and borrowers only with access. */

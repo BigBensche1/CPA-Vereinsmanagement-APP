@@ -414,3 +414,29 @@ export const gameDayItemPayments = pgTable(
     check("game_day_item_payments_amount_check", sql`${t.amountCents} >= 0`),
   ],
 );
+
+/**
+ * "bezahlt" for the game fee (SPEC-game-day-payments): persons (1 + guests) and amount at tick
+ * time. Counts as paid while the paid persons cover the current persons.
+ */
+export const gameDayGamePayments = pgTable(
+  "game_day_game_payments",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "restrict" }),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "restrict" }),
+    persons: integer("persons").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    markedBy: uuid("marked_by").references(() => members.id, { onDelete: "set null" }),
+    markedAt: timestamp("marked_at", { withTimezone: true }).notNull().defaultNow(),
+    ...timestamps,
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.memberId] }),
+    check("game_day_game_payments_persons_check", sql`${t.persons} >= 1`),
+    check("game_day_game_payments_amount_check", sql`${t.amountCents} >= 0`),
+  ],
+);

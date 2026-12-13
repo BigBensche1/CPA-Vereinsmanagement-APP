@@ -2,6 +2,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { gameCancelled } from "../calendar/errors.js";
 import type { Db } from "../db/client.js";
 import {
+  gameDayGamePayments,
   gameDayItemPayments,
   gameDays,
   gameSignups,
@@ -234,29 +235,36 @@ export async function returnLending(
 }
 
 /** Lending fee of everything handed out to the member on this game day. */
-type PaymentTarget = Actor & { gameId: string; borrowerId: string; itemId?: string };
+/** Which lines: one item, the game fee, or (neither) everything ("Alles bezahlt"). */
+type PaymentTarget = Actor & {
+  gameId: string;
+  borrowerId: string;
+  itemId?: string;
+  game?: boolean;
+};
+
+const everything = (t: PaymentTarget) => t.itemId === undefined && !t.game;
 
 /**
- * Ticks "bezahlt" (SPEC-game-day decision 4) for one item line, or for all of a borrower's lines
- * ("Alles bezahlt"). A line costs its reservation even before it is handed out, or more if more
- * was handed out; the quantity and fee are stored at tick time.
+ * Ticks "bezahlt" (SPEC-game-day decision 4, SPEC-game-day-payments) for one item line, the game
+ * fee, or everything. A gear line costs its reservation even before it is handed out, or more if
+ * more was handed out; the game fee is price × (1 + guests). Quantity/persons and amount are
+ * stored at tick time.
  */
 export async function markPaid(db: Db, args: PaymentTarget) {
   const { gameId, borrowerId, itemId, now } = args;
   await assertCanRecord(db, await loadGame(db, gameId), args);
   const borrower = (await listBorrowers(db, gameId)).find((b) => b.memberId === borrowerId);
+  const all = everything(args);
   const lines = (borrower?.items ?? []).filter(
-    (l) => l.owed > 0 && (itemId === undefined || l.itemId === itemId),
+    (l) => l.owed > 0 && (all || (itemId !== undefined && l.itemId === itemId)),
   );
-  if (lines.length === 0) throw nothingToPay();
+  const gameFee = (all || args.game) && borrower?.gameFee ? borrower.gameFee : null;
+  if (lines.length === 0 && gameFee === null) throw nothingToPay();
+  const marked = { markedBy: args.memberId, markedAt: now };
   await db.transaction(async (tx) => {
     for (const l of lines) {
-      const values = {
-        quantity: l.owed,
-        amountCents: l.feeCents,
-        markedBy: args.memberId,
-        markedAt: now,
-      };
+      const values = { quantity: l.owed, amountCents: l.feeCents, ...marked };
       await tx
         .insert(gameDayItemPayments)
         .values({ gameId, memberId: borrowerId, itemId: l.itemId, ...values })
@@ -269,22 +277,49 @@ export async function markPaid(db: Db, args: PaymentTarget) {
           set: { ...values, updatedAt: now },
         });
     }
+    if (gameFee) {
+      const values = { persons: gameFee.persons, amountCents: gameFee.feeCents, ...marked };
+      await tx
+        .insert(gameDayGamePayments)
+        .values({ gameId, memberId: borrowerId, ...values })
+        .onConflictDoUpdate({
+          target: [gameDayGamePayments.gameId, gameDayGamePayments.memberId],
+          set: { ...values, updatedAt: now },
+        });
+    }
   });
-  return { amountCents: lines.reduce((n, l) => n + l.feeCents, 0) };
+  return {
+    amountCents: lines.reduce((n, l) => n + l.feeCents, 0) + (gameFee?.feeCents ?? 0),
+  };
 }
 
-/** Takes "bezahlt" back for one item line, or for all of a borrower's lines. */
+/** Takes "bezahlt" back for one item line, the game fee, or everything. */
 export async function unmarkPaid(db: Db, args: PaymentTarget) {
   await assertCanRecord(db, await loadGame(db, args.gameId), args);
-  await db
-    .delete(gameDayItemPayments)
-    .where(
-      and(
-        eq(gameDayItemPayments.gameId, args.gameId),
-        eq(gameDayItemPayments.memberId, args.borrowerId),
-        args.itemId === undefined ? undefined : eq(gameDayItemPayments.itemId, args.itemId),
-      ),
-    );
+  const all = everything(args);
+  await db.transaction(async (tx) => {
+    if (all || args.itemId !== undefined) {
+      await tx
+        .delete(gameDayItemPayments)
+        .where(
+          and(
+            eq(gameDayItemPayments.gameId, args.gameId),
+            eq(gameDayItemPayments.memberId, args.borrowerId),
+            args.itemId === undefined ? undefined : eq(gameDayItemPayments.itemId, args.itemId),
+          ),
+        );
+    }
+    if (all || args.game) {
+      await tx
+        .delete(gameDayGamePayments)
+        .where(
+          and(
+            eq(gameDayGamePayments.gameId, args.gameId),
+            eq(gameDayGamePayments.memberId, args.borrowerId),
+          ),
+        );
+    }
+  });
 }
 
 /**

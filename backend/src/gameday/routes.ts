@@ -147,6 +147,27 @@ export const gameDayRoutes = securedRouter()
       return c.body(null, 204);
     },
   )
+  .put(
+    "/:id/payments/:memberId/game",
+    requirePermission("calendar.read"),
+    validate("param", PaymentParam),
+    async (c) => {
+      const { id, memberId } = c.req.valid("param");
+      return c.json(
+        await markPaid(c.var.db, { ...actor(c.var), gameId: id, borrowerId: memberId, game: true }),
+      );
+    },
+  )
+  .delete(
+    "/:id/payments/:memberId/game",
+    requirePermission("calendar.read"),
+    validate("param", PaymentParam),
+    async (c) => {
+      const { id, memberId } = c.req.valid("param");
+      await unmarkPaid(c.var.db, { ...actor(c.var), gameId: id, borrowerId: memberId, game: true });
+      return c.body(null, 204);
+    },
+  )
   .post("/:id/close", requirePermission("calendar.read"), validate("param", IdParam), async (c) => {
     await closeGameDay(c.var.db, { ...actor(c.var), gameId: c.req.valid("param").id });
     return c.body(null, 204);
