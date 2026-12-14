@@ -13,7 +13,7 @@ Plan: [plan-finances.md](plan-finances.md)
 
 ## Follow-ups
 
-- [ ] Game-day income: choose the account per booking (Benji, 2026-12-13). When the Kassenwart books a
+- [x] Game-day income: choose the account per booking (Benji, 2026-12-13). When the Kassenwart books a Done in PRs 99-101 (SPEC-gameday-split).
       game day's money from the suggestion tile, they choose whether it goes to the Barkasse or the
       Vereinskonto, and can split it: the Kassenwart enters how much of the amount goes to each account.
       Today the suggestion always books to the Barkasse. The split is set separately for each part
