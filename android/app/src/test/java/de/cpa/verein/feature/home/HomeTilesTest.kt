@@ -65,6 +65,7 @@ class HomeTilesTest {
         for (permissions in listOf(mitglied, kassenwart, vorstand, gast)) {
             val tiles = visibleTiles(permissions)
             val firstSoon = tiles.indexOfFirst { it.destination == null }
+            if (firstSoon < 0) continue // guests see no "coming soon" tiles
             assertTrue(tiles.drop(firstSoon).all { it.destination == null })
         }
     }
