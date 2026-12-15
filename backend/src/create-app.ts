@@ -4,6 +4,7 @@ import { authRoutes } from "./auth/routes.js";
 import type { Db } from "./db/client.js";
 import { handleError } from "./errors.js";
 import { meRoutes } from "./members/me.js";
+import { guestCodeRoutes } from "./members/guest-codes.js";
 import { memberRoutes } from "./members/routes.js";
 import { fieldRoutes } from "./calendar/fields.js";
 import { gameRoutes } from "./calendar/games.js";
@@ -64,6 +65,7 @@ export function createApp(db: Db, config: Partial<AppConfig> & Pick<AppConfig, "
 
   // Logged in: every router below is built with securedRouter() (src/router.ts).
   app.route("/me", meRoutes);
+  app.route("/members/guest-codes", guestCodeRoutes);
   app.route("/members", memberRoutes);
   app.route("/time/activities", activityRoutes);
   app.route("/time/entries", entryRoutes);

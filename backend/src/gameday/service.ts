@@ -1,5 +1,5 @@
 import { hash, verify } from "@node-rs/argon2";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { gameNotFound } from "../calendar/errors.js";
 import { findGame } from "../calendar/service.js";
 import type { Db } from "../db/client.js";
@@ -13,6 +13,7 @@ import {
   inventoryItems,
   inventoryLendings,
   inventoryReservations,
+  memberRoles,
   members,
 } from "../db/schema.js";
 import {
@@ -194,6 +195,8 @@ export type BorrowerStatus = "open" | "out" | "done";
 type Borrower = {
   memberId: string;
   displayName: string;
+  /** Role GAST (SPEC-guest-role): the tile is marked "Gast". */
+  guest: boolean;
   gameFee: GameFee | null;
   items: BorrowerItem[];
   /** Game fee plus gear. */
@@ -281,7 +284,7 @@ export async function listBorrowers(db: Db | Tx, gameId: string): Promise<Borrow
     .from(gameDayGamePayments)
     .where(eq(gameDayGamePayments.gameId, gameId));
 
-  type Draft = Omit<Borrower, "status"> & { byItem: Map<string, BorrowerItem> };
+  type Draft = Omit<Borrower, "status" | "guest"> & { byItem: Map<string, BorrowerItem> };
   const borrowers = new Map<string, Draft>();
   const borrower = (memberId: string, displayName: string) => {
     let b = borrowers.get(memberId);
@@ -375,10 +378,22 @@ export async function listBorrowers(db: Db | Tx, gameId: string): Promise<Borrow
     b.paid = allPaid(b);
   }
   const order: Record<BorrowerStatus, number> = { open: 0, out: 1, done: 2 };
+  const ids = [...borrowers.keys()];
+  const guests = new Set(
+    ids.length === 0
+      ? []
+      : (
+          await db
+            .select({ id: memberRoles.memberId })
+            .from(memberRoles)
+            .where(and(inArray(memberRoles.memberId, ids), eq(memberRoles.role, "GAST")))
+        ).map((r) => r.id),
+  );
   return [...borrowers.values()]
     .map((b): Borrower => ({
       memberId: b.memberId,
       displayName: b.displayName,
+      guest: guests.has(b.memberId),
       gameFee: b.gameFee,
       items: b.items.sort((a, c) => a.name.localeCompare(c.name, "de")),
       feeCents: b.feeCents,

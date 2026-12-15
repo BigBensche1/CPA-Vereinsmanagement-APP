@@ -99,6 +99,13 @@
       "when": 1797199837213,
       "tag": "0013_gameday_split",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797368603365,
+      "tag": "0014_guest_role",
+      "breakpoints": true
     }
   ]
 }

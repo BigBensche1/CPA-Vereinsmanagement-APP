@@ -20,27 +20,30 @@ The server is the authority on permissions; the app only hides what a role can't
 
 ### Roles and permissions
 
-Every member always has `MITGLIED`. `KASSENWART` and `VORSTAND` are added on top. Rights are the union of all roles held.
+Every member always has `MITGLIED`. `KASSENWART` and `VORSTAND` are added on top. Rights are the union of all roles held. Exception (SPEC-guest-role): `GAST` is held alone, without `MITGLIED`.
 
-| Permission | Mitglied | Kassenwart | Vorstand |
-|---|:-:|:-:|:-:|
-| `profile.own` (view/edit own profile) | ✓ | ✓ | ✓ |
-| `time.own.write` / `time.own.read` | ✓ | ✓ | ✓ |
-| `time.all.read` | | | ✓ |
-| `time.all.write` (manage activities, entries of others; added by SPEC-time-tracking) | | | ✓ |
-| `tokens.own.read` (own CPA Token balance) | ✓ | ✓ | ✓ |
-| `tokens.all.read`, `tokens.spend.write` (all balances, book spends; added by SPEC-cpa-tokens) | | ✓ | ✓ |
-| `tokens.all.write` (bonus, correction, cancel any booking; added by SPEC-cpa-tokens) | | | ✓ |
-| `calendar.read`, `announcements.read` | ✓ | ✓ | ✓ |
-| `calendar.write`, `announcements.write` | | | ✓ |
-| `helpbox.submit` (and read own requests) | ✓ | ✓ | ✓ |
-| `helpbox.review` | | | ✓ |
-| `finance.write` (add Ausgaben/Einnahmen) | | ✓ | |
-| `finance.read` | | ✓ | ✓ |
-| `inventory.read` (view stock incl. value; changed by app-shell decision 2, 2026-12-09) | ✓ | ✓ | ✓ |
-| `inventory.write` | | | ✓ |
-| `members.manage` (invite, roles, deactivate, reset) | | | ✓ |
-| `dashboard.view` | | | ✓ |
+| Permission | Mitglied | Kassenwart | Vorstand | Gast |
+|---|:-:|:-:|:-:|:-:|
+| `profile.own` (view/edit own profile) | ✓ | ✓ | ✓ | ✓ |
+| `time.own.write` / `time.own.read` | ✓ | ✓ | ✓ | |
+| `time.all.read` | | | ✓ | |
+| `time.all.write` (manage activities, entries of others; added by SPEC-time-tracking) | | | ✓ | |
+| `tokens.own.read` (own CPA Token balance) | ✓ | ✓ | ✓ | |
+| `tokens.all.read`, `tokens.spend.write` (all balances, book spends; added by SPEC-cpa-tokens) | | ✓ | ✓ | |
+| `tokens.all.write` (bonus, correction, cancel any booking; added by SPEC-cpa-tokens) | | | ✓ | |
+| `calendar.read` | ✓ | ✓ | ✓ | ✓ |
+| `announcements.read` | ✓ | ✓ | ✓ | |
+| `calendar.help` (edit game roles, day-PIN hand-outs; added by SPEC-guest-role) | ✓ | ✓ | ✓ | |
+| `calendar.write`, `announcements.write` | | | ✓ | |
+| `helpbox.submit` (and read own requests) | ✓ | ✓ | ✓ | |
+| `helpbox.review` | | | ✓ | |
+| `finance.write` (add Ausgaben/Einnahmen) | | ✓ | | |
+| `finance.read` | | ✓ | ✓ | |
+| `inventory.read` (view stock incl. value; changed by app-shell decision 2, 2026-12-09) | ✓ | ✓ | ✓ | |
+| `inventory.reserve` (own reservations; added by SPEC-reservations) | ✓ | ✓ | ✓ | ✓ |
+| `inventory.write` | | | ✓ | |
+| `members.manage` (invite, roles, deactivate, reset) | | | ✓ | |
+| `dashboard.view` | | | ✓ | |
 
 The mapping lives in one place in the backend (`permissions.ts`) and is returned to the app by `GET /me`, so the app never hard-codes role logic.
 

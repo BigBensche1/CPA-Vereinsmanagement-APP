@@ -18,7 +18,7 @@ import {
 
 const citext = customType<{ data: string }>({ dataType: () => "citext" });
 
-export const roleEnum = pgEnum("role", ["MITGLIED", "KASSENWART", "VORSTAND"]);
+export const roleEnum = pgEnum("role", ["MITGLIED", "KASSENWART", "VORSTAND", "GAST"]);
 export const memberStatusEnum = pgEnum("member_status", ["invited", "active", "deactivated"]);
 export const accessCodeKindEnum = pgEnum("access_code_kind", ["invite", "reset"]);
 export const tokenBookingKindEnum = pgEnum("token_booking_kind", ["spend", "bonus", "correction"]);
@@ -74,6 +74,28 @@ export const accessCodes = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("access_codes_member_idx").on(t.memberId)],
+);
+
+/**
+ * Multi-use guest codes (SPEC-guest-role): each redeem creates a new member with role GAST, until
+ * `maxUses` is reached, the code expires or the Vorstand ends it. Only the hash is stored.
+ */
+export const guestCodes = pgTable(
+  "guest_codes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    codeHash: text("code_hash").notNull().unique(),
+    maxUses: integer("max_uses").notNull(),
+    usedCount: integer("used_count").notNull().default(0),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdBy: uuid("created_by").references(() => members.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("guest_codes_max_uses_check", sql`${t.maxUses} between 1 and 100`),
+    check("guest_codes_used_count_check", sql`${t.usedCount} between 0 and ${t.maxUses}`),
+  ],
 );
 
 export const refreshTokens = pgTable(

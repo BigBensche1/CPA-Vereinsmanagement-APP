@@ -14,6 +14,7 @@ const ENDPOINTS: { method: string; path: string; access: Access }[] = [
   { method: "GET", path: "/api/v1/health", access: "public" },
   { method: "POST", path: "/api/v1/auth/redeem", access: "public" },
   { method: "POST", path: "/api/v1/auth/login", access: "public" },
+  { method: "POST", path: "/api/v1/auth/guest-register", access: "public" },
   { method: "POST", path: "/api/v1/auth/refresh", access: "public" },
   { method: "POST", path: "/api/v1/auth/logout", access: "login" },
   // No login; guarded by X-Setup-Secret instead (tests/setup-route).
@@ -26,6 +27,9 @@ const ENDPOINTS: { method: string; path: string; access: Access }[] = [
   { method: "PUT", path: "/api/v1/members/:id/roles", access: "members.manage" },
   { method: "PUT", path: "/api/v1/members/:id/status", access: "members.manage" },
   { method: "POST", path: "/api/v1/members/:id/reset-code", access: "members.manage" },
+  { method: "GET", path: "/api/v1/members/guest-codes", access: "members.manage" },
+  { method: "POST", path: "/api/v1/members/guest-codes", access: "members.manage" },
+  { method: "POST", path: "/api/v1/members/guest-codes/:id/revoke", access: "members.manage" },
   { method: "GET", path: "/api/v1/time/activities", access: "time.own.read" },
   { method: "POST", path: "/api/v1/time/activities", access: "time.all.write" },
   { method: "PATCH", path: "/api/v1/time/activities/:id", access: "time.all.write" },
@@ -53,8 +57,8 @@ const ENDPOINTS: { method: string; path: string; access: Access }[] = [
   { method: "DELETE", path: "/api/v1/calendar/games/:id", access: "calendar.write" },
   { method: "PUT", path: "/api/v1/calendar/games/:id/signup", access: "calendar.read" },
   { method: "DELETE", path: "/api/v1/calendar/games/:id/signup", access: "calendar.read" },
-  { method: "PUT", path: "/api/v1/calendar/games/:id/roles/:role", access: "calendar.read" },
-  { method: "GET", path: "/api/v1/calendar/members", access: "calendar.read" },
+  { method: "PUT", path: "/api/v1/calendar/games/:id/roles/:role", access: "calendar.help" },
+  { method: "GET", path: "/api/v1/calendar/members", access: "calendar.help" },
   { method: "GET", path: "/api/v1/finances/categories", access: "finance.read" },
   { method: "POST", path: "/api/v1/finances/categories", access: "finance.write" },
   { method: "PATCH", path: "/api/v1/finances/categories/:id", access: "finance.write" },
@@ -102,38 +106,38 @@ const ENDPOINTS: { method: string; path: string; access: Access }[] = [
   // Game day (SPEC-game-day): borrowers and writes additionally need the day PIN (tests/gameday).
   { method: "GET", path: "/api/v1/gameday/games/:id", access: "calendar.read" },
   { method: "PUT", path: "/api/v1/gameday/games/:id/pin", access: "inventory.write" },
-  { method: "POST", path: "/api/v1/gameday/games/:id/unlock", access: "calendar.read" },
+  { method: "POST", path: "/api/v1/gameday/games/:id/unlock", access: "calendar.help" },
   { method: "POST", path: "/api/v1/gameday/games/:id/reopen", access: "inventory.write" },
-  { method: "POST", path: "/api/v1/gameday/games/:id/handouts", access: "calendar.read" },
-  { method: "PUT", path: "/api/v1/gameday/games/:id/payments/:memberId", access: "calendar.read" },
+  { method: "POST", path: "/api/v1/gameday/games/:id/handouts", access: "calendar.help" },
+  { method: "PUT", path: "/api/v1/gameday/games/:id/payments/:memberId", access: "calendar.help" },
   {
     method: "DELETE",
     path: "/api/v1/gameday/games/:id/payments/:memberId",
-    access: "calendar.read",
+    access: "calendar.help",
   },
   {
     method: "PUT",
     path: "/api/v1/gameday/games/:id/payments/:memberId/items/:itemId",
-    access: "calendar.read",
+    access: "calendar.help",
   },
   {
     method: "DELETE",
     path: "/api/v1/gameday/games/:id/payments/:memberId/items/:itemId",
-    access: "calendar.read",
+    access: "calendar.help",
   },
   {
     method: "PUT",
     path: "/api/v1/gameday/games/:id/payments/:memberId/game",
-    access: "calendar.read",
+    access: "calendar.help",
   },
   {
     method: "DELETE",
     path: "/api/v1/gameday/games/:id/payments/:memberId/game",
-    access: "calendar.read",
+    access: "calendar.help",
   },
-  { method: "POST", path: "/api/v1/gameday/games/:id/close", access: "calendar.read" },
-  { method: "DELETE", path: "/api/v1/gameday/lendings/:id", access: "calendar.read" },
-  { method: "POST", path: "/api/v1/gameday/lendings/:id/return", access: "calendar.read" },
+  { method: "POST", path: "/api/v1/gameday/games/:id/close", access: "calendar.help" },
+  { method: "DELETE", path: "/api/v1/gameday/lendings/:id", access: "calendar.help" },
+  { method: "POST", path: "/api/v1/gameday/lendings/:id/return", access: "calendar.help" },
 ];
 
 const COMBINATIONS: Role[][] = [
@@ -141,6 +145,7 @@ const COMBINATIONS: Role[][] = [
   ["MITGLIED", "KASSENWART"],
   ["MITGLIED", "VORSTAND"],
   ["MITGLIED", "KASSENWART", "VORSTAND"],
+  ["GAST"],
 ];
 
 const db = useTestDb();

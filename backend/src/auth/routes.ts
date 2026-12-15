@@ -5,6 +5,7 @@ import { authenticate } from "./middleware.js";
 import { PASSWORD_MIN_LENGTH, validate } from "../validation.js";
 import { login } from "./login.js";
 import { redeemCode } from "./redeem.js";
+import { GuestRegisterSchema, registerGuest } from "../members/guest-codes.js";
 import { logout, refreshSession } from "./refresh.js";
 
 export const RedeemSchema = z.object({
@@ -25,6 +26,14 @@ export const authRoutes = new Hono<AppEnv>()
   .post("/redeem", validate("json", RedeemSchema), async (c) => {
     const { db, config } = c.var;
     return c.json(await redeemCode(db, c.req.valid("json"), config.jwtSecret, config.now()));
+  })
+  /** Self-registration with a multi-use guest code (SPEC-guest-role). */
+  .post("/guest-register", validate("json", GuestRegisterSchema), async (c) => {
+    const { db, config } = c.var;
+    return c.json(
+      await registerGuest(db, c.req.valid("json"), config.jwtSecret, config.now()),
+      201,
+    );
   })
   .post("/login", validate("json", LoginSchema), async (c) => {
     const { db, config } = c.var;
