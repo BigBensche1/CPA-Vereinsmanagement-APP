@@ -34,6 +34,8 @@ const SPEC_TABLE: Record<Permission, Role[]> = {
   "inventory.write": ["VORSTAND"],
   "members.manage": ["VORSTAND"],
   "dashboard.view": ["VORSTAND"],
+  "legal.read": ["MITGLIED", "KASSENWART", "VORSTAND", "GAST"],
+  "legal.write": ["VORSTAND"],
 };
 
 describe("role → permission table", () => {

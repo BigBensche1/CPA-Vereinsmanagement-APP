@@ -23,6 +23,7 @@ export const memberStatusEnum = pgEnum("member_status", ["invited", "active", "d
 export const accessCodeKindEnum = pgEnum("access_code_kind", ["invite", "reset"]);
 export const tokenBookingKindEnum = pgEnum("token_booking_kind", ["spend", "bonus", "correction"]);
 export const financeCategoryTypeEnum = pgEnum("finance_category_type", ["INCOME", "EXPENSE"]);
+export const legalDocEnum = pgEnum("legal_doc", ["AGB", "DATENSCHUTZ", "IMPRESSUM"]);
 export const financeAccountEnum = pgEnum("finance_account", ["VEREINSKONTO", "BARKASSE"]);
 export const financeBookingKindEnum = pgEnum("finance_booking_kind", [
   "INCOME",
@@ -558,4 +559,32 @@ export const financeBookings = pgTable(
     ),
     check("finance_bookings_note_check", sql`char_length(${t.note}) <= 500`),
   ],
+);
+
+/** Published texts of AGB, Datenschutz and Impressum (SPEC-legal); every version is kept. */
+export const legalVersions = pgTable(
+  "legal_versions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    doc: legalDocEnum("doc").notNull(),
+    text: text("text").notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true }).notNull(),
+    publishedBy: uuid("published_by").references(() => members.id, { onDelete: "set null" }),
+  },
+  (t) => [index("legal_versions_doc_time_idx").on(t.doc, t.publishedAt)],
+);
+
+/** Who accepted which AGB and Datenschutz version when (SPEC-legal); never deleted. */
+export const legalAcceptances = pgTable(
+  "legal_acceptances",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    agbVersionId: uuid("agb_version_id").references(() => legalVersions.id),
+    datenschutzVersionId: uuid("datenschutz_version_id").references(() => legalVersions.id),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("legal_acceptances_member_idx").on(t.memberId, t.acceptedAt)],
 );
