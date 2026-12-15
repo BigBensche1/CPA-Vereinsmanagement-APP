@@ -5,6 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.cpa.verein.R
+import de.cpa.verein.core.network.GuestCodeDto
+import de.cpa.verein.core.network.GuestCodeRequest
+import de.cpa.verein.core.network.GuestCodesApi
 import de.cpa.verein.core.network.InviteRequest
 import de.cpa.verein.core.network.MemberDto
 import de.cpa.verein.core.network.MembersApi
@@ -18,6 +21,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 
 /** A one-time code to show (and share) exactly once. */
@@ -35,7 +40,14 @@ data class MembersUiState(
     val shownCode: ShownCode? = null,
     /** Token balance per member id, for the Vorstand; null while unknown (not loaded or failed). */
     val tokenBalances: Map<String, Int>? = null,
+    /** Guest codes (SPEC-guest-role), loaded when the Gast-Codes dialog opens; null until then. */
+    val guestCodes: List<GuestCodeDto>? = null,
+    /** A just created guest code, shown once. */
+    val newGuestCode: GuestCodeDto? = null,
 )
+
+/** Role GAST is held alone (SPEC-guest-role). */
+const val ROLE_GAST = "GAST"
 
 @HiltViewModel
 class MembersViewModel
@@ -43,6 +55,7 @@ class MembersViewModel
     constructor(
         private val api: MembersApi,
         private val tokensApi: TokensApi,
+        private val guestCodesApi: GuestCodesApi,
     ) : ViewModel() {
         private val _state = MutableStateFlow(MembersUiState())
         val state: StateFlow<MembersUiState> = _state.asStateFlow()
@@ -113,6 +126,40 @@ class MembersViewModel
 
         fun dismissCode() = _state.update { it.copy(shownCode = null) }
 
+        fun loadGuestCodes() =
+            run {
+                val codes = guestCodesApi.list()
+                _state.update { it.copy(guestCodes = codes) }
+            }
+
+        /** A code for [maxUses] guests, valid for [days] days (1–90, SPEC-guest-role decision 4). */
+        fun createGuestCode(
+            maxUses: Int,
+            days: Int,
+        ): Boolean {
+            if (maxUses !in 1..MAX_GUEST_USES || days !in 1..MAX_GUEST_DAYS) {
+                _state.update { it.copy(error = R.string.guest_codes_error_input) }
+                return false
+            }
+            run {
+                // A minute short of the full days, so a slow clock never crosses the server's limit.
+                val expires = Instant.now().plus(days.toLong(), ChronoUnit.DAYS).minus(1, ChronoUnit.MINUTES)
+                val created = guestCodesApi.create(GuestCodeRequest(maxUses, expires.toString()))
+                _state.update { it.copy(newGuestCode = created, guestCodes = guestCodesApi.list()) }
+            }
+            return true
+        }
+
+        fun revokeGuestCode(code: GuestCodeDto) =
+            run {
+                guestCodesApi.revoke(code.id)
+                _state.update { it.copy(guestCodes = guestCodesApi.list()) }
+            }
+
+        fun dismissGuestCode() = _state.update { it.copy(newGuestCode = null) }
+
+        fun closeGuestCodes() = _state.update { it.copy(guestCodes = null, newGuestCode = null) }
+
         fun dismissError() = _state.update { it.copy(error = null) }
 
         private suspend fun refreshList() {
@@ -140,12 +187,15 @@ class MembersViewModel
 
         private companion object {
             val EMAIL = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
+            const val MAX_GUEST_USES = 100
+            const val MAX_GUEST_DAYS = 90
 
             @StringRes
             fun messageFor(code: String?): Int =
                 when (code) {
                     "LAST_VORSTAND" -> R.string.members_error_last_vorstand
                     "EMAIL_TAKEN" -> R.string.members_error_email_taken
+                    "GUEST_EXCLUSIVE" -> R.string.members_error_guest_exclusive
                     "MEMBER_DEACTIVATED" -> R.string.members_error_deactivated
                     "VALIDATION" -> R.string.error_validation
                     "OFFLINE" -> R.string.error_offline

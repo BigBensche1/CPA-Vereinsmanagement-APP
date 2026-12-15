@@ -113,6 +113,10 @@ object ApiModule {
 
     @Provides
     @Singleton
+    fun guestCodesApi(retrofit: Retrofit): GuestCodesApi = retrofit.create(GuestCodesApi::class.java)
+
+    @Provides
+    @Singleton
     fun timeApi(retrofit: Retrofit): TimeApi = retrofit.create(TimeApi::class.java)
 
     @Provides
