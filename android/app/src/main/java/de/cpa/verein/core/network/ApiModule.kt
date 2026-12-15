@@ -141,6 +141,10 @@ object ApiModule {
 
     @Provides
     @Singleton
+    fun legalApi(retrofit: Retrofit): LegalApi = retrofit.create(LegalApi::class.java)
+
+    @Provides
+    @Singleton
     fun authGateway(
         api: AuthApi,
         tokenStore: TokenStore,
