@@ -1,6 +1,6 @@
 # Spec: game roles Orga, Leitung, Aufbau
 
-Status: APPROVED 2026-12-13 via Benji's answers (see "Decisions")
+Status: BUILT (in production; phone check pending). APPROVED 2026-12-13 via Benji's answers (see "Decisions")
 Builds on [SPEC-calendar](SPEC-calendar.md). Follow-up from `tasks/todo-calendar.md` ("Game roles").
 
 ## Objective

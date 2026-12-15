@@ -1,6 +1,6 @@
 # Spec: UI and code polish (UI-Feinschliff)
 
-Status: APPROVED by Benji 2026-12-12 (his answers are in "Decisions" at the end)
+Status: DONE (merged 2026-12-12, in production). APPROVED by Benji 2026-12-12 (his answers are in "Decisions" at the end)
 Module map: [CAPABILITY-MAP.md](CAPABILITY-MAP.md). This is not a new module: it is a cross-cutting pass over `app-shell` and the finished screens (time-tracking, cpa-tokens, calendar, inventory, reservations). It comes **before** the next module (game day / hand-outs). Source: the UI review of 2026-12-12, checked against the 30 CI screenshots that Benji posted.
 
 ## Objective

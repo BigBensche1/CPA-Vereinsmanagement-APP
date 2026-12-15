@@ -1,6 +1,6 @@
 # Spec: game day with hand-outs and returns (Spieltag / Ausgabe)
 
-Status: APPROVED 2026-12-12 via Benji's answers (see "Decisions" at the end)
+Status: BUILT (in production; phone check pending). APPROVED 2026-12-12 via Benji's answers (see "Decisions" at the end)
 Module map: [CAPABILITY-MAP.md](CAPABILITY-MAP.md), module `inventory`, decisions 15, 17 and 20. Builds on [SPEC-inventory](SPEC-inventory.md) (stock list), [SPEC-reservations](SPEC-reservations.md) (reservations per game) and [SPEC-calendar](SPEC-calendar.md) (games, sign-ups). All three are done.
 
 ## Objective

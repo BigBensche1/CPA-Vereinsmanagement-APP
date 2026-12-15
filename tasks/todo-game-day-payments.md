@@ -9,4 +9,4 @@ Plan: [plan-game-day-payments.md](plan-game-day-payments.md)
 - [x] T4 App: tile grid with colours and the game fee line (M)
 - [x] T5 App: closed marker (S)
 - [x] T6 App: multi-item reserve dialog and item pop-up (M) (story 7, the packing list, moved to a follow-up)
-- [ ] Checkpoint: Complete
+- [ ] Checkpoint: Complete (phone check pending)

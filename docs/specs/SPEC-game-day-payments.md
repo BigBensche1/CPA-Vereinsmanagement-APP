@@ -1,6 +1,6 @@
 # Spec: game fee on the game day, borrower tile colours, closed marker, multi-item reservation
 
-Status: APPROVED 2026-12-13 via Benji's answers (see "Decisions" at the end; his decisions from 2026-12-12 are built in)
+Status: BUILT (in production; phone check pending). APPROVED 2026-12-13 via Benji's answers (see "Decisions" at the end; his decisions from 2026-12-12 are built in)
 Builds on [SPEC-game-day](SPEC-game-day.md) and [SPEC-reservations](SPEC-reservations.md). Follow-ups from `tasks/todo-game-day.md` and `tasks/todo-reservations.md`.
 
 ## Objective
