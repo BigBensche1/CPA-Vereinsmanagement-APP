@@ -1,6 +1,6 @@
 # Spec: lock a closed game day
 
-Status: DRAFT 2026-12-15
+Status: APPROVED 2026-12-15 via Benji's answers (see "Decisions")
 Builds on [SPEC-game-day](SPEC-game-day.md), [SPEC-calendar](SPEC-calendar.md) and [SPEC-reservations](SPEC-reservations.md). Follow-up from `tasks/todo-game-day.md` ("Lock a closed game day for members", Benji 2026-12-13).
 
 ## Objective
@@ -10,20 +10,20 @@ Once a game day is **Abgeschlossen**, the game is history: payments are ticked a
 ### What already happens today
 
 - Members can't sign up, change or cancel after the sign-up deadline (or the game's start), and the same goes for reservations. A game day is always closed after the game starts, so for normal members the API already refuses changes.
-- But the app still shows the sign-up tile with "Anmeldung geschlossen", and the Vorstand (who may skip the deadline) can still sign people up or off and change reservations after the close.
+- But the app still shows the sign-up tile with "Anmeldung geschlossen", and the Vorstand (who may skip the deadline) can still sign people up or off and change reservations after the close; this stays so (decision 1).
 - The "Abgeschlossen" marker only shows when the day was closed with the button, not when it closed automatically.
 
 ### User stories
 
 1. As a **member**, I open a game whose game day is closed. The sign-up tile ("Anmelden"/"Abmelden", "Deine Anmeldung") is **not shown at all**. The top tile shows an "Abgeschlossen" badge.
 2. As a member, my reservations for that game show under "Meine Ausrüstung" as read-only: no edit, no cancel.
-3. As the **Vorstand**, I can't change sign-ups or reservations of a closed game either (same rule as the game roles). If something must be fixed, I reopen the game day first (⋮ → "Wieder öffnen", exists today), fix it, and close it again.
+3. As the **Vorstand**, I can still sign members up or off and edit or delete reservations of a closed game, as today (Benji: "they may always edit and delete"). The sign-up admin list and reservation edit stay visible for me.
 4. The "Abgeschlossen" badge also shows on the game tile in the Spielkalender, for manual **and** automatic closes. Only a manual close names who closed it and when.
 
 ### Rules
 
 - **Closed** = the game day's existing `isClosed` (closed with the button, or automatically at the end of the day after the game) and not reopened.
-- While closed, the API refuses for **everyone**: sign up, change guests, sign off (own or others'), reserve, change or cancel a reservation. Error `409 GAME_DAY_CLOSED` "Der Spieltag ist abgeschlossen."
+- While closed, the API refuses for **everyone except the Vorstand** (`calendar.write` for sign-ups, `inventory.write` for reservations): sign up, change guests, sign off, reserve, change or cancel a reservation. Error `409 GAME_DAY_CLOSED` "Der Spieltag ist abgeschlossen." (Today the deadline already blocks these members; the explicit check keeps it that way even if a deadline is moved later.)
 - Hand-outs, returns and "bezahlt" are already blocked after close (SPEC-game-day); unchanged.
 - A **cancelled** game has no game day to close; its rules stay as they are (reservations of a cancelled game can still be cleared).
 - Games without any game day row (never opened) close automatically too; they count as closed after the end of the day after the game.
@@ -39,7 +39,7 @@ Unchanged. Backend `pnpm lint && pnpm typecheck && pnpm test`; Android `./gradle
 
 ## Testing Strategy
 
-- Backend (vitest, real Postgres): sign up / sign off / guests / reserve / change / cancel each refused with 409 after a manual close and after the automatic close, **for the Vorstand too**; allowed again after reopen. Cancelled game: clearing reservations still works.
+- Backend (vitest, real Postgres): sign up / sign off / guests / reserve / change / cancel each refused with 409 for a member (and a Kassenwart) after a manual close and after the automatic close; still allowed for the Vorstand; allowed again for members after reopen if the deadline allows. Cancelled game: clearing reservations still works.
 - Android unit/UI: closed game hides `signup_section`, shows `badge_gameday_closed` for an automatic close, reservation row has no edit/cancel.
 
 ## Boundaries
@@ -49,10 +49,10 @@ Unchanged. Backend `pnpm lint && pnpm typecheck && pnpm test`; Android `./gradle
 
 ## Success Criteria
 
-- No API call can change sign-ups or reservations of a closed, not reopened game day, whoever calls it.
-- Members and Vorstand see no sign-up tile and no reservation edit/cancel on a closed game.
+- No API call by a non-Vorstand member can change sign-ups or reservations of a closed, not reopened game day.
+- Members see no sign-up tile and no reservation edit/cancel on a closed game; the Vorstand keeps its controls.
 - The badge shows for every closed game day.
 
-## Open Questions
+## Decisions (Benji 2026-12-15)
 
-1. Lock the **Vorstand** too (my proposal, same as game roles: reopen first), or may the Vorstand still change sign-ups and reservations after the close?
+1. The Vorstand is **not** locked: it may always edit and delete sign-ups and reservations, also after the close.

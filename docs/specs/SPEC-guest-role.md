@@ -1,7 +1,7 @@
 # Spec: Gast role
 
-Status: DRAFT 2026-12-15
-Builds on [SPEC-identity-roles](SPEC-identity-roles.md), [SPEC-calendar](SPEC-calendar.md) and [SPEC-reservations](SPEC-reservations.md). Capability map to-do 23 (Benji 2026-12-12). To-dos 24 (Informationen per role) and 25 (AGBs/legal) are **not** part of this spec; they come with the announcements and legal specs.
+Status: APPROVED 2026-12-15 via Benji's answers (see "Decisions")
+Builds on [SPEC-identity-roles](SPEC-identity-roles.md), [SPEC-calendar](SPEC-calendar.md) and [SPEC-reservations](SPEC-reservations.md). Capability map to-do 23 (Benji 2026-12-12). To-do 24 (Informationen per role) is **not** part of this spec. To-do 25 (AGBs/legal) is [SPEC-legal](SPEC-legal.md); a Gast must accept the AGBs before signing up (decision 3).
 
 ## Objective
 
@@ -52,9 +52,9 @@ Unchanged; no new dependencies. Backend `pnpm lint && pnpm typecheck && pnpm tes
 - Guest codes stop working after `maxUses`, the end date or "Beenden".
 - The Vorstand can invite, find, deactivate and promote guests.
 
-## Open Questions
+## Decisions (Benji 2026-12-15)
 
-1. Should a Gast also see **Bestand** (the stock list with values), or only the items when reserving? (My proposal: only when reserving.)
-2. May a Gast bring **their own extra guests** when signing up? (Proposal: yes, like members.)
-3. Do guests need to **accept AGBs** before they can sign up? If yes, the legal spec (to-do 25) should come right after this one, and guest sign-up waits for it.
-4. Guest-code limits OK (max. 100 uses, max. 90 days)?
+1. A Gast does **not** see the Bestand; items only show when reserving for a game.
+2. A Gast may bring their own extra guests when signing up, like members.
+3. Guests must accept the AGBs before they can sign up: [SPEC-legal](SPEC-legal.md), built right after this spec's backend so the sign-up check is in place before guests go live.
+4. Guest-code limits OK: max. 100 uses, max. 90 days.
