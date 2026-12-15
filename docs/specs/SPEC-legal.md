@@ -1,6 +1,6 @@
 # Spec: AGBs and legal info
 
-Status: DRAFT 2026-12-15
+Status: APPROVED 2026-12-15 via Benji's answers (see "Decisions")
 Capability map to-do 25 (Benji 2026-12-12). Needed by [SPEC-guest-role](SPEC-guest-role.md): guests accept the AGBs before they can sign up (Benji 2026-12-15).
 
 ## Objective
@@ -22,7 +22,7 @@ Everyone using the app can read the Verein's **AGBs**, **Datenschutzerklärung**
 - **Documents**: `AGB`, `DATENSCHUTZ`, `IMPRESSUM`. Each has versions (text, published at, published by). Only the latest published version counts. Old versions stay stored (proof of what someone accepted).
 - **Acceptance** = one record (member, AGB version, Datenschutz version, accepted at). Needed: the latest published AGB and Datenschutz version. Impressum needs no acceptance.
 - **Where enforced**: the server refuses a sign-up (own sign-up, `PUT /calendar/games/:id/signup` without `memberId`) and a new reservation with `409 TERMS_NOT_ACCEPTED` when the caller hasn't accepted the current versions. Sign-ups the Vorstand makes for others are not blocked.
-- **Who must accept**: everyone who signs up themselves, members and guests alike (see open question 1).
+- **Who must accept**: everyone who signs up themselves, members and guests alike (decision 1).
 - **Nothing published yet** → no acceptance needed, so the app works as today until the Vorstand publishes.
 - **Who edits**: Vorstand only (new permission `legal.write`). Everyone can read (`legal.read`, all roles incl. Gast). Impressum and Datenschutz are also readable without login.
 - Existing sign-ups and reservations stay valid when a new version is published; only new sign-ups need the acceptance.
@@ -52,8 +52,8 @@ Unchanged; no new dependencies (the app renders the simple formatting itself or 
 - The Vorstand can publish a new version and see who accepted it.
 - Impressum and Datenschutz are reachable from the login screen.
 
-## Open Questions
+## Decisions (Benji 2026-12-15)
 
-1. Must **members** accept too, or only **guests**? (Proposal: everyone, since the AGBs cover game participation for all.)
-2. Is the check at **sign-up** enough, or should the app ask right after **login** (blocking the whole app until accepted)? (Proposal: at sign-up, so the Kassenwart and Vorstand can work without it.)
-3. Do you already have the texts (AGBs, Datenschutz, Impressum), e.g. from a website or the Vereinsstatuten?
+1. **Everyone** accepts (members and guests).
+2. The check happens at **sign-up** (and reserving), not after login.
+3. The texts don't exist yet; the Vorstand adds them later in the app. Until then nothing is required.

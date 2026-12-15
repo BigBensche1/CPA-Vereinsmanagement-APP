@@ -8,7 +8,7 @@ One overview of what is still open. Details live in the linked to-do files and s
 ## Open features
 - Lock a closed game day for members: SPEC-gameday-lock (approved).
 - Push notifications (capability map, planned for v1): no spec yet.
-- Gast role: SPEC-guest-role (approved). AGBs/legal info: SPEC-legal (draft). "Informationen" per role (to-do 24): no spec yet.
+- Gast role: SPEC-guest-role (approved). AGBs/legal info: SPEC-legal (approved; texts come later). "Informationen" per role (to-do 24): no spec yet.
 - New token earning logic and token packages: tasks/todo-cpa-tokens.md (rule still to be defined by Benji).
 - Packing list for the Vorstand (several items for one member, story 7): SPEC-game-day-payments.
 - Pictures for stock items (Vercel Blob): SPEC-inventory.
