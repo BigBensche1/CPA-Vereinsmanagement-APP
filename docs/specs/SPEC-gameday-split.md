@@ -1,6 +1,6 @@
 # Spec: game-day income split (Barkasse / Vereinskonto)
 
-Status: BUILT (merged; production deploy and phone check pending). APPROVED 2026-12-13 via Benji's answers (see "Decisions")
+Status: DONE 2026-12-15 (in production, phone check OK). APPROVED 2026-12-13 via Benji's answers (see "Decisions")
 Builds on [SPEC-finances](SPEC-finances.md) story 6. Follow-up from `tasks/todo-finances.md` ("Game-day income: choose the account per booking").
 
 ## Objective
