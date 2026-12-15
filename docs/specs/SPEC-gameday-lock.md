@@ -34,7 +34,7 @@ Unchanged. Backend `pnpm lint && pnpm typecheck && pnpm test`; Android `./gradle
 
 ## Project Structure
 
-- Backend: one helper `gameDayClosed(db, gameId, now)` next to `isClosed` in `src/gameday/service.ts`, called from `saveSignup`/`removeSignup` (`src/calendar/service.ts`) and the reservation service (`src/inventory/reservations-service.ts`). Game DTO gets `gameDayClosedFlag: boolean` (any close) next to today's `gameDayClosed` (manual close info). Error in `src/gameday/errors.ts`.
+- Backend: one helper `gameDayClosed(db, gameId, now)` next to `isClosed` in `src/gameday/service.ts`, called from `saveSignup`/`removeSignup` (`src/calendar/service.ts`) and the reservation service (`src/inventory/reservations-service.ts`). Game DTO gets `gameDayDone: boolean` (any close) next to today's `gameDayClosed` (manual close info). Error in `src/gameday/errors.ts`.
 - Android: `feature/calendar/GameDetailScreen.kt` / `SignupUi.kt` hide the sign-up item when closed; `CalendarComponents.kt` badge uses the new flag; `feature/inventory/MyReservationsScreen.kt` read-only when closed.
 
 ## Testing Strategy

@@ -2,7 +2,7 @@
 
 Plan: [plan-lock-guest-legal.md](plan-lock-guest-legal.md)
 
-- [ ] T1 Lock a closed game day (S)
+- [x] T1 Lock a closed game day (S)
 - [ ] Checkpoint: Lock
 - [ ] T2 Gast backend (M)
 - [ ] T3 Gast app: Vorstand side (M)

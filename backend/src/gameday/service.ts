@@ -23,7 +23,10 @@ import {
   pinNotSet,
   pinWrong,
 } from "./errors.js";
+import { autoCloseAt, isClosed } from "./closed.js";
 import { viennaMidnightAfter } from "./time.js";
+
+export { autoCloseAt, isClosed };
 
 export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 export type GameRow = typeof games.$inferSelect;
@@ -32,20 +35,6 @@ export type GameDayRow = typeof gameDays.$inferSelect;
 /** Wrong PIN tries before a member is locked out of the game day, and for how long. */
 export const MAX_PIN_TRIES = 5;
 export const PIN_LOCK_MINUTES = 15;
-
-/**
- * When the game day closes by itself (SPEC-game-day decision 3): at the end of the day after the
- * game, or after the day of the last reopen if that is later.
- */
-export function autoCloseAt(game: Pick<GameRow, "startsAt">, gameDay?: GameDayRow | null): Date {
-  const reopened = gameDay?.reopenedAt;
-  const base = reopened && reopened > game.startsAt ? reopened : game.startsAt;
-  return viennaMidnightAfter(base, 2);
-}
-
-export function isClosed(game: Pick<GameRow, "startsAt">, gameDay: GameDayRow | null, now: Date) {
-  return gameDay?.closedAt != null || now >= autoCloseAt(game, gameDay);
-}
 
 /** True from 00:00 (Vienna) on the day of the game. */
 export function hasStarted(game: Pick<GameRow, "startsAt">, now: Date) {

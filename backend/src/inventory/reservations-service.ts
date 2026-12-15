@@ -3,6 +3,7 @@ import { effectiveDeadline } from "../calendar/service.js";
 import type { Db } from "../db/client.js";
 import {
   fields,
+  gameDays,
   gameSignups,
   games,
   inventoryCategories,
@@ -21,27 +22,44 @@ import {
 } from "./errors.js";
 import { ApiError } from "../errors.js";
 import { outstandingSql } from "./outstanding.js";
+import { isClosed } from "../gameday/closed.js";
+import { gameDayClosed } from "../gameday/errors.js";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type GameRow = typeof games.$inferSelect;
+type GameDayRow = typeof gameDays.$inferSelect;
 
 /**
  * Whether a reservation for this game may be created, changed or cancelled now. Members: until the
- * sign-up deadline (or the start). `privileged` (inventory.write) skips the deadline but not the
- * start; a cancelled game takes no new reservations, but existing ones may still be cancelled.
+ * sign-up deadline (or the start), and never once the game day is closed (SPEC-gameday-lock).
+ * `privileged` (inventory.write) skips the deadline and the closed game day but not the start; a
+ * cancelled game takes no new reservations, but existing ones may still be cancelled.
  */
-export function reservationOpen(game: GameRow, now: Date, privileged: boolean) {
+export function reservationOpen(
+  game: GameRow,
+  gameDay: GameDayRow | null,
+  now: Date,
+  privileged: boolean,
+) {
   if (game.cancelledAt) return false;
   if (now >= game.startsAt) return false;
-  return privileged || now < effectiveDeadline(game);
+  if (privileged) return true;
+  return !isClosed(game, gameDay, now) && now < effectiveDeadline(game);
 }
 
-function assertOpen(game: GameRow, now: Date, privileged: boolean) {
+function assertOpen(game: GameRow, gameDay: GameDayRow | null, now: Date, privileged: boolean) {
   if (game.cancelledAt) throw reservationClosed("Dieses Spiel wurde abgesagt.");
   if (now >= game.startsAt) throw reservationClosed("Dieses Spiel hat schon begonnen.");
-  if (!privileged && now >= effectiveDeadline(game)) {
+  if (privileged) return;
+  if (isClosed(game, gameDay, now)) throw gameDayClosed();
+  if (now >= effectiveDeadline(game)) {
     throw reservationClosed("Die Anmeldefrist für dieses Spiel ist vorbei.");
   }
+}
+
+async function loadDay(tx: Tx | Db, gameId: string) {
+  const [day] = await tx.select().from(gameDays).where(eq(gameDays.gameId, gameId));
+  return day ?? null;
 }
 
 /** Units of the item reserved for the game, optionally without one member's own reservation. */
@@ -71,7 +89,7 @@ type SaveArgs = {
 async function assertCanReserve(tx: Tx, args: SaveArgs) {
   const [game] = await tx.select().from(games).where(eq(games.id, args.gameId));
   if (!game) throw gameNotFound();
-  assertOpen(game, args.now, args.privileged);
+  assertOpen(game, await loadDay(tx, args.gameId), args.now, args.privileged);
   const [signup] = await tx
     .select({ gameId: gameSignups.gameId })
     .from(gameSignups)
@@ -204,7 +222,9 @@ export async function removeReservation(
     if (!args.privileged && row.reservation.memberId !== args.memberId) {
       throw reservationNotFound();
     }
-    if (!row.game.cancelledAt) assertOpen(row.game, args.now, args.privileged);
+    if (!row.game.cancelledAt) {
+      assertOpen(row.game, await loadDay(tx, row.game.id), args.now, args.privileged);
+    }
     await tx.delete(inventoryReservations).where(eq(inventoryReservations.id, args.id));
   });
 }
@@ -261,7 +281,7 @@ export async function gameAvailability(
       id: row.game.id,
       startsAt: row.game.startsAt,
       fieldName: row.fieldName,
-      reservationOpen: reservationOpen(row.game, now, privileged),
+      reservationOpen: reservationOpen(row.game, await loadDay(db, gameId), now, privileged),
       signedUp: signup !== undefined,
     },
     items: items.map((r) => ({
@@ -287,6 +307,7 @@ export async function myReservations(db: Db, memberId: string, privileged: boole
       reservation: inventoryReservations,
       game: games,
       fieldName: fields.name,
+      gameDay: gameDays,
       item: {
         id: inventoryItems.id,
         itemNo: inventoryItems.itemNo,
@@ -297,6 +318,7 @@ export async function myReservations(db: Db, memberId: string, privileged: boole
     .from(inventoryReservations)
     .innerJoin(games, eq(inventoryReservations.gameId, games.id))
     .innerJoin(fields, eq(games.fieldId, fields.id))
+    .leftJoin(gameDays, eq(gameDays.gameId, games.id))
     .innerJoin(inventoryItems, eq(inventoryReservations.itemId, inventoryItems.id))
     .where(and(eq(inventoryReservations.memberId, memberId), gt(games.startsAt, now)))
     .orderBy(asc(games.startsAt), asc(inventoryItems.name), asc(inventoryItems.itemNo));
@@ -309,7 +331,7 @@ export async function myReservations(db: Db, memberId: string, privileged: boole
         startsAt: r.game.startsAt,
         fieldName: r.fieldName,
         cancelled: r.game.cancelledAt !== null,
-        reservationOpen: reservationOpen(r.game, now, privileged),
+        reservationOpen: reservationOpen(r.game, r.gameDay, now, privileged),
       },
       reservations: [] as {
         id: string;

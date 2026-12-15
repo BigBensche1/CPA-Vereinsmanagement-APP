@@ -192,7 +192,9 @@ fun GameDetailContent(
                         verticalArrangement = Arrangement.spacedBy(CpaDimens.TileGap),
                     ) {
                         item(key = "tile") { GameTile(game, onClick = null, onOpenMap = onOpenMap) }
-                        if (onSignUp != null) {
+                        // SPEC-gameday-lock: a closed game day hides sign-up and gear for everyone;
+                        // the Vorstand changes sign-ups through its list below.
+                        if (onSignUp != null && !game.gameDayDone) {
                             item(key = "signup") {
                                 SignupSection(
                                     game,
@@ -208,7 +210,7 @@ fun GameDetailContent(
                                 )
                             }
                         }
-                        if (reserve != null && !game.cancelled) {
+                        if (reserve != null && !game.cancelled && !game.gameDayDone) {
                             item(
                                 key = "reserve",
                             ) { ReserveSection(reserve, onOpenDialog = { confirmingReserve = true }) }
