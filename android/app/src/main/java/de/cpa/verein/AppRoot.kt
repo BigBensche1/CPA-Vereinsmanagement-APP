@@ -350,7 +350,7 @@ private fun LoggedInNavigation(
         composable<TokensRoute> {
             TokensScreen(
                 onBack = { nav.popBackStack() },
-                tokens = tokens.copy(onClick = null),
+                tokens = tokens?.copy(onClick = null),
                 // The Vorstand sees balances under "Mitglieder"; the Kassenwart (no member list) keeps the overview.
                 onOpenOverview =
                     if (session.can("tokens.all.read") && !session.can("members.manage")) {
