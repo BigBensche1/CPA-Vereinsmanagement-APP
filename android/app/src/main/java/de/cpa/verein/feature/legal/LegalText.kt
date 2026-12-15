@@ -33,9 +33,7 @@ fun LegalText(
         text.lines().forEach { raw ->
             val line = raw.trimEnd()
             when {
-                line.isBlank() -> {
-                    Unit
-                }
+                line.isBlank() -> {}
 
                 line.startsWith("#") -> {
                     Text(
