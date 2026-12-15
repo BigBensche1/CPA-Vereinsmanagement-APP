@@ -63,6 +63,8 @@ data class RolesUi(
     val onLoadMembers: () -> Unit,
     val onSave: (role: GameRole, memberIds: List<String>, onDone: () -> Unit) -> Unit,
     val onClearError: () -> Unit,
+    /** Guests see the helpers but can't change them (no `calendar.help`, SPEC-guest-role). */
+    val canEdit: Boolean = true,
 )
 
 /** "Helfer" tile: one row per job with the names or "Keiner"; rows open the picker when [onEdit] is set. */

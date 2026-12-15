@@ -101,4 +101,15 @@ class HomeScreenTest {
         compose.onNodeWithTag("tile_inventory").performClick()
         assertEquals(listOf(HomeDestination.INVENTORY), opened)
     }
+
+    @Test
+    fun gast_seesGamesOwnGearAndProfile() {
+        val opened = mutableListOf<HomeDestination>()
+        show(listOf("GAST"), listOf("profile.own", "calendar.read", "inventory.reserve")) { opened += it }
+        compose.onNodeWithTag("home_roles").assertTextContains("Rollen: Gast")
+        compose.onNodeWithTag("tile_time").assertDoesNotExist()
+        compose.onNodeWithTag("tile_inventory").assertDoesNotExist()
+        compose.onNodeWithTag("tile_my_gear").performClick()
+        assertEquals(listOf(HomeDestination.MY_GEAR), opened)
+    }
 }

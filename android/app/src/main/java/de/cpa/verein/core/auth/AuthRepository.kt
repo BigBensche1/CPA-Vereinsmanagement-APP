@@ -2,6 +2,7 @@ package de.cpa.verein.core.auth
 
 import de.cpa.verein.core.network.ApiErrorBody
 import de.cpa.verein.core.network.AuthApi
+import de.cpa.verein.core.network.GuestRegisterRequest
 import de.cpa.verein.core.network.LoginRequest
 import de.cpa.verein.core.network.RedeemRequest
 import de.cpa.verein.core.network.RefreshRequest
@@ -34,6 +35,14 @@ interface AuthGateway {
 
     suspend fun redeem(
         code: String,
+        email: String,
+        password: String,
+    ): AuthResult
+
+    /** New guest account from a guest code (SPEC-guest-role), logged in right away. */
+    suspend fun registerGuest(
+        code: String,
+        name: String,
         email: String,
         password: String,
     ): AuthResult
@@ -84,6 +93,14 @@ class AuthRepository(
         email: String,
         password: String,
     ): AuthResult = authenticate { api.redeem(RedeemRequest(code.trim(), email.trim(), password)) }
+
+    override suspend fun registerGuest(
+        code: String,
+        name: String,
+        email: String,
+        password: String,
+    ): AuthResult =
+        authenticate { api.guestRegister(GuestRegisterRequest(code.trim(), name.trim(), email.trim(), password)) }
 
     override suspend fun logout() {
         val tokens = tokenStore.get()

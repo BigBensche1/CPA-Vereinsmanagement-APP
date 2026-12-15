@@ -14,7 +14,9 @@
 
     <!-- Redeem -->
     <string name="redeem_title">Code einlösen</string>
-    <string name="redeem_hint">Den Code bekommst du vom Vorstand. Er ist 7 Tage gültig.</string>
+    <string name="redeem_hint">Den Code bekommst du vom Vorstand.</string>
+    <string name="redeem_guest">Ich habe einen Gast-Code (neues Gast-Konto)</string>
+    <string name="error_email_taken">Mit dieser E-Mail-Adresse gibt es schon ein Konto. Bitte melde dich an.</string>
     <string name="action_redeem">Passwort setzen und anmelden</string>
 
     <!-- Start page tiles -->

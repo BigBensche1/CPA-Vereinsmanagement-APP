@@ -62,6 +62,7 @@ fun GameDetailScreen(
     canReserve: Boolean = false,
     onOpenGameDay: (() -> Unit)? = null,
     gameDayAlways: Boolean = false,
+    canHelp: Boolean = true,
     viewModel: GameDetailViewModel = hiltViewModel(),
     reserveViewModel: ReserveViewModel = hiltViewModel(),
 ) {
@@ -125,6 +126,7 @@ fun GameDetailScreen(
                 onLoadMembers = viewModel::loadPickerMembers,
                 onSave = viewModel::saveRole,
                 onClearError = viewModel::clearRolesError,
+                canEdit = canHelp,
             ),
     )
 }
@@ -235,7 +237,7 @@ fun GameDetailContent(
                                             roles.onClearError()
                                             roles.onLoadMembers()
                                             editingRole = role
-                                        }.takeIf { game.rolesEditable },
+                                        }.takeIf { game.rolesEditable && roles.canEdit },
                                 )
                             }
                         }

@@ -30,6 +30,7 @@ import de.cpa.verein.core.network.GameDaySuggestionDto
 import de.cpa.verein.core.network.GameDto
 import de.cpa.verein.core.network.GameFieldDto
 import de.cpa.verein.core.network.GameRolesDto
+import de.cpa.verein.core.network.GuestCodeDto
 import de.cpa.verein.core.network.ItemCategoryDto
 import de.cpa.verein.core.network.ItemDto
 import de.cpa.verein.core.network.MeResponse
@@ -115,6 +116,7 @@ import de.cpa.verein.feature.inventory.ReserveUi
 import de.cpa.verein.feature.inventory.StockListContent
 import de.cpa.verein.feature.inventory.StockListUiState
 import de.cpa.verein.feature.inventory.toInput
+import de.cpa.verein.feature.members.GuestCodesDialog
 import de.cpa.verein.feature.members.MembersContent
 import de.cpa.verein.feature.members.MembersUiState
 import de.cpa.verein.feature.members.ShownCode
@@ -1266,6 +1268,63 @@ class ScreenshotTest {
                 onType = {},
                 actions = FinanceCategoryActions({ true }, { _, _ -> true }, { _, _ -> }, { _, _ -> }, {}),
                 tokens = TokenChipState(4, {}),
+            )
+        }
+
+    @Test
+    fun homeGast() =
+        shoot("54-start-gast") {
+            HomeContent(
+                me =
+                    me.copy(
+                        displayName = "Gina",
+                        roles = listOf("GAST"),
+                        permissions = listOf("profile.own", "calendar.read", "inventory.reserve"),
+                    ),
+                onOpen = {},
+            )
+        }
+
+    @Test
+    fun redeemGuest() =
+        shoot("55-gast-code-einloesen") {
+            RedeemContent(
+                RedeemUiState(guest = true, name = "Gina Gast", code = "G7HX2KQM", email = "gina@example.org"),
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+            )
+        }
+
+    @Test
+    fun guestCodes() =
+        shootDialog("56-gast-codes") {
+            GuestCodesDialog(
+                codes =
+                    listOf(
+                        GuestCodeDto(
+                            "c1",
+                            maxUses = 20,
+                            usedCount = 3,
+                            expiresAt = "2027-01-31T10:00:00Z",
+                            active = true,
+                        ),
+                        GuestCodeDto(
+                            "c2",
+                            maxUses = 5,
+                            usedCount = 5,
+                            expiresAt = "2026-12-20T10:00:00Z",
+                            active = false,
+                        ),
+                    ),
+                busy = false,
+                error = null,
+                onCreate = { _, _ -> true },
+                onRevoke = {},
+                onDismiss = {},
             )
         }
 }

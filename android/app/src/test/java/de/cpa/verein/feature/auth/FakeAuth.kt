@@ -28,6 +28,18 @@ class FakeAuth(
         return result
     }
 
+    val guestRegistrations = mutableListOf<List<String>>()
+
+    override suspend fun registerGuest(
+        code: String,
+        name: String,
+        email: String,
+        password: String,
+    ): AuthResult {
+        guestRegistrations += listOf(code, name, email, password)
+        return result
+    }
+
     override suspend fun logout() = Unit
 
     var refreshes = 0
