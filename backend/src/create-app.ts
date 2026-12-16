@@ -4,6 +4,7 @@ import { authRoutes } from "./auth/routes.js";
 import type { Db } from "./db/client.js";
 import { handleError } from "./errors.js";
 import { meRoutes } from "./members/me.js";
+import { guestCodeRoutes } from "./members/guest-codes.js";
 import { memberRoutes } from "./members/routes.js";
 import { fieldRoutes } from "./calendar/fields.js";
 import { gameRoutes } from "./calendar/games.js";
@@ -16,6 +17,7 @@ import { gameDaySuggestionRoutes } from "./finances/gameday.js";
 import { categoryRoutes } from "./inventory/categories.js";
 import { itemRoutes } from "./inventory/items.js";
 import { inventoryGameRoutes, reservationRoutes } from "./inventory/reservations.js";
+import { legalRoutes, publicLegalRoutes } from "./legal/routes.js";
 import { setupRoutes } from "./setup/routes.js";
 import { tokenRoutes } from "./tokens/routes.js";
 import { activityRoutes } from "./time/activities.js";
@@ -60,10 +62,13 @@ export function createApp(db: Db, config: Partial<AppConfig> & Pick<AppConfig, "
     }
   });
   app.route("/auth", authRoutes);
+  app.route("/legal/public", publicLegalRoutes); // Impressum + Datenschutz (SPEC-legal)
   app.route("/setup", setupRoutes); // guarded by X-Setup-Secret, see src/setup/routes.ts
 
   // Logged in: every router below is built with securedRouter() (src/router.ts).
   app.route("/me", meRoutes);
+  app.route("/legal", legalRoutes);
+  app.route("/members/guest-codes", guestCodeRoutes);
   app.route("/members", memberRoutes);
   app.route("/time/activities", activityRoutes);
   app.route("/time/entries", entryRoutes);

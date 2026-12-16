@@ -1,3 +1,4 @@
+import { notGuest } from "../members/queries.js";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "../db/client.js";
@@ -57,7 +58,7 @@ export async function saveRole(
       const active = await tx
         .select({ id: members.id })
         .from(members)
-        .where(and(inArray(members.id, ids), eq(members.status, "active")));
+        .where(and(inArray(members.id, ids), eq(members.status, "active"), notGuest));
       if (active.length !== ids.length) throw invalidMembers();
     }
     const role = args.role.toUpperCase();
@@ -80,7 +81,7 @@ const Body = z.object({ memberIds: z.array(z.uuid()).max(100) });
 /** PUT /calendar/games/:id/roles/:role, for every member (SPEC-game-roles). */
 export const gameRoleRoutes = securedRouter().put(
   "/:id/roles/:role",
-  requirePermission("calendar.read"),
+  requirePermission("calendar.help"),
   validate("param", Params),
   validate("json", Body),
   async (c) => {
@@ -102,12 +103,12 @@ export const gameRoleRoutes = securedRouter().put(
 /** Active members for the role picker only: id and name, nothing else (decision 1). */
 export const pickerMemberRoutes = securedRouter().get(
   "/",
-  requirePermission("calendar.read"),
+  requirePermission("calendar.help"),
   async (c) => {
     const rows = await c.var.db
       .select({ id: members.id, name: members.displayName })
       .from(members)
-      .where(eq(members.status, "active"))
+      .where(and(eq(members.status, "active"), notGuest))
       .orderBy(asc(members.displayName));
     return c.json(rows.sort((a, b) => a.name.localeCompare(b.name, "de")));
   },

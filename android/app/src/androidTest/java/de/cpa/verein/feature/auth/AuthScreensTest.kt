@@ -70,6 +70,6 @@ class AuthScreensTest {
             RedeemContent(RedeemUiState(error = R.string.error_invalid_code), {}, {}, {}, {}, {}, {})
         }
         compose.onNodeWithText("Der Code ist ungültig, abgelaufen oder bereits benutzt.").assertIsDisplayed()
-        compose.onNodeWithText("Den Code bekommst du vom Vorstand. Er ist 7 Tage gültig.").assertIsDisplayed()
+        compose.onNodeWithText("Den Code bekommst du vom Vorstand.").assertIsDisplayed()
     }
 }

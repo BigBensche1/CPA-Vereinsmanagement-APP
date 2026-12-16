@@ -30,8 +30,13 @@ import de.cpa.verein.core.network.GameDaySuggestionDto
 import de.cpa.verein.core.network.GameDto
 import de.cpa.verein.core.network.GameFieldDto
 import de.cpa.verein.core.network.GameRolesDto
+import de.cpa.verein.core.network.GuestCodeDto
 import de.cpa.verein.core.network.ItemCategoryDto
 import de.cpa.verein.core.network.ItemDto
+import de.cpa.verein.core.network.LegalDocumentDto
+import de.cpa.verein.core.network.LegalOverviewDto
+import de.cpa.verein.core.network.LegalStatsDto
+import de.cpa.verein.core.network.LegalVersionDto
 import de.cpa.verein.core.network.MeResponse
 import de.cpa.verein.core.network.MemberDto
 import de.cpa.verein.core.network.MemberHoursDto
@@ -115,6 +120,13 @@ import de.cpa.verein.feature.inventory.ReserveUi
 import de.cpa.verein.feature.inventory.StockListContent
 import de.cpa.verein.feature.inventory.StockListUiState
 import de.cpa.verein.feature.inventory.toInput
+import de.cpa.verein.feature.legal.LegalContent
+import de.cpa.verein.feature.legal.LegalDoc
+import de.cpa.verein.feature.legal.LegalEditDialog
+import de.cpa.verein.feature.legal.LegalUiState
+import de.cpa.verein.feature.legal.TermsAcceptDialog
+import de.cpa.verein.feature.legal.TermsUi
+import de.cpa.verein.feature.members.GuestCodesDialog
 import de.cpa.verein.feature.members.MembersContent
 import de.cpa.verein.feature.members.MembersUiState
 import de.cpa.verein.feature.members.ShownCode
@@ -1266,6 +1278,118 @@ class ScreenshotTest {
                 onType = {},
                 actions = FinanceCategoryActions({ true }, { _, _ -> true }, { _, _ -> }, { _, _ -> }, {}),
                 tokens = TokenChipState(4, {}),
+            )
+        }
+
+    @Test
+    fun homeGast() =
+        shoot("54-start-gast") {
+            HomeContent(
+                me =
+                    me.copy(
+                        displayName = "Gina",
+                        roles = listOf("GAST"),
+                        permissions = listOf("profile.own", "calendar.read", "inventory.reserve"),
+                    ),
+                onOpen = {},
+            )
+        }
+
+    @Test
+    fun redeemGuest() =
+        shoot("55-gast-code-einloesen") {
+            RedeemContent(
+                RedeemUiState(guest = true, name = "Gina Gast", code = "G7HX2KQM", email = "gina@example.org"),
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+            )
+        }
+
+    @Test
+    fun guestCodes() =
+        shootDialog("56-gast-codes") {
+            GuestCodesDialog(
+                codes =
+                    listOf(
+                        GuestCodeDto(
+                            "c1",
+                            maxUses = 20,
+                            usedCount = 3,
+                            expiresAt = "2027-01-31T10:00:00Z",
+                            active = true,
+                        ),
+                        GuestCodeDto(
+                            "c2",
+                            maxUses = 5,
+                            usedCount = 5,
+                            expiresAt = "2026-12-20T10:00:00Z",
+                            active = false,
+                        ),
+                    ),
+                busy = false,
+                error = null,
+                onCreate = { _, _ -> true },
+                onRevoke = {},
+                onDismiss = {},
+            )
+        }
+
+    private val sampleLegal =
+        LegalOverviewDto(
+            listOf(
+                LegalDocumentDto(
+                    "AGB",
+                    LegalVersionDto(
+                        "a1",
+                        "AGB",
+                        "# Teilnahme\n- Mindestalter 18 Jahre\n- Schutzbrille ist Pflicht\n# Haftung\nBeispieltext des Vereins.",
+                        "2026-12-15T10:00:00Z",
+                    ),
+                ),
+                LegalDocumentDto(
+                    "DATENSCHUTZ",
+                    LegalVersionDto("d1", "DATENSCHUTZ", "# Daten\nBeispieltext des Vereins.", "2026-12-15T10:00:00Z"),
+                ),
+                LegalDocumentDto("IMPRESSUM", null),
+            ),
+            acceptanceRequired = true,
+        )
+
+    @Test
+    fun legal() =
+        shoot("57-rechtliches") {
+            LegalContent(
+                state =
+                    LegalUiState(
+                        overview = sampleLegal,
+                        stats = LegalStatsDto(41, 23, emptyList()),
+                        loading = false,
+                    ),
+                onBack = {},
+                onPublish = { _, _, _ -> },
+            )
+        }
+
+    @Test
+    fun termsAccept() =
+        shootDialog("58-agb-akzeptieren") {
+            TermsAcceptDialog(TermsUi(sampleLegal, busy = false, error = null) { }, onDismiss = {}, onAccepted = {})
+        }
+
+    @Test
+    fun legalEdit() =
+        shootDialog("59-rechtliches-bearbeiten") {
+            LegalEditDialog(
+                doc = LegalDoc.AGB,
+                initial = sampleLegal.current("AGB")!!.text,
+                busy = false,
+                error = null,
+                onDismiss = {},
+                onPublish = {},
             )
         }
 }

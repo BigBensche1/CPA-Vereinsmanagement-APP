@@ -18,11 +18,12 @@ import {
 
 const citext = customType<{ data: string }>({ dataType: () => "citext" });
 
-export const roleEnum = pgEnum("role", ["MITGLIED", "KASSENWART", "VORSTAND"]);
+export const roleEnum = pgEnum("role", ["MITGLIED", "KASSENWART", "VORSTAND", "GAST"]);
 export const memberStatusEnum = pgEnum("member_status", ["invited", "active", "deactivated"]);
 export const accessCodeKindEnum = pgEnum("access_code_kind", ["invite", "reset"]);
 export const tokenBookingKindEnum = pgEnum("token_booking_kind", ["spend", "bonus", "correction"]);
 export const financeCategoryTypeEnum = pgEnum("finance_category_type", ["INCOME", "EXPENSE"]);
+export const legalDocEnum = pgEnum("legal_doc", ["AGB", "DATENSCHUTZ", "IMPRESSUM"]);
 export const financeAccountEnum = pgEnum("finance_account", ["VEREINSKONTO", "BARKASSE"]);
 export const financeBookingKindEnum = pgEnum("finance_booking_kind", [
   "INCOME",
@@ -74,6 +75,28 @@ export const accessCodes = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("access_codes_member_idx").on(t.memberId)],
+);
+
+/**
+ * Multi-use guest codes (SPEC-guest-role): each redeem creates a new member with role GAST, until
+ * `maxUses` is reached, the code expires or the Vorstand ends it. Only the hash is stored.
+ */
+export const guestCodes = pgTable(
+  "guest_codes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    codeHash: text("code_hash").notNull().unique(),
+    maxUses: integer("max_uses").notNull(),
+    usedCount: integer("used_count").notNull().default(0),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdBy: uuid("created_by").references(() => members.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("guest_codes_max_uses_check", sql`${t.maxUses} between 1 and 100`),
+    check("guest_codes_used_count_check", sql`${t.usedCount} between 0 and ${t.maxUses}`),
+  ],
 );
 
 export const refreshTokens = pgTable(
@@ -536,4 +559,32 @@ export const financeBookings = pgTable(
     ),
     check("finance_bookings_note_check", sql`char_length(${t.note}) <= 500`),
   ],
+);
+
+/** Published texts of AGB, Datenschutz and Impressum (SPEC-legal); every version is kept. */
+export const legalVersions = pgTable(
+  "legal_versions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    doc: legalDocEnum("doc").notNull(),
+    text: text("text").notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true }).notNull(),
+    publishedBy: uuid("published_by").references(() => members.id, { onDelete: "set null" }),
+  },
+  (t) => [index("legal_versions_doc_time_idx").on(t.doc, t.publishedAt)],
+);
+
+/** Who accepted which AGB and Datenschutz version when (SPEC-legal); never deleted. */
+export const legalAcceptances = pgTable(
+  "legal_acceptances",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    agbVersionId: uuid("agb_version_id").references(() => legalVersions.id),
+    datenschutzVersionId: uuid("datenschutz_version_id").references(() => legalVersions.id),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("legal_acceptances_member_idx").on(t.memberId, t.acceptedAt)],
 );

@@ -1,6 +1,6 @@
 import { createMiddleware } from "hono/factory";
 
-export const ROLES = ["MITGLIED", "KASSENWART", "VORSTAND"] as const;
+export const ROLES = ["MITGLIED", "KASSENWART", "VORSTAND", "GAST"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const PERMISSIONS = [
@@ -15,6 +15,7 @@ export const PERMISSIONS = [
   "tokens.all.write",
   "calendar.read",
   "calendar.write",
+  "calendar.help",
   "announcements.read",
   "announcements.write",
   "helpbox.submit",
@@ -26,6 +27,8 @@ export const PERMISSIONS = [
   "inventory.write",
   "members.manage",
   "dashboard.view",
+  "legal.read",
+  "legal.write",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -35,15 +38,24 @@ const MITGLIED: Permission[] = [
   "time.own.write",
   "tokens.own.read",
   "calendar.read",
+  "calendar.help",
   "announcements.read",
   "helpbox.submit",
   "inventory.read",
   "inventory.reserve",
+  "legal.read",
 ];
+
+/**
+ * Gast (SPEC-guest-role): games, own sign-up and own reservations only. No `calendar.help` (game
+ * roles, day-PIN hand-outs), no Bestand list, hours, tokens or member lists.
+ */
+const GAST: Permission[] = ["profile.own", "calendar.read", "inventory.reserve", "legal.read"];
 
 /** Single source of truth for role → permission mapping (SPEC-identity-roles, "Roles and permissions"). */
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   MITGLIED,
+  GAST,
   KASSENWART: [
     ...MITGLIED,
     "tokens.all.read",
@@ -65,6 +77,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "inventory.write",
     "members.manage",
     "dashboard.view",
+    "legal.write",
   ],
 };
 

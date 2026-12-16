@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.cpa.verein.R
+import de.cpa.verein.core.network.GuestCodeDto
 import de.cpa.verein.core.network.MeResponse
 import de.cpa.verein.core.network.MemberDto
 import de.cpa.verein.feature.home.HomeContent
@@ -73,6 +74,74 @@ class MembersScreensTest {
         compose.onNodeWithTag("role_VORSTAND").performClick()
         compose.onNodeWithTag("invite_submit").performClick()
         assertEquals(listOf(Triple("bob@cpa.example", "Bob", setOf("VORSTAND"))), invites)
+    }
+
+    @Test
+    fun members_guestsAreLabelledFiltered_andGastIsInvitedAlone() {
+        val invites = mutableListOf<Set<String>>()
+        val anna = MemberDto("1", "anna@cpa.example", "Anna", "active", listOf("MITGLIED"))
+        val gina = MemberDto("2", "gina@example.org", "Gina", "active", listOf("GAST"))
+        compose.setContent {
+            MembersContent(
+                state = MembersUiState(members = listOf(anna, gina), loading = false),
+                onBack = {},
+                onInvite = { _, _, r ->
+                    invites += r
+                    true
+                },
+                onSetRoles = { _, _ -> },
+                onSetActive = { _, _ -> },
+                onResetCode = {},
+                onDismissCode = {},
+            )
+        }
+        compose.onNodeWithText("Gast · aktiv").assertIsDisplayed()
+        compose.onNodeWithTag("members_filter_guests").performClick()
+        compose.onNodeWithTag("member_anna@cpa.example").assertDoesNotExist()
+        compose.onNodeWithTag("member_gina@example.org").assertIsDisplayed()
+        compose.onNodeWithTag("members_filter_members").performClick()
+        compose.onNodeWithTag("member_gina@example.org").assertDoesNotExist()
+
+        compose.onNodeWithTag("members_invite").performClick()
+        compose.onNodeWithTag("invite_name").performTextInput("Gerd")
+        compose.onNodeWithTag("invite_email").performTextInput("gerd@example.org")
+        compose.onNodeWithTag("role_VORSTAND").performClick()
+        compose.onNodeWithTag("role_GAST").performClick()
+        compose.onNodeWithTag("invite_submit").performClick()
+        assertEquals(listOf(setOf("GAST")), invites)
+    }
+
+    @Test
+    fun members_guestCodesShowUseAndCreate() {
+        val created = mutableListOf<Pair<Int, Int>>()
+        val code = GuestCodeDto("c1", maxUses = 20, usedCount = 3, expiresAt = "2027-01-31T10:00:00Z", active = true)
+        compose.setContent {
+            MembersContent(
+                state = MembersUiState(loading = false, guestCodes = listOf(code)),
+                onBack = {},
+                onInvite = { _, _, _ -> true },
+                onSetRoles = { _, _ -> },
+                onSetActive = { _, _ -> },
+                onResetCode = {},
+                onDismissCode = {},
+                guestCodes =
+                    GuestCodeActions(
+                        onOpen = {},
+                        onCreate = { u, d ->
+                            created += u to d
+                            true
+                        },
+                        onRevoke = {},
+                        onDismissNew = {},
+                        onClose = {},
+                    ),
+            )
+        }
+        compose.onNodeWithTag("members_menu").performClick()
+        compose.onNodeWithTag("members_guest_codes").performClick()
+        compose.onNodeWithText("3 von 20 benutzt").assertIsDisplayed()
+        compose.onNodeWithTag("guest_codes_create").performClick()
+        assertEquals(listOf(20 to 30), created)
     }
 
     @Test

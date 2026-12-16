@@ -9,9 +9,9 @@ import {
   type Role,
 } from "../src/permissions.js";
 
-// Mirrors the table in docs/specs/SPEC-identity-roles.md. Change both together.
+// Mirrors the table in docs/specs/SPEC-identity-roles.md (GAST: SPEC-guest-role). Change both together.
 const SPEC_TABLE: Record<Permission, Role[]> = {
-  "profile.own": ["MITGLIED", "KASSENWART", "VORSTAND"],
+  "profile.own": ["MITGLIED", "KASSENWART", "VORSTAND", "GAST"],
   "time.own.read": ["MITGLIED", "KASSENWART", "VORSTAND"],
   "time.own.write": ["MITGLIED", "KASSENWART", "VORSTAND"],
   "time.all.read": ["VORSTAND"],
@@ -20,7 +20,8 @@ const SPEC_TABLE: Record<Permission, Role[]> = {
   "tokens.all.read": ["KASSENWART", "VORSTAND"],
   "tokens.spend.write": ["KASSENWART", "VORSTAND"],
   "tokens.all.write": ["VORSTAND"],
-  "calendar.read": ["MITGLIED", "KASSENWART", "VORSTAND"],
+  "calendar.read": ["MITGLIED", "KASSENWART", "VORSTAND", "GAST"],
+  "calendar.help": ["MITGLIED", "KASSENWART", "VORSTAND"],
   "calendar.write": ["VORSTAND"],
   "announcements.read": ["MITGLIED", "KASSENWART", "VORSTAND"],
   "announcements.write": ["VORSTAND"],
@@ -29,10 +30,12 @@ const SPEC_TABLE: Record<Permission, Role[]> = {
   "finance.read": ["KASSENWART", "VORSTAND"],
   "finance.write": ["KASSENWART"],
   "inventory.read": ["MITGLIED", "KASSENWART", "VORSTAND"],
-  "inventory.reserve": ["MITGLIED", "KASSENWART", "VORSTAND"],
+  "inventory.reserve": ["MITGLIED", "KASSENWART", "VORSTAND", "GAST"],
   "inventory.write": ["VORSTAND"],
   "members.manage": ["VORSTAND"],
   "dashboard.view": ["VORSTAND"],
+  "legal.read": ["MITGLIED", "KASSENWART", "VORSTAND", "GAST"],
+  "legal.write": ["VORSTAND"],
 };
 
 describe("role → permission table", () => {
