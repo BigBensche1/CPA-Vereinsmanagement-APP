@@ -67,4 +67,29 @@ class RedeemViewModelTest {
         vm.submit()
         assertEquals(R.string.error_invalid_code, vm.state.value.error)
     }
+
+    @Test
+    fun `a guest code needs a name and registers a new guest instead of redeeming`() {
+        val auth = FakeAuth(AuthResult.Success)
+        val vm = filled(auth)
+        vm.onGuestChange(true)
+        vm.submit()
+        assertEquals(R.string.error_name_required, vm.state.value.error)
+        vm.onNameChange("Gina Gast")
+        vm.submit()
+        assertEquals(
+            listOf(listOf("ABCD2345", "Gina Gast", "neu@cpa.example", "lang-genug-123")),
+            auth.guestRegistrations,
+        )
+        assertEquals(emptyList<Triple<String, String, String>>(), auth.redeems)
+    }
+
+    @Test
+    fun `a taken email says so`() {
+        val vm = filled(FakeAuth(AuthResult.Failure("EMAIL_TAKEN")))
+        vm.onGuestChange(true)
+        vm.onNameChange("Gina")
+        vm.submit()
+        assertEquals(R.string.error_email_taken, vm.state.value.error)
+    }
 }

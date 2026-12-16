@@ -18,6 +18,12 @@ interface AuthApi {
         @Body body: RedeemRequest,
     ): TokenResponse
 
+    /** Self-registration with a multi-use guest code (SPEC-guest-role). */
+    @POST("auth/guest-register")
+    suspend fun guestRegister(
+        @Body body: GuestRegisterRequest,
+    ): TokenResponse
+
     @POST("auth/logout")
     suspend fun logout(
         @Body body: RefreshRequest,
@@ -49,6 +55,14 @@ data class LoginRequest(
 @Serializable
 data class RedeemRequest(
     val code: String,
+    val email: String,
+    val password: String,
+)
+
+@Serializable
+data class GuestRegisterRequest(
+    val code: String,
+    val displayName: String,
     val email: String,
     val password: String,
 )

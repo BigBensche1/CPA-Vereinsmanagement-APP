@@ -14,7 +14,9 @@
 
     <!-- Redeem -->
     <string name="redeem_title">Code einlösen</string>
-    <string name="redeem_hint">Den Code bekommst du vom Vorstand. Er ist 7 Tage gültig.</string>
+    <string name="redeem_hint">Den Code bekommst du vom Vorstand.</string>
+    <string name="redeem_guest">Ich habe einen Gast-Code (neues Gast-Konto)</string>
+    <string name="error_email_taken">Mit dieser E-Mail-Adresse gibt es schon ein Konto. Bitte melde dich an.</string>
     <string name="action_redeem">Passwort setzen und anmelden</string>
 
     <!-- Start page tiles -->
@@ -591,4 +593,31 @@
     <string name="finance_gameday_done">Spieltag-Einnahmen gebucht.</string>
     <string name="finance_categories_title">Finanz-Kategorien</string>
     <string name="finance_category_system">Für Spieltag-Einnahmen</string>
+
+    <!-- Rechtliches (SPEC-legal) -->
+    <string name="action_close">Schließen</string>
+    <string name="legal_title">Rechtliches</string>
+    <string name="legal_agb">AGBs</string>
+    <string name="legal_datenschutz">Datenschutz</string>
+    <string name="legal_impressum">Impressum</string>
+    <string name="legal_version">Stand: %1$s</string>
+    <string name="legal_not_available">Noch nicht verfügbar</string>
+    <string name="legal_edit">Bearbeiten</string>
+    <string name="legal_edit_title">%1$s bearbeiten</string>
+    <string name="legal_edit_hint">Text des Vereins einfügen. „# “ am Zeilenanfang = Überschrift, „- “ = Aufzählung.</string>
+    <string name="legal_publish">Veröffentlichen</string>
+    <string name="legal_publish_confirm">Trotzdem veröffentlichen</string>
+    <string name="legal_publish_warning">Alle müssen die neue Fassung vor ihrer nächsten Anmeldung erneut akzeptieren.</string>
+    <string name="legal_stats_title">Zustimmungen</string>
+    <string name="legal_stats_count">%1$d von %2$d akzeptiert</string>
+    <string name="legal_accepted_at">Akzeptiert am %1$s</string>
+    <string name="legal_accepted_old">Alte Fassung akzeptiert am %1$s</string>
+    <string name="legal_not_accepted">Noch nicht akzeptiert</string>
+    <string name="legal_error_empty">Bitte einen Text eingeben.</string>
+    <string name="legal_error_changed">Die Texte wurden inzwischen geändert. Bitte erneut lesen.</string>
+    <string name="legal_error_not_accepted">Bitte zuerst die AGBs und die Datenschutzerklärung akzeptieren.</string>
+    <string name="profile_legal">Rechtliches</string>
+    <string name="terms_title">AGBs und Datenschutz</string>
+    <string name="terms_check">Ich akzeptiere die AGBs und die Datenschutzerklärung</string>
+    <string name="terms_accept">Akzeptieren</string>
 </resources>

@@ -44,6 +44,8 @@ Every member always has `MITGLIED`. `KASSENWART` and `VORSTAND` are added on top
 | `inventory.write` | | | ✓ | |
 | `members.manage` (invite, roles, deactivate, reset) | | | ✓ | |
 | `dashboard.view` | | | ✓ | |
+| `legal.read` (AGBs, Datenschutz, Impressum; accept them; added by SPEC-legal) | ✓ | ✓ | ✓ | ✓ |
+| `legal.write` (publish texts, see who accepted; added by SPEC-legal) | | | ✓ | |
 
 The mapping lives in one place in the backend (`permissions.ts`) and is returned to the app by `GET /me`, so the app never hard-codes role logic.
 
