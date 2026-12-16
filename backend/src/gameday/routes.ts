@@ -64,7 +64,7 @@ export const gameDayRoutes = securedRouter()
   )
   .post(
     "/:id/unlock",
-    requirePermission("calendar.read"),
+    requirePermission("calendar.help"),
     validate("param", IdParam),
     validate("json", z.object({ pin: z.string().min(1).max(12) })),
     async (c) => {
@@ -90,7 +90,7 @@ export const gameDayRoutes = securedRouter()
   )
   .post(
     "/:id/handouts",
-    requirePermission("calendar.read"),
+    requirePermission("calendar.help"),
     validate("param", IdParam),
     validate("json", z.object({ memberId: z.uuid(), itemId: z.uuid(), quantity: Qty.min(1) })),
     async (c) => {
@@ -107,7 +107,7 @@ export const gameDayRoutes = securedRouter()
   )
   .put(
     "/:id/payments/:memberId",
-    requirePermission("calendar.read"),
+    requirePermission("calendar.help"),
     validate("param", PaymentParam),
     async (c) => {
       const { id, memberId } = c.req.valid("param");
@@ -118,7 +118,7 @@ export const gameDayRoutes = securedRouter()
   )
   .delete(
     "/:id/payments/:memberId",
-    requirePermission("calendar.read"),
+    requirePermission("calendar.help"),
     validate("param", PaymentParam),
     async (c) => {
       const { id, memberId } = c.req.valid("param");
@@ -128,7 +128,7 @@ export const gameDayRoutes = securedRouter()
   )
   .put(
     "/:id/payments/:memberId/items/:itemId",
-    requirePermission("calendar.read"),
+    requirePermission("calendar.help"),
     validate("param", ItemPaymentParam),
     async (c) => {
       const { id, memberId, itemId } = c.req.valid("param");
@@ -139,7 +139,7 @@ export const gameDayRoutes = securedRouter()
   )
   .delete(
     "/:id/payments/:memberId/items/:itemId",
-    requirePermission("calendar.read"),
+    requirePermission("calendar.help"),
     validate("param", ItemPaymentParam),
     async (c) => {
       const { id, memberId, itemId } = c.req.valid("param");
@@ -149,7 +149,7 @@ export const gameDayRoutes = securedRouter()
   )
   .put(
     "/:id/payments/:memberId/game",
-    requirePermission("calendar.read"),
+    requirePermission("calendar.help"),
     validate("param", PaymentParam),
     async (c) => {
       const { id, memberId } = c.req.valid("param");
@@ -160,7 +160,7 @@ export const gameDayRoutes = securedRouter()
   )
   .delete(
     "/:id/payments/:memberId/game",
-    requirePermission("calendar.read"),
+    requirePermission("calendar.help"),
     validate("param", PaymentParam),
     async (c) => {
       const { id, memberId } = c.req.valid("param");
@@ -168,20 +168,20 @@ export const gameDayRoutes = securedRouter()
       return c.body(null, 204);
     },
   )
-  .post("/:id/close", requirePermission("calendar.read"), validate("param", IdParam), async (c) => {
+  .post("/:id/close", requirePermission("calendar.help"), validate("param", IdParam), async (c) => {
     await closeGameDay(c.var.db, { ...actor(c.var), gameId: c.req.valid("param").id });
     return c.body(null, 204);
   });
 
 /** Single hand-outs: undo a mistake or take it back (SPEC-game-day), mounted at /gameday/lendings. */
 export const lendingRoutes = securedRouter()
-  .delete("/:id", requirePermission("calendar.read"), validate("param", IdParam), async (c) => {
+  .delete("/:id", requirePermission("calendar.help"), validate("param", IdParam), async (c) => {
     await undoHandOut(c.var.db, { ...actor(c.var), lendingId: c.req.valid("param").id });
     return c.body(null, 204);
   })
   .post(
     "/:id/return",
-    requirePermission("calendar.read"),
+    requirePermission("calendar.help"),
     validate("param", IdParam),
     validate("json", z.object({ returned: Qty, repair: Qty, lost: Qty })),
     async (c) => {

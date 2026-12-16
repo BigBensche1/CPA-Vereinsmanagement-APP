@@ -1,3 +1,4 @@
+import { notGuest } from "../members/queries.js";
 import { asc, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "../db/client.js";
@@ -29,6 +30,7 @@ export async function overview(db: Db, range: { from: string; to: string }, now:
     })
     .from(members)
     .leftJoin(timeEntries, eq(timeEntries.memberId, members.id))
+    .where(notGuest)
     .groupBy(members.id)
     .orderBy(desc(yearMinutes), asc(members.displayName));
   return {

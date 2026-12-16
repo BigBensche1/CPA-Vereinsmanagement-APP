@@ -4,7 +4,8 @@ import { securedRouter } from "../router.js";
 import { validate } from "../validation.js";
 import { createResetCode, inviteMember, listMembers, setRoles, setStatus } from "./service.js";
 
-const ExtraRoles = z.array(z.enum(["KASSENWART", "VORSTAND"])).max(2);
+/** Extra roles; `["GAST"]` alone makes a guest (checked in fullRoles). */
+const ExtraRoles = z.array(z.enum(["KASSENWART", "VORSTAND", "GAST"])).max(2);
 const IdParam = z.object({ id: z.uuid() });
 
 /** Member management for the Vorstand (`members.manage`). */

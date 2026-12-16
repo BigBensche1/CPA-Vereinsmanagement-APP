@@ -102,6 +102,7 @@ fun reservationErrorMessage(code: String?): Int =
         "GAME_FULL" -> R.string.reservation_error_game_full
         "SIGNUP_CLOSED", "GAME_CANCELLED" -> R.string.reservation_error_closed
         "NOT_FOUND" -> R.string.reservation_error_not_found
+        "TERMS_NOT_ACCEPTED" -> R.string.legal_error_not_accepted
         "VALIDATION" -> R.string.error_validation
         "OFFLINE" -> R.string.error_offline
         else -> R.string.error_unexpected

@@ -14,6 +14,9 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class RedeemUiState(
+    /** Guest code (SPEC-guest-role): creates a new guest account, so a name is needed too. */
+    val guest: Boolean = false,
+    val name: String = "",
     val code: String = "",
     val email: String = "",
     val password: String = "",
@@ -22,7 +25,7 @@ data class RedeemUiState(
     @StringRes val error: Int? = null,
 )
 
-/** Invite codes and password-reset codes use the same screen. */
+/** Invite codes, password-reset codes and guest codes use the same screen. */
 @HiltViewModel
 class RedeemViewModel
     @Inject
@@ -33,6 +36,10 @@ class RedeemViewModel
         val state: StateFlow<RedeemUiState> = _state.asStateFlow()
 
         fun onCodeChange(value: String) = _state.update { it.copy(code = value.uppercase(), error = null) }
+
+        fun onGuestChange(value: Boolean) = _state.update { it.copy(guest = value, error = null) }
+
+        fun onNameChange(value: String) = _state.update { it.copy(name = value, error = null) }
 
         fun onEmailChange(value: String) = _state.update { it.copy(email = value, error = null) }
 
@@ -46,6 +53,7 @@ class RedeemViewModel
             val error =
                 when {
                     s.code.isBlank() -> R.string.error_code_required
+                    s.guest && s.name.isBlank() -> R.string.error_name_required
                     !isValidEmail(s.email) -> R.string.error_email_invalid
                     s.password.length < PASSWORD_MIN_LENGTH -> R.string.error_password_short
                     s.password != s.passwordRepeat -> R.string.error_password_mismatch
@@ -55,7 +63,12 @@ class RedeemViewModel
 
             _state.update { it.copy(submitting = true, error = null) }
             viewModelScope.launch {
-                val result = auth.redeem(s.code, s.email, s.password)
+                val result =
+                    if (s.guest) {
+                        auth.registerGuest(s.code, s.name, s.email, s.password)
+                    } else {
+                        auth.redeem(s.code, s.email, s.password)
+                    }
                 _state.update { it.copy(submitting = false, error = result.messageRes()) }
             }
         }

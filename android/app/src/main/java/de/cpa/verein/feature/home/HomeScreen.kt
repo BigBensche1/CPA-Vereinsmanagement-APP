@@ -34,6 +34,7 @@ fun HomeContent(
             when (role) {
                 "VORSTAND" -> stringResource(R.string.role_vorstand)
                 "KASSENWART" -> stringResource(R.string.role_kassenwart)
+                "GAST" -> stringResource(R.string.role_gast)
                 else -> stringResource(R.string.role_mitglied)
             }
         }

@@ -52,6 +52,7 @@ import de.cpa.verein.feature.inventory.PackingListRoute
 import de.cpa.verein.feature.inventory.PackingListScreen
 import de.cpa.verein.feature.inventory.StockListRoute
 import de.cpa.verein.feature.inventory.StockListScreen
+import de.cpa.verein.feature.legal.LegalScreen
 import de.cpa.verein.feature.members.MembersScreen
 import de.cpa.verein.feature.profile.ProfileScreen
 import de.cpa.verein.feature.time.ActivitiesRoute
@@ -117,6 +118,9 @@ private object ProfileRoute
 private object TokensRoute
 
 @Serializable
+private object LegalRoute
+
+@Serializable
 private object TimeRoute
 
 /** Switches between the login flow and the logged-in app based on the session. */
@@ -156,7 +160,13 @@ private fun LoggedInNavigation(
     val nav = rememberNavController()
     // After login /me is fresh, so skip the first destination; then refresh on every screen change.
     LaunchedEffect(nav) { nav.currentBackStackEntryFlow.drop(1).collect { onNavigate() } }
-    val tokens = TokenChipState(session.me.tokenBalance) { nav.navigate(TokensRoute) { launchSingleTop = true } }
+    // Guests have no tokens (SPEC-guest-role): no badge top right.
+    val tokens =
+        if (session.can("tokens.own.read")) {
+            TokenChipState(session.me.tokenBalance) { nav.navigate(TokensRoute) { launchSingleTop = true } }
+        } else {
+            null
+        }
     NavHost(navController = nav, startDestination = HomeRoute) {
         composable<HomeRoute> {
             HomeContent(
@@ -170,6 +180,7 @@ private fun LoggedInNavigation(
                         HomeDestination.FINANCE -> nav.navigate(FinancesRoute)
                         HomeDestination.MEMBERS -> nav.navigate(MembersRoute)
                         HomeDestination.PROFILE -> nav.navigate(ProfileRoute)
+                        HomeDestination.MY_GEAR -> nav.navigate(MyReservationsRoute)
                     }
                 },
             )
@@ -194,8 +205,10 @@ private fun LoggedInNavigation(
                 // The member picker needs the member list too.
                 canManageSignups = canWrite && session.can("members.manage"),
                 canReserve = session.can("inventory.reserve"),
-                onOpenGameDay = { nav.navigate(GameDayRoute(gameId)) },
+                // Hand-outs need calendar.help (no guests, SPEC-guest-role).
+                onOpenGameDay = if (session.can("calendar.help")) ({ nav.navigate(GameDayRoute(gameId)) }) else null,
                 gameDayAlways = session.can("inventory.write"),
+                canHelp = session.can("calendar.help"),
             )
         }
         composable<GameDayRoute> {
@@ -284,7 +297,16 @@ private fun LoggedInNavigation(
             }
         }
         composable<ProfileRoute> {
-            ProfileScreen(me = session.me, onBack = { nav.popBackStack() }, onLogout = onLogout, tokens = tokens)
+            ProfileScreen(
+                me = session.me,
+                onBack = { nav.popBackStack() },
+                onLogout = onLogout,
+                tokens = tokens,
+                onOpenLegal = if (session.can("legal.read")) ({ nav.navigate(LegalRoute) }) else null,
+            )
+        }
+        composable<LegalRoute> {
+            LegalScreen(onBack = { nav.popBackStack() }, tokens = tokens, canWrite = session.can("legal.write"))
         }
         composable<TimeRoute> {
             val canWriteAll = session.can("time.all.write")
@@ -328,7 +350,7 @@ private fun LoggedInNavigation(
         composable<TokensRoute> {
             TokensScreen(
                 onBack = { nav.popBackStack() },
-                tokens = tokens.copy(onClick = null),
+                tokens = tokens?.copy(onClick = null),
                 // The Vorstand sees balances under "Mitglieder"; the Kassenwart (no member list) keeps the overview.
                 onOpenOverview =
                     if (session.can("tokens.all.read") && !session.can("members.manage")) {

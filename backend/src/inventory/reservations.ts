@@ -5,6 +5,7 @@ import { memberNotFound } from "../calendar/errors.js";
 import type { AppEnv } from "../create-app.js";
 import { members } from "../db/schema.js";
 import { ApiError } from "../errors.js";
+import { assertTermsAccepted } from "../legal/service.js";
 import { requirePermission } from "../permissions.js";
 import { securedRouter } from "../router.js";
 import { validate } from "../validation.js";
@@ -64,6 +65,7 @@ export const reservationRoutes = securedRouter()
       const { db, config, member } = c.var;
       const { memberId, ...body } = c.req.valid("json");
       const who = await target(c, memberId);
+      if (who.memberId === member.id) await assertTermsAccepted(db, member.id); // SPEC-legal
       const saved = await saveReservation(db, {
         ...body,
         ...who,
@@ -132,6 +134,10 @@ export const inventoryGameRoutes = securedRouter()
       const { db, config, member } = c.var;
       const { memberId, lines } = c.req.valid("json");
       const who = await target(c, memberId);
+      // SPEC-legal: own new reservations need the current terms; removing (quantity 0) doesn't.
+      if (who.memberId === member.id && lines.some((l) => l.quantity > 0)) {
+        await assertTermsAccepted(db, member.id);
+      }
       const saved = await saveReservations(db, {
         gameId: c.req.valid("param").id,
         lines,

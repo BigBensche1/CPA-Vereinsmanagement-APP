@@ -14,7 +14,7 @@ export class DuplicateEmailError extends ApiError {
 export interface InviteInput {
   email: string;
   displayName: string;
-  /** Extra roles; MITGLIED is always added. */
+  /** Extra roles; MITGLIED is always added. `["GAST"]` invites a guest (no other role). */
   roles: readonly Role[];
   createdBy: string | null;
   now?: Date;
@@ -24,7 +24,7 @@ export interface InviteInput {
 export async function inviteMember(db: Db, input: InviteInput) {
   const email = input.email.trim();
   const now = input.now ?? new Date();
-  const roles = [...new Set<Role>(["MITGLIED", ...input.roles])];
+  const roles = fullRoles(input.roles);
   const code = generateCode();
 
   return db.transaction(async (tx) => {
@@ -106,9 +106,30 @@ export async function listMembers(db: Db) {
   return [...byId.values()];
 }
 
-/** Replaces the extra roles (KASSENWART, VORSTAND); MITGLIED always stays. */
+/**
+ * The roles a member gets from the requested extra roles: GAST alone (SPEC-guest-role: exclusive),
+ * otherwise MITGLIED plus KASSENWART/VORSTAND.
+ */
+export function fullRoles(extraRoles: readonly Role[]): Role[] {
+  if (extraRoles.includes("GAST")) {
+    if (extraRoles.some((r) => r !== "GAST")) {
+      throw new ApiError(
+        400,
+        "GUEST_EXCLUSIVE",
+        "Gast kann nicht mit anderen Rollen kombiniert werden.",
+      );
+    }
+    return ["GAST"];
+  }
+  return [...new Set<Role>(["MITGLIED", ...extraRoles])];
+}
+
+/**
+ * Replaces the extra roles (KASSENWART, VORSTAND); MITGLIED always stays. `["GAST"]` makes the
+ * member a guest; `[]` turns a guest into a Mitglied.
+ */
 export async function setRoles(db: Db, memberId: string, extraRoles: readonly Role[]) {
-  const roles = [...new Set<Role>(["MITGLIED", ...extraRoles])];
+  const roles = fullRoles(extraRoles);
   await db.transaction(async (tx) => {
     const [member] = await tx.select().from(members).where(eq(members.id, memberId));
     if (!member) throw notFound();
