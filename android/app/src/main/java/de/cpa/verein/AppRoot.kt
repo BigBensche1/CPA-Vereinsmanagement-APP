@@ -52,6 +52,7 @@ import de.cpa.verein.feature.inventory.PackingListRoute
 import de.cpa.verein.feature.inventory.PackingListScreen
 import de.cpa.verein.feature.inventory.StockListRoute
 import de.cpa.verein.feature.inventory.StockListScreen
+import de.cpa.verein.feature.legal.LegalScreen
 import de.cpa.verein.feature.members.MembersScreen
 import de.cpa.verein.feature.profile.ProfileScreen
 import de.cpa.verein.feature.time.ActivitiesRoute
@@ -115,6 +116,9 @@ private object ProfileRoute
 
 @Serializable
 private object TokensRoute
+
+@Serializable
+private object LegalRoute
 
 @Serializable
 private object TimeRoute
@@ -293,7 +297,16 @@ private fun LoggedInNavigation(
             }
         }
         composable<ProfileRoute> {
-            ProfileScreen(me = session.me, onBack = { nav.popBackStack() }, onLogout = onLogout, tokens = tokens)
+            ProfileScreen(
+                me = session.me,
+                onBack = { nav.popBackStack() },
+                onLogout = onLogout,
+                tokens = tokens,
+                onOpenLegal = if (session.can("legal.read")) ({ nav.navigate(LegalRoute) }) else null,
+            )
+        }
+        composable<LegalRoute> {
+            LegalScreen(onBack = { nav.popBackStack() }, tokens = tokens, canWrite = session.can("legal.write"))
         }
         composable<TimeRoute> {
             val canWriteAll = session.can("time.all.write")

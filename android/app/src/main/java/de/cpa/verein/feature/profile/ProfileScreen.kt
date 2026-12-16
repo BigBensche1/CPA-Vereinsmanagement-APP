@@ -34,6 +34,7 @@ fun ProfileScreen(
     onBack: () -> Unit,
     onLogout: () -> Unit,
     tokens: TokenChipState?,
+    onOpenLegal: (() -> Unit)? = null,
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(Unit) { viewModel.init(me.displayName) }
@@ -50,6 +51,7 @@ fun ProfileScreen(
         onChangePassword = viewModel::changePassword,
         onLogout = onLogout,
         tokens = tokens,
+        onOpenLegal = onOpenLegal,
     )
 }
 
@@ -66,6 +68,7 @@ fun ProfileContent(
     onChangePassword: () -> Unit,
     onLogout: () -> Unit = {},
     tokens: TokenChipState? = null,
+    onOpenLegal: (() -> Unit)? = null,
 ) {
     CpaScaffold(title = stringResource(R.string.profile_title), tokens = tokens, onBack = onBack) { padding ->
         Column(
@@ -123,6 +126,12 @@ fun ProfileContent(
             SubmitButton(R.string.action_change_password, state.busy, "profile_change_password", onChangePassword)
 
             HorizontalDivider()
+            if (onOpenLegal != null) {
+                OutlinedButton(
+                    onClick = onOpenLegal,
+                    modifier = Modifier.fillMaxWidth().testTag("profile_legal"),
+                ) { Text(stringResource(R.string.profile_legal)) }
+            }
             OutlinedButton(
                 onClick = onLogout,
                 modifier = Modifier.fillMaxWidth().testTag("profile_logout"),

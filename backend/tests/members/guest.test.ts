@@ -127,7 +127,12 @@ describe("Gast role", () => {
       await call("GET", "/me", { Authorization: `Bearer ${accessToken}` })
     ).json()) as { roles: string[]; permissions: string[] };
     expect(me.roles).toEqual(["GAST"]);
-    expect(me.permissions).toEqual(["profile.own", "calendar.read", "inventory.reserve"]);
+    expect(me.permissions).toEqual([
+      "profile.own",
+      "calendar.read",
+      "inventory.reserve",
+      "legal.read",
+    ]);
     const [row] = await db.select().from(guestCodes).where(eq(guestCodes.id, id));
     expect(row!.usedCount).toBe(1);
   });

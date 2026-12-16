@@ -4,6 +4,7 @@ import type { AppEnv } from "../create-app.js";
 import { z } from "zod";
 import { members } from "../db/schema.js";
 import { ApiError } from "../errors.js";
+import { assertTermsAccepted } from "../legal/service.js";
 import { requirePermission } from "../permissions.js";
 import { securedRouter } from "../router.js";
 import { validate } from "../validation.js";
@@ -48,6 +49,8 @@ export const signupRoutes = securedRouter()
       const gameId = c.req.valid("param").id;
       const body = c.req.valid("json");
       const who = await target(c, body.memberId);
+      // Own sign-ups need the current AGB + Datenschutz (SPEC-legal); the Vorstand's for others don't.
+      if (who.memberId === member.id) await assertTermsAccepted(db, member.id);
       const now = config.now();
       await saveSignup(db, { gameId, ...who, guests: body.guests, by: member.id, now });
       return c.json(await findGame(db, gameId, member.id, now));

@@ -35,5 +35,6 @@ fun signupError(code: String?): Int =
         "SIGNUP_CLOSED" -> R.string.calendar_error_closed
         "GAME_CANCELLED" -> R.string.calendar_error_cancelled
         "NOT_SIGNED_UP" -> R.string.calendar_error_not_signed_up
+        "TERMS_NOT_ACCEPTED" -> R.string.legal_error_not_accepted
         else -> loadError(code)
     }

@@ -42,6 +42,9 @@ import de.cpa.verein.feature.inventory.ReserveDialog
 import de.cpa.verein.feature.inventory.ReserveSection
 import de.cpa.verein.feature.inventory.ReserveUi
 import de.cpa.verein.feature.inventory.ReserveViewModel
+import de.cpa.verein.feature.legal.LegalViewModel
+import de.cpa.verein.feature.legal.TermsAcceptDialog
+import de.cpa.verein.feature.legal.TermsUi
 import de.cpa.verein.feature.time.clubToday
 import de.cpa.verein.feature.tokens.LoadUiState
 import de.cpa.verein.ui.components.CpaButton
@@ -65,6 +68,7 @@ fun GameDetailScreen(
     canHelp: Boolean = true,
     viewModel: GameDetailViewModel = hiltViewModel(),
     reserveViewModel: ReserveViewModel = hiltViewModel(),
+    termsViewModel: LegalViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val signup by viewModel.signup.collectAsStateWithLifecycle()
@@ -72,8 +76,17 @@ fun GameDetailScreen(
     val roles by viewModel.roles.collectAsStateWithLifecycle()
     val availability by reserveViewModel.state.collectAsStateWithLifecycle()
     val reserveAction by reserveViewModel.action.collectAsStateWithLifecycle()
+    val terms by termsViewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.reload() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.reload()
+        termsViewModel.load()
+    }
+    // The server refused for missing acceptance (texts published meanwhile): fetch them for the pop-up.
+    val notAccepted = R.string.legal_error_not_accepted
+    LaunchedEffect(signup.error, reserveAction.error) {
+        if (signup.error == notAccepted || reserveAction.error == notAccepted) termsViewModel.load()
+    }
     // Signing up or off changes what may be reserved (and signing off cancels reservations).
     val game = state.data
     LaunchedEffect(game?.id, game?.mySignup) { if (canReserve && game != null) reserveViewModel.reload() }
@@ -128,6 +141,13 @@ fun GameDetailScreen(
                 onClearError = viewModel::clearRolesError,
                 canEdit = canHelp,
             ),
+        terms =
+            TermsUi(
+                overview = terms.overview,
+                busy = terms.busy,
+                error = terms.error,
+                onAccept = termsViewModel::accept,
+            ),
     )
 }
 
@@ -152,6 +172,7 @@ fun GameDetailContent(
     onOpenGameDay: (() -> Unit)? = null,
     gameDayAlways: Boolean = false,
     roles: RolesUi? = null,
+    terms: TermsUi? = null,
     today: LocalDate = clubToday(),
 ) {
     val game = state.data
@@ -164,6 +185,15 @@ fun GameDetailContent(
     var adminTarget by remember { mutableStateOf<Pair<SignupDto, Boolean>?>(null) }
     var removing by remember { mutableStateOf<SignupDto?>(null) }
     var editingRole by rememberSaveable { mutableStateOf<GameRole?>(null) }
+    // SPEC-legal: own sign-up and reserving first ask to accept the current AGB + Datenschutz.
+    var afterTerms by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val withTerms: (() -> Unit) -> Unit = { action ->
+        if (terms?.required == true) {
+            afterTerms = action
+        } else {
+            action()
+        }
+    }
     CpaScaffold(
         title = game?.let { formatGameDay(it.startsAt) } ?: stringResource(R.string.calendar_game),
         tokens = tokens,
@@ -203,7 +233,7 @@ fun GameDetailContent(
                                     signup,
                                     onEdit = {
                                         onClearError()
-                                        editing = true
+                                        withTerms { editing = true }
                                     },
                                     onLeave = {
                                         onClearError()
@@ -215,7 +245,7 @@ fun GameDetailContent(
                         if (reserve != null && !game.cancelled && !game.gameDayDone) {
                             item(
                                 key = "reserve",
-                            ) { ReserveSection(reserve, onOpenDialog = { confirmingReserve = true }) }
+                            ) { ReserveSection(reserve, onOpenDialog = { withTerms { confirmingReserve = true } }) }
                         }
                         if (onOpenGameDay != null && !game.cancelled &&
                             (gameDayAlways || isGameDayWindow(game, today))
@@ -263,6 +293,17 @@ fun GameDetailContent(
                 }
             }
         }
+    }
+    val pending = afterTerms
+    if (pending != null && terms != null) {
+        TermsAcceptDialog(
+            terms = terms,
+            onDismiss = { afterTerms = null },
+            onAccepted = {
+                afterTerms = null
+                pending()
+            },
+        )
     }
     if (confirmingReserve && game != null) {
         ReserveConfirmDialog(
