@@ -27,6 +27,8 @@ export const PERMISSIONS = [
   "inventory.write",
   "members.manage",
   "dashboard.view",
+  "legal.read",
+  "legal.write",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -41,13 +43,14 @@ const MITGLIED: Permission[] = [
   "helpbox.submit",
   "inventory.read",
   "inventory.reserve",
+  "legal.read",
 ];
 
 /**
  * Gast (SPEC-guest-role): games, own sign-up and own reservations only. No `calendar.help` (game
  * roles, day-PIN hand-outs), no Bestand list, hours, tokens or member lists.
  */
-const GAST: Permission[] = ["profile.own", "calendar.read", "inventory.reserve"];
+const GAST: Permission[] = ["profile.own", "calendar.read", "inventory.reserve", "legal.read"];
 
 /** Single source of truth for role → permission mapping (SPEC-identity-roles, "Roles and permissions"). */
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
@@ -74,6 +77,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "inventory.write",
     "members.manage",
     "dashboard.view",
+    "legal.write",
   ],
 };
 

@@ -29,6 +29,7 @@ fun AuthResult.messageRes(): Int? =
                 "INVALID_CODE" -> R.string.error_invalid_code
                 "VALIDATION" -> R.string.error_validation
                 "WRONG_PASSWORD" -> R.string.error_wrong_password
+                "EMAIL_TAKEN" -> R.string.error_email_taken
                 else -> R.string.error_unexpected
             }
         }

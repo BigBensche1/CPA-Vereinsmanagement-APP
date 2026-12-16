@@ -13,10 +13,13 @@ class HomeTilesTest {
             "time.own.write",
             "tokens.own.read",
             "calendar.read",
+            "calendar.help",
             "announcements.read",
             "helpbox.submit",
             "inventory.read",
+            "inventory.reserve",
         )
+    private val gast = setOf("profile.own", "calendar.read", "inventory.reserve")
     private val kassenwart = mitglied + setOf("finance.read", "finance.write")
     private val vorstand =
         mitglied +
@@ -48,22 +51,29 @@ class HomeTilesTest {
 
     @Test
     fun vorstandSeesAllNine() {
-        assertEquals(HOME_TILES.map { it.id }, ids(vorstand))
+        assertEquals(HOME_TILES.map { it.id } - "my_gear", ids(vorstand))
         assertEquals(9, ids(vorstand).size)
     }
 
     @Test
+    fun gastSeesGamesOwnGearAndProfileOnly() {
+        assertEquals(listOf("calendar", "my_gear", "profile"), ids(gast))
+    }
+
+    @Test
     fun workingTilesComeBeforeComingSoonForEveryRole() {
-        for (permissions in listOf(mitglied, kassenwart, vorstand)) {
+        for (permissions in listOf(mitglied, kassenwart, vorstand, gast)) {
             val tiles = visibleTiles(permissions)
             val firstSoon = tiles.indexOfFirst { it.destination == null }
+            if (firstSoon < 0) continue // guests see no "coming soon" tiles
             assertTrue(tiles.drop(firstSoon).all { it.destination == null })
         }
     }
 
     @Test
     fun allRolesTogetherSeeEveryTileOnce() {
-        assertEquals(HOME_TILES.map { it.id }, ids(mitglied + kassenwart + vorstand))
+        // "Meine Reservierungen" is only a tile for those without the Bestand (guests).
+        assertEquals(HOME_TILES.map { it.id } - "my_gear", ids(mitglied + kassenwart + vorstand))
     }
 
     @Test
@@ -74,7 +84,7 @@ class HomeTilesTest {
     @Test
     fun onlyBuiltModulesCanBeOpened() {
         assertEquals(
-            listOf("calendar", "time", "inventory", "finance", "members", "profile"),
+            listOf("calendar", "time", "inventory", "my_gear", "finance", "members", "profile"),
             HOME_TILES.filter { it.destination != null }.map { it.id },
         )
     }

@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -35,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.cpa.verein.R
+import de.cpa.verein.core.network.GuestCodeDto
 import de.cpa.verein.core.network.MemberDto
 import de.cpa.verein.ui.components.CpaAction
 import de.cpa.verein.ui.components.CpaActionMenu
@@ -46,7 +49,17 @@ import de.cpa.verein.ui.components.TokenChip
 import de.cpa.verein.ui.components.TokenChipState
 import de.cpa.verein.ui.theme.CpaDimens
 
-private val EXTRA_ROLES = listOf("KASSENWART" to R.string.role_kassenwart, "VORSTAND" to R.string.role_vorstand)
+private val EXTRA_ROLES =
+    listOf(
+        "KASSENWART" to R.string.role_kassenwart,
+        "VORSTAND" to R.string.role_vorstand,
+        ROLE_GAST to R.string.role_gast,
+    )
+
+/** List filter: everyone, members only, guests only (SPEC-guest-role story 7). */
+enum class MemberFilter { ALL, MEMBERS, GUESTS }
+
+private fun MemberDto.isGuest() = ROLE_GAST in roles
 
 @Composable
 fun MembersScreen(
@@ -67,8 +80,25 @@ fun MembersScreen(
         onDismissError = viewModel::dismissError,
         tokens = tokens,
         onOpenTokens = onOpenTokens,
+        guestCodes =
+            GuestCodeActions(
+                onOpen = viewModel::loadGuestCodes,
+                onCreate = viewModel::createGuestCode,
+                onRevoke = viewModel::revokeGuestCode,
+                onDismissNew = viewModel::dismissGuestCode,
+                onClose = viewModel::closeGuestCodes,
+            ),
     )
 }
+
+/** What the Gast-Codes dialog can do; null hides the menu entry. */
+class GuestCodeActions(
+    val onOpen: () -> Unit,
+    val onCreate: (maxUses: Int, days: Int) -> Boolean,
+    val onRevoke: (GuestCodeDto) -> Unit,
+    val onDismissNew: () -> Unit,
+    val onClose: () -> Unit,
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,18 +113,41 @@ fun MembersContent(
     onDismissError: () -> Unit = {},
     tokens: TokenChipState? = null,
     onOpenTokens: ((MemberDto) -> Unit)? = null,
+    guestCodes: GuestCodeActions? = null,
 ) {
-    // A wrong invite input is shown inside the open dialog; every other error goes to the snackbar.
+    // A wrong invite or guest-code input is shown inside the open dialog; other errors go to the snackbar.
     val inviteError = state.error == R.string.members_error_invite_input
+    val guestCodeError = state.error == R.string.guest_codes_error_input
     var inviting by remember { mutableStateOf(false) }
     var editingRoles by remember { mutableStateOf<MemberDto?>(null) }
+    var showingCodes by remember { mutableStateOf(false) }
+    var filter by remember { mutableStateOf(MemberFilter.ALL) }
+    val shown =
+        when (filter) {
+            MemberFilter.ALL -> state.members
+            MemberFilter.MEMBERS -> state.members.filterNot { it.isGuest() }
+            MemberFilter.GUESTS -> state.members.filter { it.isGuest() }
+        }
 
     CpaScaffold(
         title = stringResource(R.string.members_title),
         tokens = tokens,
         onBack = onBack,
-        message = state.error?.takeUnless { inviteError }?.let { stringResource(it) },
+        message = state.error?.takeUnless { inviteError || guestCodeError }?.let { stringResource(it) },
         onMessageShown = onDismissError,
+        actions = {
+            if (guestCodes != null) {
+                CpaActionMenu(
+                    listOf(
+                        CpaAction(stringResource(R.string.guest_codes_title), "members_guest_codes") {
+                            showingCodes = true
+                            guestCodes.onOpen()
+                        },
+                    ),
+                    tag = "members_menu",
+                )
+            }
+        },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { inviting = true },
@@ -117,7 +170,10 @@ fun MembersContent(
                     ),
                 verticalArrangement = Arrangement.spacedBy(CpaDimens.TileGap),
             ) {
-                items(state.members, key = { it.id }) { member ->
+                if (state.members.any { it.isGuest() }) {
+                    item(key = "filter") { FilterChips(filter) { filter = it } }
+                }
+                items(shown, key = { it.id }) { member ->
                     MemberTile(
                         member = member,
                         enabled = !state.busy,
@@ -153,6 +209,48 @@ fun MembersContent(
         )
     }
     state.shownCode?.let { CodeDialog(it, onDismissCode) }
+    if (showingCodes && guestCodes != null) {
+        GuestCodesDialog(
+            codes = state.guestCodes,
+            busy = state.busy,
+            error = if (guestCodeError) stringResource(R.string.guest_codes_error_input) else null,
+            onCreate = guestCodes.onCreate,
+            onRevoke = guestCodes.onRevoke,
+            onDismiss = {
+                showingCodes = false
+                if (guestCodeError) onDismissError()
+                guestCodes.onClose()
+            },
+        )
+    }
+    state.newGuestCode?.let { NewGuestCodeDialog(it, onDismiss = guestCodes?.onDismissNew ?: {}) }
+}
+
+@Composable
+private fun FilterChips(
+    selected: MemberFilter,
+    onSelect: (MemberFilter) -> Unit,
+) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(CpaDimens.TileGap)) {
+        items(MemberFilter.entries.toList(), key = { it.name }) { option ->
+            FilterChip(
+                selected = selected == option,
+                onClick = { onSelect(option) },
+                label = {
+                    Text(
+                        stringResource(
+                            when (option) {
+                                MemberFilter.ALL -> R.string.members_filter_all
+                                MemberFilter.MEMBERS -> R.string.members_filter_members
+                                MemberFilter.GUESTS -> R.string.members_filter_guests
+                            },
+                        ),
+                    )
+                },
+                modifier = Modifier.testTag("members_filter_${option.name.lowercase()}"),
+            )
+        }
+    }
 }
 
 @Composable
@@ -229,11 +327,12 @@ private fun memberActions(
 @Composable
 private fun roleNames(roles: List<String>): String =
     roles
-        .sortedBy { listOf("MITGLIED", "KASSENWART", "VORSTAND").indexOf(it) }
+        .sortedBy { listOf("MITGLIED", "KASSENWART", "VORSTAND", ROLE_GAST).indexOf(it) }
         .map {
             when (it) {
                 "VORSTAND" -> stringResource(R.string.role_vorstand)
                 "KASSENWART" -> stringResource(R.string.role_kassenwart)
+                ROLE_GAST -> stringResource(R.string.role_gast)
                 else -> stringResource(R.string.role_mitglied)
             }
         }.joinToString(", ")
@@ -255,7 +354,16 @@ private fun RoleCheckboxes(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(
                 checked = role in selected,
-                onCheckedChange = { onChange(if (it) selected + role else selected - role) },
+                // Gast is held alone: ticking it clears the others, ticking another clears Gast.
+                onCheckedChange = { checked ->
+                    onChange(
+                        when {
+                            !checked -> selected - role
+                            role == ROLE_GAST -> setOf(ROLE_GAST)
+                            else -> selected - ROLE_GAST + role
+                        },
+                    )
+                },
                 modifier = Modifier.testTag("role_$role"),
             )
             Text(stringResource(label))
