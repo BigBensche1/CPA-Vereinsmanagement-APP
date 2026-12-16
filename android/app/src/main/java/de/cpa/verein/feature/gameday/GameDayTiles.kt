@@ -130,6 +130,14 @@ fun BorrowerTile(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (borrower.guest) {
+                    Text(
+                        stringResource(R.string.role_gast),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("borrower_guest_${borrower.memberId}"),
+                    )
+                }
                 Text(
                     if (borrower.feeCents == 0) {
                         stringResource(R.string.gameday_free)

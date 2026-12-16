@@ -1,6 +1,7 @@
 package de.cpa.verein.core.auth
 
 import de.cpa.verein.core.network.AuthApi
+import de.cpa.verein.core.network.GuestRegisterRequest
 import de.cpa.verein.core.network.LoginRequest
 import de.cpa.verein.core.network.MeResponse
 import de.cpa.verein.core.network.RedeemRequest
@@ -35,6 +36,8 @@ class RefreshMeTest {
         override suspend fun login(body: LoginRequest): TokenResponse = error("unused")
 
         override suspend fun redeem(body: RedeemRequest): TokenResponse = error("unused")
+
+        override suspend fun guestRegister(body: GuestRegisterRequest): TokenResponse = error("unused")
 
         override suspend fun logout(body: RefreshRequest) = Unit
 

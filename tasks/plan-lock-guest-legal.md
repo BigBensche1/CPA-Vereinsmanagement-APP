@@ -1,7 +1,7 @@
 # Implementation Plan: game-day lock, Gast role, AGBs/legal
 
 Specs: [SPEC-gameday-lock](../docs/specs/SPEC-gameday-lock.md), [SPEC-guest-role](../docs/specs/SPEC-guest-role.md), [SPEC-legal](../docs/specs/SPEC-legal.md) (all APPROVED 2026-12-15)
-Status: DRAFT 2026-12-15
+Status: APPROVED 2026-12-15 (Benji: "Start")
 
 ## Overview
 

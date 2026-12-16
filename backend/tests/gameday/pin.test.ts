@@ -109,6 +109,7 @@ describe("game day: day PIN and access", () => {
       {
         memberId: borrower.member.id,
         displayName: "Bert Borger",
+        guest: false,
         gameFee: null,
         feeCents: 3000,
         paid: null,

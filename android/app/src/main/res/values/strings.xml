@@ -14,7 +14,9 @@
 
     <!-- Redeem -->
     <string name="redeem_title">Code einlösen</string>
-    <string name="redeem_hint">Den Code bekommst du vom Vorstand. Er ist 7 Tage gültig.</string>
+    <string name="redeem_hint">Den Code bekommst du vom Vorstand.</string>
+    <string name="redeem_guest">Ich habe einen Gast-Code (neues Gast-Konto)</string>
+    <string name="error_email_taken">Mit dieser E-Mail-Adresse gibt es schon ein Konto. Bitte melde dich an.</string>
     <string name="action_redeem">Passwort setzen und anmelden</string>
 
     <!-- Start page tiles -->
@@ -36,6 +38,28 @@
     <string name="role_mitglied">Mitglied</string>
     <string name="role_kassenwart">Kassenwart</string>
     <string name="role_vorstand">Vorstand</string>
+    <string name="role_gast">Gast</string>
+    <string name="members_error_guest_exclusive">Gast kann nicht mit anderen Rollen kombiniert werden.</string>
+    <string name="members_filter_all">Alle</string>
+    <string name="members_filter_members">Mitglieder</string>
+    <string name="members_filter_guests">Gäste</string>
+    <string name="guest_codes_title">Gast-Codes</string>
+    <string name="guest_codes_hint">Einen Gast-Code können mehrere Gäste einlösen („Code einlösen“ in der App). Gäste sehen nur die Spiele, ihre Anmeldung und ihre Ausrüstung.</string>
+    <string name="guest_codes_max_uses">Wie viele Gäste</string>
+    <string name="guest_codes_days">Gültig (Tage)</string>
+    <string name="guest_codes_create">Code erstellen</string>
+    <string name="guest_codes_empty">Noch keine Gast-Codes.</string>
+    <string name="guest_codes_used">%1$d von %2$d benutzt</string>
+    <string name="guest_codes_valid_until">gültig bis %1$s</string>
+    <string name="guest_codes_ended">beendet</string>
+    <string name="guest_codes_inactive">abgelaufen oder aufgebraucht</string>
+    <string name="guest_codes_end">Beenden</string>
+    <string name="guest_codes_end_title">Gast-Code beenden?</string>
+    <string name="guest_codes_end_text">Der Code funktioniert danach nicht mehr. Gäste, die ihn schon eingelöst haben, behalten ihr Konto.</string>
+    <string name="guest_codes_new_title">Neuer Gast-Code</string>
+    <string name="guest_codes_once">Der Code wird nur jetzt angezeigt. Bis zu %1$d Gäste können ihn einlösen, gültig bis %2$s.</string>
+    <string name="guest_codes_share_text">Hallo! Dein Gast-Code für die CPA-Vereins-App: %1$s (gültig bis %2$s). In der App auf „Code einlösen“ tippen und Name, E-Mail und Passwort eingeben.</string>
+    <string name="guest_codes_error_input">Bitte 1 bis 100 Gäste und 1 bis 90 Tage eingeben.</string>
 
     <!-- Members (Vorstand) -->
     <string name="members_title">Mitglieder</string>
@@ -569,4 +593,31 @@
     <string name="finance_gameday_done">Spieltag-Einnahmen gebucht.</string>
     <string name="finance_categories_title">Finanz-Kategorien</string>
     <string name="finance_category_system">Für Spieltag-Einnahmen</string>
+
+    <!-- Rechtliches (SPEC-legal) -->
+    <string name="action_close">Schließen</string>
+    <string name="legal_title">Rechtliches</string>
+    <string name="legal_agb">AGBs</string>
+    <string name="legal_datenschutz">Datenschutz</string>
+    <string name="legal_impressum">Impressum</string>
+    <string name="legal_version">Stand: %1$s</string>
+    <string name="legal_not_available">Noch nicht verfügbar</string>
+    <string name="legal_edit">Bearbeiten</string>
+    <string name="legal_edit_title">%1$s bearbeiten</string>
+    <string name="legal_edit_hint">Text des Vereins einfügen. „# “ am Zeilenanfang = Überschrift, „- “ = Aufzählung.</string>
+    <string name="legal_publish">Veröffentlichen</string>
+    <string name="legal_publish_confirm">Trotzdem veröffentlichen</string>
+    <string name="legal_publish_warning">Alle müssen die neue Fassung vor ihrer nächsten Anmeldung erneut akzeptieren.</string>
+    <string name="legal_stats_title">Zustimmungen</string>
+    <string name="legal_stats_count">%1$d von %2$d akzeptiert</string>
+    <string name="legal_accepted_at">Akzeptiert am %1$s</string>
+    <string name="legal_accepted_old">Alte Fassung akzeptiert am %1$s</string>
+    <string name="legal_not_accepted">Noch nicht akzeptiert</string>
+    <string name="legal_error_empty">Bitte einen Text eingeben.</string>
+    <string name="legal_error_changed">Die Texte wurden inzwischen geändert. Bitte erneut lesen.</string>
+    <string name="legal_error_not_accepted">Bitte zuerst die AGBs und die Datenschutzerklärung akzeptieren.</string>
+    <string name="profile_legal">Rechtliches</string>
+    <string name="terms_title">AGBs und Datenschutz</string>
+    <string name="terms_check">Ich akzeptiere die AGBs und die Datenschutzerklärung</string>
+    <string name="terms_accept">Akzeptieren</string>
 </resources>

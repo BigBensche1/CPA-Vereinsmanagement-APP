@@ -1,5 +1,5 @@
 import { hash, verify } from "@node-rs/argon2";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { gameNotFound } from "../calendar/errors.js";
 import { findGame } from "../calendar/service.js";
 import type { Db } from "../db/client.js";
@@ -13,6 +13,7 @@ import {
   inventoryItems,
   inventoryLendings,
   inventoryReservations,
+  memberRoles,
   members,
 } from "../db/schema.js";
 import {
@@ -23,7 +24,10 @@ import {
   pinNotSet,
   pinWrong,
 } from "./errors.js";
+import { autoCloseAt, isClosed } from "./closed.js";
 import { viennaMidnightAfter } from "./time.js";
+
+export { autoCloseAt, isClosed };
 
 export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 export type GameRow = typeof games.$inferSelect;
@@ -32,20 +36,6 @@ export type GameDayRow = typeof gameDays.$inferSelect;
 /** Wrong PIN tries before a member is locked out of the game day, and for how long. */
 export const MAX_PIN_TRIES = 5;
 export const PIN_LOCK_MINUTES = 15;
-
-/**
- * When the game day closes by itself (SPEC-game-day decision 3): at the end of the day after the
- * game, or after the day of the last reopen if that is later.
- */
-export function autoCloseAt(game: Pick<GameRow, "startsAt">, gameDay?: GameDayRow | null): Date {
-  const reopened = gameDay?.reopenedAt;
-  const base = reopened && reopened > game.startsAt ? reopened : game.startsAt;
-  return viennaMidnightAfter(base, 2);
-}
-
-export function isClosed(game: Pick<GameRow, "startsAt">, gameDay: GameDayRow | null, now: Date) {
-  return gameDay?.closedAt != null || now >= autoCloseAt(game, gameDay);
-}
 
 /** True from 00:00 (Vienna) on the day of the game. */
 export function hasStarted(game: Pick<GameRow, "startsAt">, now: Date) {
@@ -205,6 +195,8 @@ export type BorrowerStatus = "open" | "out" | "done";
 type Borrower = {
   memberId: string;
   displayName: string;
+  /** Role GAST (SPEC-guest-role): the tile is marked "Gast". */
+  guest: boolean;
   gameFee: GameFee | null;
   items: BorrowerItem[];
   /** Game fee plus gear. */
@@ -292,7 +284,7 @@ export async function listBorrowers(db: Db | Tx, gameId: string): Promise<Borrow
     .from(gameDayGamePayments)
     .where(eq(gameDayGamePayments.gameId, gameId));
 
-  type Draft = Omit<Borrower, "status"> & { byItem: Map<string, BorrowerItem> };
+  type Draft = Omit<Borrower, "status" | "guest"> & { byItem: Map<string, BorrowerItem> };
   const borrowers = new Map<string, Draft>();
   const borrower = (memberId: string, displayName: string) => {
     let b = borrowers.get(memberId);
@@ -386,10 +378,22 @@ export async function listBorrowers(db: Db | Tx, gameId: string): Promise<Borrow
     b.paid = allPaid(b);
   }
   const order: Record<BorrowerStatus, number> = { open: 0, out: 1, done: 2 };
+  const ids = [...borrowers.keys()];
+  const guests = new Set(
+    ids.length === 0
+      ? []
+      : (
+          await db
+            .select({ id: memberRoles.memberId })
+            .from(memberRoles)
+            .where(and(inArray(memberRoles.memberId, ids), eq(memberRoles.role, "GAST")))
+        ).map((r) => r.id),
+  );
   return [...borrowers.values()]
     .map((b): Borrower => ({
       memberId: b.memberId,
       displayName: b.displayName,
+      guest: guests.has(b.memberId),
       gameFee: b.gameFee,
       items: b.items.sort((a, c) => a.name.localeCompare(c.name, "de")),
       feeCents: b.feeCents,

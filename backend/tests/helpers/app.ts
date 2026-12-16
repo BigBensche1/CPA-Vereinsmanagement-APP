@@ -29,7 +29,8 @@ export async function createMember(
     })
     .returning();
   if (!member) throw new Error("no member");
-  const roles: Role[] = ["MITGLIED", ...extraRoles];
+  // GAST is held alone (SPEC-guest-role); everyone else is MITGLIED plus extras.
+  const roles: Role[] = extraRoles.includes("GAST") ? ["GAST"] : ["MITGLIED", ...extraRoles];
   await db.insert(memberRoles).values(roles.map((role) => ({ memberId: member.id, role })));
   const token = await signAccessToken(member.id, TEST_JWT_SECRET, new Date());
   return { member, token, auth: { Authorization: `Bearer ${token}` } };

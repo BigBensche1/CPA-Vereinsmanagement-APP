@@ -76,3 +76,37 @@ data class StatusRequest(
 data class StatusResponse(
     val status: String,
 )
+
+/** Multi-use guest codes (SPEC-guest-role), Vorstand only (`members.manage`). */
+interface GuestCodesApi {
+    @GET("members/guest-codes")
+    suspend fun list(): List<GuestCodeDto>
+
+    @POST("members/guest-codes")
+    suspend fun create(
+        @Body body: GuestCodeRequest,
+    ): GuestCodeDto
+
+    @POST("members/guest-codes/{id}/revoke")
+    suspend fun revoke(
+        @Path("id") id: String,
+    ): GuestCodeDto
+}
+
+@Serializable
+data class GuestCodeRequest(
+    val maxUses: Int,
+    val expiresAt: String,
+)
+
+/** [code] is only set in the answer to [GuestCodesApi.create], exactly once. */
+@Serializable
+data class GuestCodeDto(
+    val id: String,
+    val maxUses: Int,
+    val usedCount: Int,
+    val expiresAt: String,
+    val active: Boolean,
+    val revokedAt: String? = null,
+    val code: String? = null,
+)

@@ -1,6 +1,15 @@
 import { and, asc, desc, eq, gte, lt, ne, sql, type SQL } from "drizzle-orm";
 import type { Db } from "../db/client.js";
-import { fields, gameSignups, games, inventoryReservations, members } from "../db/schema.js";
+import {
+  fields,
+  gameDays,
+  gameSignups,
+  games,
+  inventoryReservations,
+  members,
+} from "../db/schema.js";
+import { gameDayClosed } from "../gameday/errors.js";
+import { isClosed } from "../gameday/closed.js";
 import { gameCancelled, gameFull, gameNotFound, notSignedUp, signupClosed } from "./errors.js";
 
 /** Members + their guests signed up for the game in the surrounding query. */
@@ -18,6 +27,9 @@ const closedAt = sql<
 const closedBy = sql<
   string | null
 >`(select m."display_name" from "game_days" d join "members" m on m."id" = d."closed_by" where d."game_id" = "games"."id")`;
+const reopenedAt = sql<
+  Date | string | null
+>`(select d."reopened_at" from "game_days" d where d."game_id" = "games"."id")`;
 
 /** Last moment members may sign up, change or cancel: the deadline, or else the game's start. */
 export function effectiveDeadline(game: { signupDeadline: Date | null; startsAt: Date }): Date {
@@ -38,20 +50,31 @@ type GameRow = {
   myGuests: number | null;
   closedAt: Date | string | null;
   closedBy: string | null;
+  reopenedAt: Date | string | null;
 };
 
 /** API shape of a game as every member sees it (no names, see SPEC-calendar decision 4). */
 function toGame(row: GameRow, now: Date) {
-  const { myGuests, cancelledAt, closedAt, closedBy, ...rest } = row;
+  const { myGuests, cancelledAt, closedAt, closedBy, reopenedAt, ...rest } = row;
   const cancelled = cancelledAt !== null;
+  const done = isClosed(
+    row,
+    {
+      closedAt: closedAt === null ? null : new Date(closedAt),
+      reopenedAt: reopenedAt === null ? null : new Date(reopenedAt),
+    },
+    now,
+  );
   return {
     ...rest,
     cancelled,
     full: row.maxPlayers !== null && row.signedUpCount >= row.maxPlayers,
-    signupOpen: !cancelled && now < effectiveDeadline(row),
+    signupOpen: !cancelled && !done && now < effectiveDeadline(row),
     mySignup: myGuests === null ? null : { guests: myGuests },
     /** Only when the game day was closed with the button; automatic closes have no marker. */
     gameDayClosed: closedAt === null ? null : { by: closedBy, at: new Date(closedAt) },
+    /** Closed with the button or automatically (SPEC-gameday-lock): members can't change anything. */
+    gameDayDone: done,
   };
 }
 
@@ -71,6 +94,7 @@ function selectGames(db: Db, memberId: string) {
       myGuests: mySignupGuests(memberId),
       closedAt,
       closedBy,
+      reopenedAt,
     })
     .from(games)
     .innerJoin(fields, eq(games.fieldId, fields.id));
@@ -107,7 +131,8 @@ type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 /**
  * Signs a member up or changes their guests. The game row is locked so two people can't take the
- * last spot. `privileged` (calendar.write) skips the deadline; capacity and cancellation apply to all.
+ * last spot. `privileged` (calendar.write) skips the deadline and the closed game day (SPEC-gameday-lock);
+ * capacity and cancellation apply to all.
  */
 export async function saveSignup(
   db: Db,
@@ -182,6 +207,11 @@ async function lockGame(
   const [game] = await tx.select().from(games).where(eq(games.id, gameId)).for("update");
   if (!game) throw gameNotFound();
   if (game.cancelledAt && !allowCancelled) throw gameCancelled();
-  if (!privileged && now >= effectiveDeadline(game)) throw signupClosed();
+  if (!privileged) {
+    // SPEC-gameday-lock: a closed game day is final for members, even before the deadline.
+    const [day] = await tx.select().from(gameDays).where(eq(gameDays.gameId, gameId));
+    if (isClosed(game, day ?? null, now)) throw gameDayClosed();
+    if (now >= effectiveDeadline(game)) throw signupClosed();
+  }
   return game;
 }

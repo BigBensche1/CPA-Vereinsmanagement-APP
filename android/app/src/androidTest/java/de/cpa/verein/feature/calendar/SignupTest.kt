@@ -66,6 +66,14 @@ class SignupTest {
     }
 
     @Test
+    fun closedGameDayHidesSignUp() {
+        show(open.copy(mySignup = MySignupDto(guests = 1), signupOpen = false, gameDayDone = true))
+        compose.onNodeWithTag("signup_section").assertDoesNotExist()
+        compose.onNodeWithTag("signup_leave").assertDoesNotExist()
+        compose.onNodeWithTag("badge_gameday_closed", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
     fun guestsStopAtTheFreePlaces() {
         show(open)
         compose.onNodeWithTag("signup_join").performClick()

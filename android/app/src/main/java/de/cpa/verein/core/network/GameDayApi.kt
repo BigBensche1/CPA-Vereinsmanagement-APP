@@ -126,6 +126,8 @@ data class BorrowerDto(
     val gameFee: GameFeeDto? = null,
     /** "open", "out" or "done" (tile colour). */
     val status: String = "open",
+    /** Role GAST (SPEC-guest-role): the tile says "Gast". */
+    val guest: Boolean = false,
 )
 
 /** Game price × persons (member + guests), with its own "bezahlt". */

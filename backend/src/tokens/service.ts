@@ -1,3 +1,4 @@
+import { notGuest } from "../members/queries.js";
 import { aliasedTable, and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { members, timeEntries, tokenBookings } from "../db/schema.js";
@@ -113,7 +114,8 @@ export async function allBalances(db: Db) {
       spent: sql<number>`coalesce((select -sum(tb."amount") from "token_bookings" tb where tb."member_id" = "members"."id" and tb."cancelled_at" is null and tb."kind" = 'spend'), 0)::int`,
       adjustments: sql<number>`coalesce((select sum(tb."amount") from "token_bookings" tb where tb."member_id" = "members"."id" and tb."cancelled_at" is null and tb."kind" <> 'spend'), 0)::int`,
     })
-    .from(members);
+    .from(members)
+    .where(notGuest);
   const list = rows
     .map(({ totalMinutes, spent, adjustments, ...member }) => {
       const { earned, balance } = totalsFrom(totalMinutes, spent, adjustments);

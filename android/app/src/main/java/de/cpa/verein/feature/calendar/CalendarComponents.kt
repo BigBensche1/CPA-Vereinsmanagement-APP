@@ -138,7 +138,7 @@ fun GameBadges(game: GameDto) {
                 )
             }
         }
-        if (game.gameDayClosed != null) {
+        if (game.gameDayDone || game.gameDayClosed != null) {
             GameBadge(
                 stringResource(R.string.gameday_closed),
                 colors.statusDone,

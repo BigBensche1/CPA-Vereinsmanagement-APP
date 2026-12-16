@@ -144,6 +144,8 @@ data class GameDto(
     val signups: List<SignupDto>? = null,
     /** Set when the game day was closed with the button (who and when). */
     val gameDayClosed: GameDayClosedDto? = null,
+    /** Closed with the button or automatically: members can't change sign-up or gear any more. */
+    val gameDayDone: Boolean = false,
     /** Who holds Orga, Leitung, Aufbau; only on the game detail. */
     val roles: GameRolesDto? = null,
     val rolesEditable: Boolean = false,
