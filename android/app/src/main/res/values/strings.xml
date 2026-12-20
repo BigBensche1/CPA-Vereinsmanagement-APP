@@ -620,4 +620,30 @@
     <string name="terms_title">AGBs und Datenschutz</string>
     <string name="terms_check">Ich akzeptiere die AGBs und die Datenschutzerklärung</string>
     <string name="terms_accept">Akzeptieren</string>
+
+    <!-- Vereinskalender (SPEC-club-calendar) -->
+    <string name="club_title">Vereinskalender</string>
+    <string name="club_all_dates">Alle Termine</string>
+    <string name="club_day_empty">Keine Termine an diesem Tag.</string>
+    <string name="club_empty">Keine Termine.</string>
+    <string name="club_month_prev">Voriger Monat</string>
+    <string name="club_month_next">Nächster Monat</string>
+    <string name="club_game">Spiel</string>
+    <string name="club_game_title">Spiel · %1$s</string>
+    <string name="club_all_day">ganztägig</string>
+    <string name="club_vorstand_only">nur Vorstand</string>
+    <string name="club_new_event">Termin anlegen</string>
+    <string name="club_kind_versammlung">Versammlung</string>
+    <string name="club_kind_sitzung">Sitzung</string>
+    <string name="club_kind_feier">Feier</string>
+    <string name="club_kind_training">Training</string>
+    <string name="club_kind_sonstiges">Sonstiges</string>
+    <string name="club_color_red">Rot</string>
+    <string name="club_color_orange">Orange</string>
+    <string name="club_color_yellow">Gelb</string>
+    <string name="club_color_green">Grün</string>
+    <string name="club_color_teal">Türkis</string>
+    <string name="club_color_blue">Blau</string>
+    <string name="club_color_purple">Lila</string>
+    <string name="club_color_grey">Grau</string>
 </resources>

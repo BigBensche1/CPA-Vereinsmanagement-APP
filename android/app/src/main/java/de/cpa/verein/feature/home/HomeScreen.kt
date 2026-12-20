@@ -28,6 +28,7 @@ fun HomeContent(
     me: MeResponse,
     onOpen: (HomeDestination) -> Unit,
     tokens: TokenChipState? = null,
+    calendar: MonthCalendarUi? = null,
 ) {
     val roleNames =
         me.roles.map { role ->
@@ -63,6 +64,10 @@ fun HomeContent(
                         modifier = Modifier.testTag("home_roles"),
                     )
                 }
+            }
+            // Vereinskalender month tile, full width at the top (SPEC-club-calendar decision 4).
+            if (calendar != null) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "month") { MonthCalendarTile(calendar) }
             }
             items(visibleTiles(me.permissions), key = { it.id }) { tile ->
                 Tile(
