@@ -646,4 +646,20 @@
     <string name="club_color_blue">Blau</string>
     <string name="club_color_purple">Lila</string>
     <string name="club_color_grey">Grau</string>
+    <string name="club_form_edit">Termin bearbeiten</string>
+    <string name="club_form_title">Titel</string>
+    <string name="club_form_kind">Art</string>
+    <string name="club_form_color">Farbe im Kalender</string>
+    <string name="club_form_end_date">Bis (Datum, optional)</string>
+    <string name="club_form_place">Ort / Adresse</string>
+    <string name="club_form_description">Beschreibung</string>
+    <string name="club_form_vorstand_only">Nur für den Vorstand sichtbar</string>
+    <string name="club_form_delete_title">Termin löschen?</string>
+    <string name="club_form_delete_text">Der Termin wird für alle entfernt.</string>
+    <string name="club_form_error_title">Bitte einen Titel eingeben.</string>
+    <string name="club_form_error_date">Bitte ein Datum wählen.</string>
+    <string name="club_form_error_end">Das Ende darf nicht vor dem Beginn liegen.</string>
+    <string name="club_form_error_end_time">Bei mehreren Tagen bitte eine Endzeit wählen.</string>
+    <string name="club_form_error_gone">Der Termin wurde inzwischen gelöscht.</string>
+    <string name="club_edit">Termin bearbeiten</string>
 </resources>

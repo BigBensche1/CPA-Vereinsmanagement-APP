@@ -7,12 +7,17 @@ import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
@@ -24,6 +29,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.cpa.verein.R
 import de.cpa.verein.core.auth.AuthGateway
 import de.cpa.verein.core.auth.SessionManager
 import de.cpa.verein.core.auth.SessionState
@@ -33,6 +39,8 @@ import de.cpa.verein.feature.auth.RedeemScreen
 import de.cpa.verein.feature.calendar.ClubCalendarRoute
 import de.cpa.verein.feature.calendar.ClubCalendarScreen
 import de.cpa.verein.feature.calendar.ClubEventDetailScreen
+import de.cpa.verein.feature.calendar.ClubEventFormRoute
+import de.cpa.verein.feature.calendar.ClubEventFormScreen
 import de.cpa.verein.feature.calendar.ClubEventRoute
 import de.cpa.verein.feature.calendar.FieldsRoute
 import de.cpa.verein.feature.calendar.FieldsScreen
@@ -232,6 +240,7 @@ private fun LoggedInNavigation(
                         }
                     },
                     tokens = tokens,
+                    onNewEvent = if (session.can("calendar.write")) ({ nav.navigate(ClubEventFormRoute()) }) else null,
                 )
             }
         }
@@ -242,6 +251,27 @@ private fun LoggedInNavigation(
                     onBack = { nav.popBackStack() },
                     tokens = tokens,
                     onOpenMap = { place -> openMap(context, place) },
+                    actions = { event ->
+                        if (session.can("calendar.write")) {
+                            IconButton(
+                                onClick = { nav.navigate(ClubEventFormRoute(event.id)) },
+                                modifier = Modifier.testTag("club_event_edit"),
+                            ) { Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.club_edit)) }
+                        }
+                    },
+                )
+            }
+        }
+        composable<ClubEventFormRoute> {
+            if (session.can("calendar.write")) {
+                ClubEventFormScreen(
+                    onBack = { nav.popBackStack() },
+                    // Form and the deleted date's detail both go.
+                    onDeleted = {
+                        nav.popBackStack()
+                        nav.popBackStack()
+                    },
+                    tokens = tokens,
                 )
             }
         }
