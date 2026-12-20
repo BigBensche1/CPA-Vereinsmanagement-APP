@@ -1,6 +1,6 @@
 # Spec: AGBs and legal info
 
-Status: APPROVED 2026-12-15 via Benji's answers (see "Decisions")
+Status: DONE 2026-12-20 (built in PRs 103-108, phone check OK). Approved 2026-12-15 via Benji's answers (see "Decisions")
 Capability map to-do 25 (Benji 2026-12-12). Needed by [SPEC-guest-role](SPEC-guest-role.md): guests accept the AGBs before they can sign up (Benji 2026-12-15).
 
 ## Objective
