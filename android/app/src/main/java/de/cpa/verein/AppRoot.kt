@@ -1,15 +1,27 @@
 package de.cpa.verein
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.compose.NavHost
@@ -17,11 +29,19 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.cpa.verein.R
 import de.cpa.verein.core.auth.AuthGateway
 import de.cpa.verein.core.auth.SessionManager
 import de.cpa.verein.core.auth.SessionState
+import de.cpa.verein.core.network.AgendaItemDto
 import de.cpa.verein.feature.auth.LoginScreen
 import de.cpa.verein.feature.auth.RedeemScreen
+import de.cpa.verein.feature.calendar.ClubCalendarRoute
+import de.cpa.verein.feature.calendar.ClubCalendarScreen
+import de.cpa.verein.feature.calendar.ClubEventDetailScreen
+import de.cpa.verein.feature.calendar.ClubEventFormRoute
+import de.cpa.verein.feature.calendar.ClubEventFormScreen
+import de.cpa.verein.feature.calendar.ClubEventRoute
 import de.cpa.verein.feature.calendar.FieldsRoute
 import de.cpa.verein.feature.calendar.FieldsScreen
 import de.cpa.verein.feature.calendar.GameCalendarRoute
@@ -30,6 +50,7 @@ import de.cpa.verein.feature.calendar.GameDetailRoute
 import de.cpa.verein.feature.calendar.GameDetailScreen
 import de.cpa.verein.feature.calendar.GameFormRoute
 import de.cpa.verein.feature.calendar.GameFormScreen
+import de.cpa.verein.feature.calendar.MonthCalendarViewModel
 import de.cpa.verein.feature.finances.BookingFormRoute
 import de.cpa.verein.feature.finances.BookingFormScreen
 import de.cpa.verein.feature.finances.FinanceCategoriesRoute
@@ -40,6 +61,7 @@ import de.cpa.verein.feature.gameday.GameDayRoute
 import de.cpa.verein.feature.gameday.GameDayScreen
 import de.cpa.verein.feature.home.HomeContent
 import de.cpa.verein.feature.home.HomeDestination
+import de.cpa.verein.feature.home.MonthCalendarUi
 import de.cpa.verein.feature.inventory.CategoriesRoute
 import de.cpa.verein.feature.inventory.CategoriesScreen
 import de.cpa.verein.feature.inventory.ItemDetailRoute
@@ -169,9 +191,28 @@ private fun LoggedInNavigation(
         }
     NavHost(navController = nav, startDestination = HomeRoute) {
         composable<HomeRoute> {
+            val openAgendaItem = { item: AgendaItemDto ->
+                if (item.isGame) nav.navigate(GameDetailRoute(item.id)) else nav.navigate(ClubEventRoute(item.id))
+            }
+            val calendar =
+                if (session.can("club.read")) {
+                    val monthViewModel: MonthCalendarViewModel = hiltViewModel()
+                    val monthState by monthViewModel.state.collectAsStateWithLifecycle()
+                    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { monthViewModel.reload() }
+                    MonthCalendarUi(
+                        state = monthState,
+                        onPrevious = monthViewModel::previous,
+                        onNext = monthViewModel::next,
+                        onOpenItem = openAgendaItem,
+                        onOpenAll = { nav.navigate(ClubCalendarRoute) },
+                    )
+                } else {
+                    null
+                }
             HomeContent(
                 me = session.me,
                 tokens = tokens,
+                calendar = calendar,
                 onOpen = { destination ->
                     when (destination) {
                         HomeDestination.CALENDAR -> nav.navigate(GameCalendarRoute)
@@ -184,6 +225,55 @@ private fun LoggedInNavigation(
                     }
                 },
             )
+        }
+        composable<ClubCalendarRoute> {
+            if (session.can("club.read")) {
+                ClubCalendarScreen(
+                    onBack = { nav.popBackStack() },
+                    onOpenItem = { item ->
+                        if (item.isGame) {
+                            nav.navigate(
+                                GameDetailRoute(item.id),
+                            )
+                        } else {
+                            nav.navigate(ClubEventRoute(item.id))
+                        }
+                    },
+                    tokens = tokens,
+                    onNewEvent = if (session.can("calendar.write")) ({ nav.navigate(ClubEventFormRoute()) }) else null,
+                )
+            }
+        }
+        composable<ClubEventRoute> {
+            if (session.can("club.read")) {
+                val context = LocalContext.current
+                ClubEventDetailScreen(
+                    onBack = { nav.popBackStack() },
+                    tokens = tokens,
+                    onOpenMap = { place -> openMap(context, place) },
+                    actions = { event ->
+                        if (session.can("calendar.write")) {
+                            IconButton(
+                                onClick = { nav.navigate(ClubEventFormRoute(event.id)) },
+                                modifier = Modifier.testTag("club_event_edit"),
+                            ) { Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.club_edit)) }
+                        }
+                    },
+                )
+            }
+        }
+        composable<ClubEventFormRoute> {
+            if (session.can("calendar.write")) {
+                ClubEventFormScreen(
+                    onBack = { nav.popBackStack() },
+                    // Form and the deleted date's detail both go.
+                    onDeleted = {
+                        nav.popBackStack()
+                        nav.popBackStack()
+                    },
+                    tokens = tokens,
+                )
+            }
         }
         composable<GameCalendarRoute> {
             val canWrite = session.can("calendar.write")
@@ -378,5 +468,18 @@ private fun LoggedInNavigation(
                 )
             }
         }
+    }
+}
+
+/** Opens [address] in a maps app; nothing happens without one. */
+private fun openMap(
+    context: Context,
+    address: String,
+) {
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(address)))
+    try {
+        context.startActivity(intent)
+    } catch (e: ActivityNotFoundException) {
+        // No maps app installed: nothing to open.
     }
 }
