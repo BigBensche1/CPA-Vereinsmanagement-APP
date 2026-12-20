@@ -29,6 +29,7 @@ export const PERMISSIONS = [
   "dashboard.view",
   "legal.read",
   "legal.write",
+  "club.read",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -44,6 +45,7 @@ const MITGLIED: Permission[] = [
   "inventory.read",
   "inventory.reserve",
   "legal.read",
+  "club.read",
 ];
 
 /**

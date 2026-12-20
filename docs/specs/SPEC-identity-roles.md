@@ -46,6 +46,7 @@ Every member always has `MITGLIED`. `KASSENWART` and `VORSTAND` are added on top
 | `dashboard.view` | | | ✓ | |
 | `legal.read` (AGBs, Datenschutz, Impressum; accept them; added by SPEC-legal) | ✓ | ✓ | ✓ | ✓ |
 | `legal.write` (publish texts, see who accepted; added by SPEC-legal) | | | ✓ | |
+| `club.read` (Vereinskalender with club dates; added by SPEC-club-calendar) | ✓ | ✓ | ✓ | |
 
 The mapping lives in one place in the backend (`permissions.ts`) and is returned to the app by `GET /me`, so the app never hard-codes role logic.
 

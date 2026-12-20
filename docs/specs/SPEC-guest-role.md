@@ -1,6 +1,6 @@
 # Spec: Gast role
 
-Status: APPROVED 2026-12-15 via Benji's answers (see "Decisions")
+Status: DONE 2026-12-20 (built in PRs 103-108, phone check OK). Approved 2026-12-15 via Benji's answers (see "Decisions")
 Builds on [SPEC-identity-roles](SPEC-identity-roles.md), [SPEC-calendar](SPEC-calendar.md) and [SPEC-reservations](SPEC-reservations.md). Capability map to-do 23 (Benji 2026-12-12). To-do 24 (Informationen per role) is **not** part of this spec. To-do 25 (AGBs/legal) is [SPEC-legal](SPEC-legal.md); a Gast must accept the AGBs before signing up (decision 3).
 
 ## Objective

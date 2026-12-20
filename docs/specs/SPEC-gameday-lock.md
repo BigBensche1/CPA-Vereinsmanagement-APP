@@ -1,6 +1,6 @@
 # Spec: lock a closed game day
 
-Status: APPROVED 2026-12-15 via Benji's answers (see "Decisions")
+Status: DONE 2026-12-20 (built in PRs 103-108, phone check OK). Approved 2026-12-15 via Benji's answers (see "Decisions")
 Builds on [SPEC-game-day](SPEC-game-day.md), [SPEC-calendar](SPEC-calendar.md) and [SPEC-reservations](SPEC-reservations.md). Follow-up from `tasks/todo-game-day.md` ("Lock a closed game day for members", Benji 2026-12-13).
 
 ## Objective

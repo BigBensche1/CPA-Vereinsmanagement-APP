@@ -17,8 +17,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import de.cpa.verein.R
 import de.cpa.verein.core.network.ActivityDto
+import de.cpa.verein.core.network.AgendaItemDto
 import de.cpa.verein.core.network.BookingDto
 import de.cpa.verein.core.network.CategoryDto
+import de.cpa.verein.core.network.ClubEventDto
 import de.cpa.verein.core.network.FieldDto
 import de.cpa.verein.core.network.FinanceBalancesDto
 import de.cpa.verein.core.network.FinanceBookingDto
@@ -68,6 +70,13 @@ import de.cpa.verein.feature.auth.LoginContent
 import de.cpa.verein.feature.auth.LoginUiState
 import de.cpa.verein.feature.auth.RedeemContent
 import de.cpa.verein.feature.auth.RedeemUiState
+import de.cpa.verein.feature.calendar.ClubCalendarContent
+import de.cpa.verein.feature.calendar.ClubEventDetailContent
+import de.cpa.verein.feature.calendar.ClubEventFormContent
+import de.cpa.verein.feature.calendar.ClubEventFormUiState
+import de.cpa.verein.feature.calendar.ClubEventInput
+import de.cpa.verein.feature.calendar.ClubKind
+import de.cpa.verein.feature.calendar.ClubListUiState
 import de.cpa.verein.feature.calendar.FieldsContent
 import de.cpa.verein.feature.calendar.FieldsUiState
 import de.cpa.verein.feature.calendar.GameCalendarContent
@@ -76,6 +85,7 @@ import de.cpa.verein.feature.calendar.GameFormContent
 import de.cpa.verein.feature.calendar.GameFormUiState
 import de.cpa.verein.feature.calendar.GameListUiState
 import de.cpa.verein.feature.calendar.GameRole
+import de.cpa.verein.feature.calendar.MonthCalendarUiState
 import de.cpa.verein.feature.calendar.RolePickerDialog
 import de.cpa.verein.feature.calendar.RolesUi
 import de.cpa.verein.feature.calendar.RolesUiState
@@ -103,6 +113,7 @@ import de.cpa.verein.feature.gameday.GameDaySamples
 import de.cpa.verein.feature.gameday.PinDialog
 import de.cpa.verein.feature.gameday.ReturnDialog
 import de.cpa.verein.feature.home.HomeContent
+import de.cpa.verein.feature.home.MonthCalendarUi
 import de.cpa.verein.feature.inventory.CategoriesContent
 import de.cpa.verein.feature.inventory.CategoriesUiState
 import de.cpa.verein.feature.inventory.ItemActionUiState
@@ -1390,6 +1401,107 @@ class ScreenshotTest {
                 error = null,
                 onDismiss = {},
                 onPublish = {},
+            )
+        }
+
+    private val agendaSample =
+        listOf(
+            AgendaItemDto(
+                AgendaItemDto.TYPE_EVENT,
+                "e1",
+                "2026-12-12T18:00:00Z",
+                "2026-12-12T20:00:00Z",
+                title = "Jahreshauptversammlung",
+                kind = "VERSAMMLUNG",
+                color = "BLUE",
+                place = "Vereinsheim",
+            ),
+            AgendaItemDto(AgendaItemDto.TYPE_GAME, "g1", "2026-12-14T09:00:00Z", fieldName = "Waldgelände"),
+            AgendaItemDto(
+                AgendaItemDto.TYPE_EVENT,
+                "e2",
+                "2026-12-18T17:00:00Z",
+                title = "Weihnachtsfeier",
+                kind = "FEIER",
+                color = "YELLOW",
+            ),
+            AgendaItemDto(
+                AgendaItemDto.TYPE_EVENT,
+                "e3",
+                "2026-12-21T18:30:00Z",
+                title = "Vorstandssitzung",
+                kind = "SITZUNG",
+                color = "PURPLE",
+                vorstandOnly = true,
+            ),
+        )
+
+    @Test
+    fun homeWithCalendar() =
+        shoot("60-start-vereinskalender") {
+            HomeContent(
+                me = me,
+                onOpen = {},
+                tokens = TokenChipState(25, {}),
+                calendar =
+                    MonthCalendarUi(
+                        state =
+                            MonthCalendarUiState(
+                                month = java.time.YearMonth.of(2026, 12),
+                                items = LoadUiState(data = agendaSample, loading = false),
+                            ),
+                        onPrevious = {},
+                        onNext = {},
+                        onOpenItem = {},
+                        onOpenAll = {},
+                    ),
+            )
+        }
+
+    @Test
+    fun clubCalendar() =
+        shoot("61-vereinskalender") {
+            ClubCalendarContent(
+                state = ClubListUiState(items = LoadUiState(data = agendaSample, loading = false)),
+                onBack = {},
+                onRetry = {},
+                onShowPast = {},
+                onOpenItem = {},
+                onNewEvent = {},
+            )
+        }
+
+    private val sampleEvent =
+        ClubEventDto(
+            "e1",
+            "Jahreshauptversammlung",
+            "VERSAMMLUNG",
+            "BLUE",
+            "2026-12-12T18:00:00Z",
+            "2026-12-12T20:00:00Z",
+            place = "Vereinsheim, Hauptstraße 1",
+            description = "Tagesordnung: Berichte, Kassabericht, Neuwahl des Vorstands.",
+        )
+
+    @Test
+    fun clubEvent() =
+        shoot("62-termin") {
+            ClubEventDetailContent(LoadUiState(data = sampleEvent, loading = false), onBack = {}, onRetry = {})
+        }
+
+    @Test
+    fun clubEventForm() =
+        shoot("63-termin-formular") {
+            ClubEventFormContent(
+                state =
+                    ClubEventFormUiState(
+                        isEdit = true,
+                        input = ClubEventInput.from(sampleEvent).withKind(ClubKind.VERSAMMLUNG),
+                    ),
+                onBack = {},
+                onChange = {},
+                onSave = {},
+                onDelete = {},
             )
         }
 }

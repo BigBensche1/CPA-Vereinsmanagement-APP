@@ -145,6 +145,10 @@ object ApiModule {
 
     @Provides
     @Singleton
+    fun clubCalendarApi(retrofit: Retrofit): ClubCalendarApi = retrofit.create(ClubCalendarApi::class.java)
+
+    @Provides
+    @Singleton
     fun authGateway(
         api: AuthApi,
         tokenStore: TokenStore,

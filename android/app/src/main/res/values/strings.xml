@@ -620,4 +620,46 @@
     <string name="terms_title">AGBs und Datenschutz</string>
     <string name="terms_check">Ich akzeptiere die AGBs und die Datenschutzerklärung</string>
     <string name="terms_accept">Akzeptieren</string>
+
+    <!-- Vereinskalender (SPEC-club-calendar) -->
+    <string name="club_title">Vereinskalender</string>
+    <string name="club_all_dates">Alle Termine</string>
+    <string name="club_day_empty">Keine Termine an diesem Tag.</string>
+    <string name="club_empty">Keine Termine.</string>
+    <string name="club_month_prev">Voriger Monat</string>
+    <string name="club_month_next">Nächster Monat</string>
+    <string name="club_game">Spiel</string>
+    <string name="club_game_title">Spiel · %1$s</string>
+    <string name="club_all_day">ganztägig</string>
+    <string name="club_vorstand_only">nur Vorstand</string>
+    <string name="club_new_event">Termin anlegen</string>
+    <string name="club_kind_versammlung">Versammlung</string>
+    <string name="club_kind_sitzung">Sitzung</string>
+    <string name="club_kind_feier">Feier</string>
+    <string name="club_kind_training">Training</string>
+    <string name="club_kind_sonstiges">Sonstiges</string>
+    <string name="club_color_red">Rot</string>
+    <string name="club_color_orange">Orange</string>
+    <string name="club_color_yellow">Gelb</string>
+    <string name="club_color_green">Grün</string>
+    <string name="club_color_teal">Türkis</string>
+    <string name="club_color_blue">Blau</string>
+    <string name="club_color_purple">Lila</string>
+    <string name="club_color_grey">Grau</string>
+    <string name="club_form_edit">Termin bearbeiten</string>
+    <string name="club_form_title">Titel</string>
+    <string name="club_form_kind">Art</string>
+    <string name="club_form_color">Farbe im Kalender</string>
+    <string name="club_form_end_date">Bis (Datum, optional)</string>
+    <string name="club_form_place">Ort / Adresse</string>
+    <string name="club_form_description">Beschreibung</string>
+    <string name="club_form_vorstand_only">Nur für den Vorstand sichtbar</string>
+    <string name="club_form_delete_title">Termin löschen?</string>
+    <string name="club_form_delete_text">Der Termin wird für alle entfernt.</string>
+    <string name="club_form_error_title">Bitte einen Titel eingeben.</string>
+    <string name="club_form_error_date">Bitte ein Datum wählen.</string>
+    <string name="club_form_error_end">Das Ende darf nicht vor dem Beginn liegen.</string>
+    <string name="club_form_error_end_time">Bei mehreren Tagen bitte eine Endzeit wählen.</string>
+    <string name="club_form_error_gone">Der Termin wurde inzwischen gelöscht.</string>
+    <string name="club_edit">Termin bearbeiten</string>
 </resources>
