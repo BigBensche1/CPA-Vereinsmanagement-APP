@@ -23,6 +23,24 @@ export const memberStatusEnum = pgEnum("member_status", ["invited", "active", "d
 export const accessCodeKindEnum = pgEnum("access_code_kind", ["invite", "reset"]);
 export const tokenBookingKindEnum = pgEnum("token_booking_kind", ["spend", "bonus", "correction"]);
 export const financeCategoryTypeEnum = pgEnum("finance_category_type", ["INCOME", "EXPENSE"]);
+export const clubEventKindEnum = pgEnum("club_event_kind", [
+  "VERSAMMLUNG",
+  "SITZUNG",
+  "FEIER",
+  "TRAINING",
+  "SONSTIGES",
+]);
+/** Palette keys for the calendar marker (SPEC-club-calendar); the app maps them to colours. */
+export const clubEventColorEnum = pgEnum("club_event_color", [
+  "RED",
+  "ORANGE",
+  "YELLOW",
+  "GREEN",
+  "TEAL",
+  "BLUE",
+  "PURPLE",
+  "GREY",
+]);
 export const legalDocEnum = pgEnum("legal_doc", ["AGB", "DATENSCHUTZ", "IMPRESSUM"]);
 export const financeAccountEnum = pgEnum("finance_account", ["VEREINSKONTO", "BARKASSE"]);
 export const financeBookingKindEnum = pgEnum("finance_booking_kind", [
@@ -587,4 +605,31 @@ export const legalAcceptances = pgTable(
     acceptedAt: timestamp("accepted_at", { withTimezone: true }).notNull(),
   },
   (t) => [index("legal_acceptances_member_idx").on(t.memberId, t.acceptedAt)],
+);
+
+/** Club dates for the Vereinskalender (SPEC-club-calendar), besides games. */
+export const clubEvents = pgTable(
+  "club_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    title: text("title").notNull(),
+    kind: clubEventKindEnum("kind").notNull(),
+    color: clubEventColorEnum("color").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    allDay: boolean("all_day").notNull().default(false),
+    place: text("place"),
+    description: text("description"),
+    vorstandOnly: boolean("vorstand_only").notNull().default(false),
+    createdBy: uuid("created_by").references(() => members.id, { onDelete: "set null" }),
+    updatedBy: uuid("updated_by").references(() => members.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [
+    index("club_events_starts_at_idx").on(t.startsAt),
+    check("club_events_title_check", sql`char_length(${t.title}) between 1 and 100`),
+    check("club_events_place_check", sql`char_length(${t.place}) <= 200`),
+    check("club_events_description_check", sql`char_length(${t.description}) <= 2000`),
+    check("club_events_ends_after_start_check", sql`${t.endsAt} >= ${t.startsAt}`),
+  ],
 );
