@@ -1,7 +1,7 @@
 # Implementation Plan: Vereinskalender
 
 Spec: [SPEC-club-calendar](../docs/specs/SPEC-club-calendar.md) (APPROVED 2026-12-20)
-Status: APPROVED 2026-12-20 (Benji: "Start")
+Status: DONE 2026-12-22 (all tasks merged 2026-12-20; phone check OK)
 
 ## Overview
 
