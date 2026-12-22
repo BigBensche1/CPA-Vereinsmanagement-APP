@@ -1,6 +1,6 @@
 # Spec: Informationen per role (module `announcements`)
 
-Status: DRAFT 2026-12-22, waiting for Benji's answers (see "Open questions").
+Status: APPROVED 2026-12-22 via Benji's answers (see "Decisions").
 Module `announcements` in [CAPABILITY-MAP.md](CAPABILITY-MAP.md), with to-do 24: the Vorstand chooses, per entry, which roles see it.
 Builds on [SPEC-identity-roles](SPEC-identity-roles.md), [SPEC-app-shell](SPEC-app-shell.md) and [SPEC-guest-role](SPEC-guest-role.md).
 This replaces the unused 2026-12 draft (/mnt/project-files/vereinsapp/SPEC-announcements-draft.md).
@@ -15,16 +15,16 @@ The "Informationen" home tile (today "Bald verfügbar") opens a list of entries.
 1. As a **Mitglied, Kassenwart or Gast**, I open the "Informationen" tile.
    - I see the entries meant for my roles, newest first.
    - Each tile shows the title, date ("DI 22.12.2026"), author and the first lines of the text.
-   - **Pinned** entries stay on top (question 2).
+   - **Pinned** entries stay on top (decision 2).
 2. Tapping an entry shows the full text, and web links in it can be tapped.
-3. The home tile shows how many entries are **new since I last opened the list**, for example a red "2", and new entries are marked in the list (question 3).
+3. The home tile shows how many entries are **new since I last opened the list**, for example a red "2", and new entries are marked in the list (decision 3).
 4. As **Vorstand**, I write an entry with these fields:
    - title
    - text
-   - **who sees it**: one or more of Mitglied, Kassenwart, Vorstand, Gast (question 1)
+   - **who sees it**: one or more of Mitglied, Kassenwart, Vorstand, Gast (decision 1; default "Mitglied")
    - optionally pinned
-   - optionally "anzeigen bis" (question 4)
-5. As **Vorstand**, I edit and delete entries (question 5). An edited entry shows "bearbeitet".
+   - **"anzeigen bis" date, required** (decision 4)
+5. As **Vorstand**, I edit and delete every entry, also those of other Vorstand members (decision 5). An edited entry shows "bearbeitet".
 6. As **Vorstand**, I always see all entries, each with a small label of its audience (for example "Mitglieder + Gast").
 
 ### Rules
@@ -33,11 +33,11 @@ The "Informationen" home tile (today "Bald verfügbar") opens a list of entries.
   - Every member holds the Mitglied role, so the "Mitglied" audience reaches all members, including Kassenwart and Vorstand.
   - "Kassenwart" alone reaches only Kassenwarte (plus the Vorstand).
 - **Gast** gets the new permission `announcements.read`, so guests see the tile, but only entries that include Gast.
-- **Limits**: title 1–100 characters, text 1–4000 characters, plain text with line breaks, at least one role. The server checks all of these.
+- **Limits**: title 1–100 characters, text 1–4000 characters, plain text with line breaks, at least one role, "anzeigen bis" required and in the future when saved. The server checks all of these.
 - **Order**: pinned first (the newest pinned on top), then newest first. 20 entries per page.
 - **New count**: the server stores when each user last opened the list. "New" means visible to me, created after that time, and not written by me. Opening the list resets the count.
-- **Expiry** (if question 4 is yes): after the "anzeigen bis" date the entry is hidden from everyone except the Vorstand.
-- **Push** for new entries comes later with the `notifications` module. Pictures and links to a game also come later.
+- **Expiry**: every entry has an "anzeigen bis" date (end of that day, Vienna time). After it the entry is hidden from everyone except the Vorstand, who sees it greyed out under "Abgelaufen" and can extend it. Pinned entries expire too.
+- **Next, right after this module** (decision 6): pictures (flyers), links to a game, push on a new entry. Not part of this spec.
 
 ## Tech stack and commands
 
@@ -60,7 +60,7 @@ Unchanged: Hono + Drizzle + Neon, Kotlin + Compose. No new dependencies.
 
 ```
 announcements      id uuid PK, title (1..100), body (1..4000), audience role[] NOT NULL (≥1, from MITGLIED/KASSENWART/VORSTAND/GAST),
-                   pinned bool default false, visible_until timestamptz NULL, created_by FK members (set null),
+                   pinned bool default false, visible_until timestamptz NOT NULL, created_by FK members (set null),
                    created_at, updated_at, edited_at NULL
 announcement_seen  member_id PK FK members (cascade), seen_at timestamptz
 ```
@@ -106,11 +106,11 @@ announcement_seen  member_id PK FK members (cascade), seen_at timestamptz
 3. The new-count badge is correct.
 4. CI is green, and the screenshots show the screens in the CPA look.
 
-## Open questions
+## Decisions (Benji, 2026-12-22)
 
-1. **Audience choice**: is a free pick of roles (Mitglied, Kassenwart, Vorstand, Gast) right, and should the default for a new entry be "Mitglied" (all members, no guests)?
-2. **Pinning**: may the Vorstand pin entries to the top? (I assume yes.)
-3. **New badge**: show the number of new entries on the home tile? (I assume yes.)
-4. **Expiry**: an optional "anzeigen bis" date? (I assume yes, optional.)
-5. **Editing**: may every Vorstand member edit and delete every entry, or only their own? (I assume every one.)
-6. **Later, not now**: pictures (flyers), links to a game, push on a new entry. OK to leave these for later?
+1. Audience: free pick of Mitglied, Kassenwart, Vorstand, Gast; a new entry defaults to "Mitglied".
+2. The Vorstand may pin entries to the top.
+3. The number of new entries shows on the Informationen tile on the home screen.
+4. "Anzeigen bis" is required on every entry.
+5. Every Vorstand member may edit and delete every entry.
+6. Pictures, links to a game and push on a new entry come next, as follow-ups after this module.
