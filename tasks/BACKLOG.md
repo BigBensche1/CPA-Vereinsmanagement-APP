@@ -7,7 +7,7 @@ One overview of what is still open. Details live in the linked to-do files and s
 
 ## Open features
 - Push notifications (capability map, planned for v1): no spec yet.
-- "Informationen" per role (to-do 24): no spec yet. (Gast role, AGBs/legal and the game-day lock are done; the Vorstand still has to publish the AGB texts.)
+- "Informationen" per role (to-do 24): SPEC-announcements, plan-announcements.md; next after it: pictures, game links, push for posts. (Gast role, AGBs/legal and the game-day lock are done; the Vorstand still has to publish the AGB texts.)
 - New token earning logic and token packages: tasks/todo-cpa-tokens.md (rule still to be defined by Benji).
 - Packing list for the Vorstand (several items for one member, story 7): SPEC-game-day-payments.
 - Pictures for stock items (Vercel Blob): SPEC-inventory.
