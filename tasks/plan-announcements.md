@@ -1,7 +1,7 @@
 # Implementation Plan: Informationen per role
 
 Spec: [SPEC-announcements](../docs/specs/SPEC-announcements.md) (APPROVED 2026-12-22)
-Status: DRAFT, waiting for Benji's approval
+Status: APPROVED 2026-12-22 (Benji: "Start")
 
 ## Overview
 
