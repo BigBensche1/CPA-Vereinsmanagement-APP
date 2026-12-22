@@ -52,7 +52,13 @@ const MITGLIED: Permission[] = [
  * Gast (SPEC-guest-role): games, own sign-up and own reservations only. No `calendar.help` (game
  * roles, day-PIN hand-outs), no Bestand list, hours, tokens or member lists.
  */
-const GAST: Permission[] = ["profile.own", "calendar.read", "inventory.reserve", "legal.read"];
+const GAST: Permission[] = [
+  "profile.own",
+  "calendar.read",
+  "inventory.reserve",
+  "legal.read",
+  "announcements.read",
+];
 
 /** Single source of truth for role → permission mapping (SPEC-identity-roles, "Roles and permissions"). */
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {

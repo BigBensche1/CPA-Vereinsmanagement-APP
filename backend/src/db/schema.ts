@@ -633,3 +633,36 @@ export const clubEvents = pgTable(
     check("club_events_ends_after_start_check", sql`${t.endsAt} >= ${t.startsAt}`),
   ],
 );
+
+/**
+ * Informationen (SPEC-announcements): posts by the Vorstand, each visible to the chosen roles
+ * until `visible_until` (a Vienna calendar day, inclusive).
+ */
+export const announcements = pgTable(
+  "announcements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    audience: roleEnum("audience").array().notNull(),
+    pinned: boolean("pinned").notNull().default(false),
+    visibleUntil: date("visible_until", { mode: "string" }).notNull(),
+    createdBy: uuid("created_by").references(() => members.id, { onDelete: "set null" }),
+    editedAt: timestamp("edited_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index("announcements_created_at_idx").on(t.createdAt),
+    check("announcements_title_check", sql`char_length(${t.title}) between 1 and 100`),
+    check("announcements_body_check", sql`char_length(${t.body}) between 1 and 4000`),
+    check("announcements_audience_check", sql`cardinality(${t.audience}) >= 1`),
+  ],
+);
+
+/** When each member last opened the Informationen list (for the "new" count). */
+export const announcementSeen = pgTable("announcement_seen", {
+  memberId: uuid("member_id")
+    .primaryKey()
+    .references(() => members.id, { onDelete: "cascade" }),
+  seenAt: timestamp("seen_at", { withTimezone: true }).notNull(),
+});
