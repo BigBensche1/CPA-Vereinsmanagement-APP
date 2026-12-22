@@ -1,6 +1,6 @@
 # Spec: iOS version of the app (module `ios`)
 
-Status: DRAFT 2026-12-22 (capability map decision 22). Open questions at the end.
+Status: DRAFT 2026-12-22 (capability map decision 22). Decision 1: option A, Compose Multiplatform (Benji, 2026-12-22). Questions 2–5 still open.
 
 ## Objective
 
