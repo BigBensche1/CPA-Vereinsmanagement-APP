@@ -12,7 +12,8 @@ One overview of what is still open. Details live in the linked to-do files and s
 - Packing list for the Vorstand (several items for one member, story 7): SPEC-game-day-payments.
 - Pictures for stock items (Vercel Blob): SPEC-inventory.
 - Sign-up for Vereinskalender dates: tasks/todo-club-calendar.md. Share a game as image, public web page with sign-ups: SPEC-calendar / capability map.
-- iOS compatibility check: capability map decision 22.
+- Android home screen widget for the app (Benji 2026-12-22): no spec yet; what it shows is still open (e.g. next game, token balance, next club date).
+- iOS version: PARKED, see SPEC-ios (option A Compose Multiplatform chosen; Apple account, Mac and distribution still open).
 
 ## Release and tech
 - Release-signed APK and release check: tasks/todo.md T11 (today's APK is debug-signed).
