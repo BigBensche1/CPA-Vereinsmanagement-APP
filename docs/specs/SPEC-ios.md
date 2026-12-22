@@ -1,6 +1,6 @@
 # Spec: iOS version of the app (module `ios`)
 
-Status: DRAFT 2026-12-22 (capability map decision 22). Decision 1: option A, Compose Multiplatform (Benji, 2026-12-22). Questions 2–5 still open.
+Status: PARKED 2026-12-22. Benji chose option A (Compose Multiplatform), then decided to stay Android-only for now and do iOS later. Questions 2–5 are still open for when it resumes.
 
 ## Objective
 
