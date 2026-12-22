@@ -682,4 +682,20 @@
     <string name="info_audience_vorstand">Vorstand</string>
     <string name="info_audience_gast">Gäste</string>
     <string name="info_new_post">Neue Information</string>
+    <string name="info_edit">Bearbeiten</string>
+    <string name="info_form_edit">Information bearbeiten</string>
+    <string name="info_form_title">Titel</string>
+    <string name="info_form_body">Text</string>
+    <string name="info_form_audience">Wer sieht das?</string>
+    <string name="info_form_pinned">Oben anheften</string>
+    <string name="info_form_until">Anzeigen bis</string>
+    <string name="info_form_error_title">Bitte einen Titel eingeben.</string>
+    <string name="info_form_error_body">Bitte einen Text eingeben.</string>
+    <string name="info_form_error_audience">Bitte mindestens eine Rolle wählen.</string>
+    <string name="info_form_error_until">Bitte „Anzeigen bis“ wählen.</string>
+    <string name="info_form_error_past">„Anzeigen bis“ darf nicht in der Vergangenheit liegen.</string>
+    <string name="info_form_error_invalid">Bitte die Eingaben prüfen.</string>
+    <string name="info_form_error_gone">Diese Information gibt es nicht mehr.</string>
+    <string name="info_form_delete_title">Information löschen?</string>
+    <string name="info_form_delete_text">Die Information wird für alle entfernt. Das lässt sich nicht rückgängig machen.</string>
 </resources>

@@ -18,6 +18,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import de.cpa.verein.R
 import de.cpa.verein.core.network.ActivityDto
 import de.cpa.verein.core.network.AgendaItemDto
+import de.cpa.verein.core.network.AnnouncementDto
 import de.cpa.verein.core.network.BookingDto
 import de.cpa.verein.core.network.CategoryDto
 import de.cpa.verein.core.network.ClubEventDto
@@ -66,6 +67,12 @@ import de.cpa.verein.core.network.TokenBalancesDto
 import de.cpa.verein.core.network.TokenMemberDto
 import de.cpa.verein.core.network.TokenOverviewDto
 import de.cpa.verein.core.network.TokenTotalsDto
+import de.cpa.verein.feature.announcements.AnnouncementDetailContent
+import de.cpa.verein.feature.announcements.AnnouncementFormContent
+import de.cpa.verein.feature.announcements.AnnouncementFormUiState
+import de.cpa.verein.feature.announcements.AnnouncementInput
+import de.cpa.verein.feature.announcements.AnnouncementsContent
+import de.cpa.verein.feature.announcements.AnnouncementsUiState
 import de.cpa.verein.feature.auth.LoginContent
 import de.cpa.verein.feature.auth.LoginUiState
 import de.cpa.verein.feature.auth.RedeemContent
@@ -1498,6 +1505,85 @@ class ScreenshotTest {
                         isEdit = true,
                         input = ClubEventInput.from(sampleEvent).withKind(ClubKind.VERSAMMLUNG),
                     ),
+                onBack = {},
+                onChange = {},
+                onSave = {},
+                onDelete = {},
+            )
+        }
+
+    private val samplePosts =
+        listOf(
+            AnnouncementDto(
+                id = "p1",
+                title = "Neue Platzregeln",
+                body =
+                    "Ab Jänner gilt auf allen Feldern Augenschutz ab dem Parkplatz. " +
+                        "Details: https://cpa.example/regeln",
+                audience = listOf("MITGLIED", "GAST"),
+                pinned = true,
+                visibleUntil = "2027-01-31",
+                authorName = "Benji",
+                createdAt = "2026-12-20T18:00:00Z",
+            ),
+            AnnouncementDto(
+                id = "p2",
+                title = "Weihnachtsfeier",
+                body = "Wir treffen uns am 27.12. ab 18 Uhr im Vereinslokal. Bitte bis 24.12. zusagen.",
+                audience = listOf("MITGLIED"),
+                visibleUntil = "2026-12-27",
+                authorName = "Benji",
+                createdAt = "2026-12-22T09:00:00Z",
+                isNew = true,
+            ),
+            AnnouncementDto(
+                id = "p3",
+                title = "Kassaprüfung",
+                body = "Belege bitte bis Monatsende abgeben.",
+                audience = listOf("KASSENWART"),
+                visibleUntil = "2026-12-15",
+                authorName = "Benji",
+                createdAt = "2026-12-01T09:00:00Z",
+                expired = true,
+            ),
+        )
+
+    @Test
+    fun homeWithNewAnnouncements() =
+        shoot("64-start-informationen") {
+            HomeContent(me = me, onOpen = {}, tokens = TokenChipState(25, {}), newAnnouncements = 2)
+        }
+
+    @Test
+    fun announcements() =
+        shoot("65-informationen") {
+            AnnouncementsContent(
+                state = AnnouncementsUiState(items = samplePosts),
+                onBack = {},
+                onRetry = {},
+                onLoadMore = {},
+                onOpen = {},
+                showAudience = true,
+                onNewPost = {},
+            )
+        }
+
+    @Test
+    fun announcement() =
+        shoot("66-information") {
+            AnnouncementDetailContent(
+                state = LoadUiState(data = samplePosts.first()),
+                onBack = {},
+                onRetry = {},
+                showAudience = true,
+            )
+        }
+
+    @Test
+    fun announcementForm() =
+        shoot("67-information-formular") {
+            AnnouncementFormContent(
+                state = AnnouncementFormUiState(isEdit = true, input = AnnouncementInput.from(samplePosts.first())),
                 onBack = {},
                 onChange = {},
                 onSave = {},
