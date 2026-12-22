@@ -6,6 +6,7 @@ import { handleError } from "./errors.js";
 import { meRoutes } from "./members/me.js";
 import { guestCodeRoutes } from "./members/guest-codes.js";
 import { memberRoutes } from "./members/routes.js";
+import { announcementRoutes } from "./announcements/routes.js";
 import { agendaRoutes, clubEventRoutes } from "./calendar/events.js";
 import { fieldRoutes } from "./calendar/fields.js";
 import { gameRoutes } from "./calendar/games.js";
@@ -82,6 +83,7 @@ export function createApp(db: Db, config: Partial<AppConfig> & Pick<AppConfig, "
   app.route("/calendar/members", pickerMemberRoutes);
   app.route("/calendar/events", clubEventRoutes); // SPEC-club-calendar
   app.route("/calendar/agenda", agendaRoutes);
+  app.route("/announcements", announcementRoutes); // SPEC-announcements
   app.route("/calendar/games", signupRoutes); // /calendar/games/:id/signup // /time/overview, /time/members/:id/entries
 
   app.route("/inventory/categories", categoryRoutes);

@@ -2,7 +2,7 @@
 
 Plan: [plan-announcements.md](plan-announcements.md)
 
-- [ ] T1 Backend: announcements + seen tables (migration 0017), CRUD, per-role visibility, unread count, Gast gets announcements.read
+- [x] T1 Backend: announcements + seen tables (migration 0017), CRUD, per-role visibility, unread count, Gast gets announcements.read
 - [ ] T2 App: list, detail, home tile badge
 - [ ] T3 App: Vorstand form (audience, pin, required "anzeigen bis"), edit/delete
 - [ ] Checkpoint: Complete (CI UI-test run on the top branch, then Benji's phone check)

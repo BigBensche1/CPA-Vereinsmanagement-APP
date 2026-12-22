@@ -130,6 +130,7 @@ describe("Gast role", () => {
     expect(me.permissions).toEqual([
       "profile.own",
       "calendar.read",
+      "announcements.read",
       "inventory.reserve",
       "legal.read",
     ]);
