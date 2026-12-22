@@ -1,6 +1,6 @@
 # Spec: Vereinskalender (club dates)
 
-Status: APPROVED 2026-12-20 via Benji's answers (see "Decisions")
+Status: DONE 2026-12-22 (merged 2026-12-20 in PRs 109–112; phone check OK). Approved 2026-12-20 via Benji's answers (see "Decisions")
 Module `club-calendar` in [CAPABILITY-MAP.md](CAPABILITY-MAP.md), decision 21. Builds on [SPEC-calendar](SPEC-calendar.md) (decision 5: club dates get their own calendar, games are shown there marked with the CPA symbol).
 
 ## Objective
