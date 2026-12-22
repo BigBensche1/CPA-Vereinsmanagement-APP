@@ -34,6 +34,11 @@ import de.cpa.verein.core.auth.AuthGateway
 import de.cpa.verein.core.auth.SessionManager
 import de.cpa.verein.core.auth.SessionState
 import de.cpa.verein.core.network.AgendaItemDto
+import de.cpa.verein.feature.announcements.AnnouncementDetailScreen
+import de.cpa.verein.feature.announcements.AnnouncementRoute
+import de.cpa.verein.feature.announcements.AnnouncementsRoute
+import de.cpa.verein.feature.announcements.AnnouncementsScreen
+import de.cpa.verein.feature.announcements.UnreadAnnouncementsViewModel
 import de.cpa.verein.feature.auth.LoginScreen
 import de.cpa.verein.feature.auth.RedeemScreen
 import de.cpa.verein.feature.calendar.ClubCalendarRoute
@@ -209,13 +214,24 @@ private fun LoggedInNavigation(
                 } else {
                     null
                 }
+            val newAnnouncements =
+                if (session.can("announcements.read")) {
+                    val unreadViewModel: UnreadAnnouncementsViewModel = hiltViewModel()
+                    val count by unreadViewModel.count.collectAsStateWithLifecycle()
+                    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { unreadViewModel.reload() }
+                    count
+                } else {
+                    0
+                }
             HomeContent(
                 me = session.me,
                 tokens = tokens,
                 calendar = calendar,
+                newAnnouncements = newAnnouncements,
                 onOpen = { destination ->
                     when (destination) {
                         HomeDestination.CALENDAR -> nav.navigate(GameCalendarRoute)
+                        HomeDestination.ANNOUNCEMENTS -> nav.navigate(AnnouncementsRoute)
                         HomeDestination.TIME -> nav.navigate(TimeRoute)
                         HomeDestination.INVENTORY -> nav.navigate(StockListRoute)
                         HomeDestination.FINANCE -> nav.navigate(FinancesRoute)
@@ -225,6 +241,25 @@ private fun LoggedInNavigation(
                     }
                 },
             )
+        }
+        composable<AnnouncementsRoute> {
+            if (session.can("announcements.read")) {
+                AnnouncementsScreen(
+                    onBack = { nav.popBackStack() },
+                    onOpen = { nav.navigate(AnnouncementRoute(it.id)) },
+                    tokens = tokens,
+                    showAudience = session.can("announcements.write"),
+                )
+            }
+        }
+        composable<AnnouncementRoute> {
+            if (session.can("announcements.read")) {
+                AnnouncementDetailScreen(
+                    onBack = { nav.popBackStack() },
+                    tokens = tokens,
+                    showAudience = session.can("announcements.write"),
+                )
+            }
         }
         composable<ClubCalendarRoute> {
             if (session.can("club.read")) {

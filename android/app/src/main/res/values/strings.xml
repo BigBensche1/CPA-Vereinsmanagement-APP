@@ -662,4 +662,24 @@
     <string name="club_form_error_end_time">Bei mehreren Tagen bitte eine Endzeit wählen.</string>
     <string name="club_form_error_gone">Der Termin wurde inzwischen gelöscht.</string>
     <string name="club_edit">Termin bearbeiten</string>
+    <!-- Informationen (SPEC-announcements) -->
+    <string name="info_title">Informationen</string>
+    <string name="info_empty">Keine Informationen vorhanden.</string>
+    <string name="info_new">Neu</string>
+    <string name="info_pinned">Angeheftet</string>
+    <string name="info_edited">bearbeitet</string>
+    <string name="info_expired_header">Abgelaufen</string>
+    <string name="info_more">Mehr laden</string>
+    <string name="info_by">von %1$s</string>
+    <string name="info_until">Anzeigen bis %1$s</string>
+    <string name="info_for">Für: %1$s</string>
+    <plurals name="info_badge_cd">
+        <item quantity="one">%1$d neue Information</item>
+        <item quantity="other">%1$d neue Informationen</item>
+    </plurals>
+    <string name="info_audience_mitglied">Mitglieder</string>
+    <string name="info_audience_kassenwart">Kassenwart</string>
+    <string name="info_audience_vorstand">Vorstand</string>
+    <string name="info_audience_gast">Gäste</string>
+    <string name="info_new_post">Neue Information</string>
 </resources>

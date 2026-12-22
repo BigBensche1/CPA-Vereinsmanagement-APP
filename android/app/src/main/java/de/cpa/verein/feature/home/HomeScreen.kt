@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.cpa.verein.R
@@ -29,6 +30,8 @@ fun HomeContent(
     onOpen: (HomeDestination) -> Unit,
     tokens: TokenChipState? = null,
     calendar: MonthCalendarUi? = null,
+    /** New Informationen, shown as a red count on that tile (SPEC-announcements decision 3). */
+    newAnnouncements: Int = 0,
 ) {
     val roleNames =
         me.roles.map { role ->
@@ -75,6 +78,13 @@ fun HomeContent(
                     icon = tile.icon,
                     onClick = tile.destination?.let { destination -> { onOpen(destination) } },
                     modifier = Modifier.testTag("tile_${tile.id}"),
+                    badge = if (tile.destination == HomeDestination.ANNOUNCEMENTS) newAnnouncements else 0,
+                    badgeDescription =
+                        pluralStringResource(
+                            R.plurals.info_badge_cd,
+                            newAnnouncements,
+                            newAnnouncements,
+                        ),
                 )
             }
         }
