@@ -35,6 +35,8 @@ import de.cpa.verein.core.auth.SessionManager
 import de.cpa.verein.core.auth.SessionState
 import de.cpa.verein.core.network.AgendaItemDto
 import de.cpa.verein.feature.announcements.AnnouncementDetailScreen
+import de.cpa.verein.feature.announcements.AnnouncementFormRoute
+import de.cpa.verein.feature.announcements.AnnouncementFormScreen
 import de.cpa.verein.feature.announcements.AnnouncementRoute
 import de.cpa.verein.feature.announcements.AnnouncementsRoute
 import de.cpa.verein.feature.announcements.AnnouncementsScreen
@@ -249,6 +251,8 @@ private fun LoggedInNavigation(
                     onOpen = { nav.navigate(AnnouncementRoute(it.id)) },
                     tokens = tokens,
                     showAudience = session.can("announcements.write"),
+                    onNewPost =
+                        if (session.can("announcements.write")) ({ nav.navigate(AnnouncementFormRoute()) }) else null,
                 )
             }
         }
@@ -258,6 +262,27 @@ private fun LoggedInNavigation(
                     onBack = { nav.popBackStack() },
                     tokens = tokens,
                     showAudience = session.can("announcements.write"),
+                    actions = { post ->
+                        if (session.can("announcements.write")) {
+                            IconButton(
+                                onClick = { nav.navigate(AnnouncementFormRoute(post.id)) },
+                                modifier = Modifier.testTag("info_edit"),
+                            ) { Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.info_edit)) }
+                        }
+                    },
+                )
+            }
+        }
+        composable<AnnouncementFormRoute> {
+            if (session.can("announcements.write")) {
+                AnnouncementFormScreen(
+                    onBack = { nav.popBackStack() },
+                    // Form and the deleted post's detail both go.
+                    onDeleted = {
+                        nav.popBackStack()
+                        nav.popBackStack()
+                    },
+                    tokens = tokens,
                 )
             }
         }
