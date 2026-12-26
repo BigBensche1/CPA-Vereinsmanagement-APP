@@ -149,6 +149,10 @@ object ApiModule {
 
     @Provides
     @Singleton
+    fun announcementsApi(retrofit: Retrofit): AnnouncementsApi = retrofit.create(AnnouncementsApi::class.java)
+
+    @Provides
+    @Singleton
     fun authGateway(
         api: AuthApi,
         tokenStore: TokenStore,

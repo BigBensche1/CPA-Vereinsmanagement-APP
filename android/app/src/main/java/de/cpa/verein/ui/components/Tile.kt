@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,6 +30,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,6 +72,9 @@ fun Tile(
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    /** Red count in the top corner (e.g. new Informationen); hidden when 0. */
+    badge: Int = 0,
+    badgeDescription: String? = null,
 ) {
     val enabled = onClick != null
     Surface(
@@ -113,9 +119,38 @@ fun Tile(
                     )
                 }
             }
+            if (badge > 0 && enabled) {
+                TileBadge(badge, badgeDescription, Modifier.align(Alignment.TopEnd).padding(12.dp))
+            }
         }
     }
 }
+
+/** Red circle with a count, "99+" above 99. */
+@Composable
+private fun TileBadge(
+    count: Int,
+    description: String?,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier
+            .sizeIn(minWidth = 24.dp, minHeight = 24.dp)
+            .background(MaterialTheme.colorScheme.brand, CircleShape)
+            .padding(horizontal = 6.dp)
+            .semantics { if (description != null) contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            if (count > MAX_BADGE) "$MAX_BADGE+" else "$count",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.testTag("tile_badge"),
+        )
+    }
+}
+
+private const val MAX_BADGE = 99
 
 /** 2-column tile grid with the CPA spacing (8 dp gaps, 16 dp screen padding). */
 @Composable
