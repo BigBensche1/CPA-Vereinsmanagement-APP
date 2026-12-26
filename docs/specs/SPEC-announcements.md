@@ -36,7 +36,7 @@ The "Informationen" home tile (today "Bald verfügbar") opens a list of entries.
 - **Limits**: title 1–100 characters, text 1–4000 characters, plain text with line breaks, at least one role, "anzeigen bis" required and in the future when saved. The server checks all of these.
 - **Order**: pinned first (the newest pinned on top), then newest first. 20 entries per page.
 - **New count**: the server stores when each user last opened the list. "New" means visible to me, created after that time, and not written by me. Opening the list resets the count.
-- **Expiry**: every entry has an "anzeigen bis" date (end of that day, Vienna time). After it the entry is hidden from everyone except the Vorstand, who sees it greyed out under "Abgelaufen" and can extend it. Pinned entries expire too.
+- **Expiry**: every entry has an "anzeigen bis" date (a Vienna calendar day, visible through the end of that day). After it the entry is hidden from everyone except the Vorstand, who sees it greyed out under "Abgelaufen" and can extend it. Pinned entries expire too.
 - **Next, right after this module** (decision 6): pictures (flyers), links to a game, push on a new entry. Not part of this spec.
 
 ## Tech stack and commands
@@ -60,7 +60,7 @@ Unchanged: Hono + Drizzle + Neon, Kotlin + Compose. No new dependencies.
 
 ```
 announcements      id uuid PK, title (1..100), body (1..4000), audience role[] NOT NULL (≥1, from MITGLIED/KASSENWART/VORSTAND/GAST),
-                   pinned bool default false, visible_until timestamptz NOT NULL, created_by FK members (set null),
+                   pinned bool default false, visible_until date NOT NULL (Vienna day, inclusive), created_by FK members (set null),
                    created_at, updated_at, edited_at NULL
 announcement_seen  member_id PK FK members (cascade), seen_at timestamptz
 ```
@@ -69,7 +69,8 @@ announcement_seen  member_id PK FK members (cascade), seen_at timestamptz
 
 | Method and path | Permission | Purpose |
 |---|---|---|
-| `GET /announcements?cursor=` | announcements.read | Page of entries visible to me, with author name and `isNew`. Also sets my `seen_at`. |
+| `GET /announcements?page=` | announcements.read | Page of 20 entries visible to me, with author name, `isNew`, `expired`, and `nextPage` |
+| `POST /announcements/seen` | announcements.read | Sets my `seen_at` (the app calls it after showing the list) |
 | `GET /announcements/unread-count` | announcements.read | `{count}` for the badge |
 | `GET /announcements/:id` | announcements.read | One entry; 404 if it isn't visible to me |
 | `POST /announcements`, `PATCH`/`DELETE /announcements/:id` | announcements.write (Vorstand) | Write, edit (sets `edited_at`), delete |

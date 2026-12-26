@@ -23,7 +23,7 @@ const SPEC_TABLE: Record<Permission, Role[]> = {
   "calendar.read": ["MITGLIED", "KASSENWART", "VORSTAND", "GAST"],
   "calendar.help": ["MITGLIED", "KASSENWART", "VORSTAND"],
   "calendar.write": ["VORSTAND"],
-  "announcements.read": ["MITGLIED", "KASSENWART", "VORSTAND"],
+  "announcements.read": ["MITGLIED", "KASSENWART", "VORSTAND", "GAST"],
   "announcements.write": ["VORSTAND"],
   "helpbox.submit": ["MITGLIED", "KASSENWART", "VORSTAND"],
   "helpbox.review": ["VORSTAND"],

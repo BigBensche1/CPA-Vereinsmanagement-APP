@@ -32,7 +32,7 @@ Every member always has `MITGLIED`. `KASSENWART` and `VORSTAND` are added on top
 | `tokens.all.read`, `tokens.spend.write` (all balances, book spends; added by SPEC-cpa-tokens) | | ✓ | ✓ | |
 | `tokens.all.write` (bonus, correction, cancel any booking; added by SPEC-cpa-tokens) | | | ✓ | |
 | `calendar.read` | ✓ | ✓ | ✓ | ✓ |
-| `announcements.read` | ✓ | ✓ | ✓ | |
+| `announcements.read` | ✓ | ✓ | ✓ | ✓ (only posts for Gast, SPEC-announcements) |
 | `calendar.help` (edit game roles, day-PIN hand-outs; added by SPEC-guest-role) | ✓ | ✓ | ✓ | |
 | `calendar.write`, `announcements.write` | | | ✓ | |
 | `helpbox.submit` (and read own requests) | ✓ | ✓ | ✓ | |

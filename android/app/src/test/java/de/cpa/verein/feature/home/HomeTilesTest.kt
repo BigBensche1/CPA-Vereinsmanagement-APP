@@ -19,7 +19,7 @@ class HomeTilesTest {
             "inventory.read",
             "inventory.reserve",
         )
-    private val gast = setOf("profile.own", "calendar.read", "inventory.reserve")
+    private val gast = setOf("profile.own", "calendar.read", "inventory.reserve", "announcements.read")
     private val kassenwart = mitglied + setOf("finance.read", "finance.write")
     private val vorstand =
         mitglied +
@@ -38,13 +38,13 @@ class HomeTilesTest {
 
     @Test
     fun mitgliedSeesSixTiles() {
-        assertEquals(listOf("calendar", "time", "inventory", "profile", "announcements", "helpbox"), ids(mitglied))
+        assertEquals(listOf("calendar", "announcements", "time", "inventory", "profile", "helpbox"), ids(mitglied))
     }
 
     @Test
     fun kassenwartAlsoSeesFinance() {
         assertEquals(
-            listOf("calendar", "time", "inventory", "finance", "profile", "announcements", "helpbox"),
+            listOf("calendar", "announcements", "time", "inventory", "finance", "profile", "helpbox"),
             ids(kassenwart),
         )
     }
@@ -56,8 +56,8 @@ class HomeTilesTest {
     }
 
     @Test
-    fun gastSeesGamesOwnGearAndProfileOnly() {
-        assertEquals(listOf("calendar", "my_gear", "profile"), ids(gast))
+    fun gastSeesGamesInformationenOwnGearAndProfileOnly() {
+        assertEquals(listOf("calendar", "announcements", "my_gear", "profile"), ids(gast))
     }
 
     @Test
@@ -84,7 +84,7 @@ class HomeTilesTest {
     @Test
     fun onlyBuiltModulesCanBeOpened() {
         assertEquals(
-            listOf("calendar", "time", "inventory", "my_gear", "finance", "members", "profile"),
+            listOf("calendar", "announcements", "time", "inventory", "my_gear", "finance", "members", "profile"),
             HOME_TILES.filter { it.destination != null }.map { it.id },
         )
     }

@@ -33,10 +33,15 @@ class HomeScreenTest {
     private fun show(
         roles: List<String>,
         permissions: List<String>,
+        newAnnouncements: Int = 0,
         onOpen: (HomeDestination) -> Unit = {},
     ) = compose.setContent {
         CpaVereinTheme {
-            HomeContent(MeResponse("1", "anna@cpa.example", "Anna", roles, permissions), onOpen = onOpen)
+            HomeContent(
+                MeResponse("1", "anna@cpa.example", "Anna", roles, permissions),
+                onOpen = onOpen,
+                newAnnouncements = newAnnouncements,
+            )
         }
     }
 
@@ -81,8 +86,24 @@ class HomeScreenTest {
     fun dimmedTile_doesNothingOnTap() {
         val opened = mutableListOf<HomeDestination>()
         show(listOf("MITGLIED"), mitglied) { opened += it }
-        compose.onNodeWithTag("tile_announcements").performClick()
+        scrollTo("tile_helpbox")
+        compose.onNodeWithTag("tile_helpbox").performClick()
         assertEquals(emptyList<HomeDestination>(), opened)
+    }
+
+    @Test
+    fun informationenTile_showsNewCountAndOpens() {
+        val opened = mutableListOf<HomeDestination>()
+        show(listOf("MITGLIED"), mitglied, newAnnouncements = 3) { opened += it }
+        compose.onNodeWithTag("tile_badge", useUnmergedTree = true).assertIsDisplayed().assertTextContains("3")
+        compose.onNodeWithTag("tile_announcements").performClick()
+        assertEquals(listOf(HomeDestination.ANNOUNCEMENTS), opened)
+    }
+
+    @Test
+    fun informationenTile_noBadgeWithoutNews() {
+        show(listOf("MITGLIED"), mitglied)
+        compose.onNodeWithTag("tile_badge", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
