@@ -1,7 +1,10 @@
 package de.cpa.verein.feature.time
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,6 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -29,12 +35,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.cpa.verein.R
 import de.cpa.verein.core.network.ActivityDto
 import de.cpa.verein.ui.components.CpaActionMenu
+import de.cpa.verein.ui.components.CpaFilterChip
 import de.cpa.verein.ui.components.CpaListTile
 import de.cpa.verein.ui.components.CpaScaffold
 import de.cpa.verein.ui.components.LoadingState
@@ -54,6 +62,7 @@ fun ActivitiesScreen(
         onBack = onBack,
         onAdd = viewModel::add,
         onEdit = viewModel::edit,
+        onSetRecruitPoints = viewModel::setRecruitPoints,
         onSetActive = viewModel::setActive,
         onMove = viewModel::move,
         onDelete = viewModel::delete,
@@ -61,20 +70,25 @@ fun ActivitiesScreen(
     )
 }
 
-/** "Tätigkeiten": add, rename, reorder, (de)activate and delete the activities members pick from. */
+/**
+ * "Tätigkeiten": add, rename, reorder, (de)activate and delete the activities members pick from,
+ * and set up the points each one earns (SPEC-token-points).
+ */
 @Composable
 fun ActivitiesContent(
     state: ActivitiesUiState,
     onBack: () -> Unit,
-    onAdd: (name: String, noteRequired: Boolean) -> Boolean,
-    onEdit: (ActivityDto, String, Boolean) -> Boolean,
+    onAdd: (ActivityForm) -> Boolean,
+    onEdit: (ActivityDto, ActivityForm) -> Boolean,
     onSetActive: (ActivityDto, Boolean) -> Unit,
     onMove: (ActivityDto, Int) -> Unit,
     onDelete: (ActivityDto) -> Unit,
+    onSetRecruitPoints: (String) -> Boolean = { true },
     tokens: TokenChipState? = null,
 ) {
     var adding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<ActivityDto?>(null) }
+    var editingRecruit by remember { mutableStateOf(false) }
 
     CpaScaffold(
         title = stringResource(R.string.time_activities_title),
@@ -119,6 +133,16 @@ fun ActivitiesContent(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                    state.recruitPointsMilli?.let { milli ->
+                        item(key = "recruit") {
+                            CpaListTile(
+                                title = stringResource(R.string.activities_recruit_title),
+                                subtitle = pointsLabel(milli),
+                                onClick = if (!state.busy) ({ editingRecruit = true }) else null,
+                                modifier = Modifier.testTag("activities_recruit"),
+                            )
+                        }
+                    }
                     itemsIndexed(state.activities, key = { _, a -> a.id }) { index, activity ->
                         ActivityTile(
                             activity = activity,
@@ -139,22 +163,58 @@ fun ActivitiesContent(
     if (adding) {
         ActivityDialog(
             title = stringResource(R.string.activities_new),
-            initialName = "",
-            initialNoteRequired = false,
+            initial = ActivityForm(""),
+            error = state.error,
             onDismiss = { adding = false },
-            onSave = { name, note -> if (onAdd(name, note)) adding = false },
+            onSave = { if (onAdd(it)) adding = false },
         )
     }
     editing?.let { activity ->
         ActivityDialog(
             title = stringResource(R.string.activities_edit),
-            initialName = activity.name,
-            initialNoteRequired = activity.noteRequired,
+            initial = ActivityForm.of(activity),
+            error = state.error,
             onDismiss = { editing = null },
-            onSave = { name, note -> if (onEdit(activity, name, note)) editing = null },
+            onSave = { if (onEdit(activity, it)) editing = null },
+        )
+    }
+    if (editingRecruit) {
+        RecruitPointsDialog(
+            initial = state.recruitPointsMilli?.let(::formatPoints) ?: "",
+            error = state.error,
+            onDismiss = { editingRecruit = false },
+            onSave = { if (onSetRecruitPoints(it)) editingRecruit = false },
         )
     }
 }
+
+/** "2 Punkte", "1 Punkt", "0,5 Punkte". */
+@Composable
+fun pointsLabel(milli: Int): String =
+    if (milli == 1000) {
+        stringResource(R.string.points_one)
+    } else {
+        stringResource(R.string.points_many, formatPoints(milli))
+    }
+
+/** Tile subtitle: "2 Punkte", "1 Punkt ab 3 Std", "0,1 Punkte pro Std", "Keine Punkte". */
+@Composable
+fun activityPointsLabel(activity: ActivityDto): String =
+    when (pointsModeOf(activity.pointsMode)) {
+        PointsMode.NONE -> {
+            stringResource(R.string.activities_points_none)
+        }
+
+        PointsMode.PER_HOUR -> {
+            stringResource(R.string.activities_points_per_hour, pointsLabel(activity.pointsMilli))
+        }
+
+        PointsMode.FLAT -> {
+            activity.minMinutes?.let {
+                stringResource(R.string.activities_points_from, pointsLabel(activity.pointsMilli), formatMinutes(it))
+            } ?: pointsLabel(activity.pointsMilli)
+        }
+    }
 
 /** Tap edits; the arrows reorder; Deaktivieren/Aktivieren and Löschen are in the ⋮ menu. */
 @Composable
@@ -170,6 +230,7 @@ private fun ActivityTile(
 ) {
     val details =
         listOfNotNull(
+            activityPointsLabel(activity),
             if (activity.noteRequired) stringResource(R.string.activities_note_required) else null,
             if (!activity.active) stringResource(R.string.activities_inactive) else null,
         )
@@ -206,40 +267,136 @@ private fun ActivityTile(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ActivityDialog(
     title: String,
-    initialName: String,
-    initialNoteRequired: Boolean,
+    initial: ActivityForm,
+    @StringRes error: Int?,
     onDismiss: () -> Unit,
-    onSave: (String, Boolean) -> Unit,
+    onSave: (ActivityForm) -> Unit,
 ) {
-    var name by remember { mutableStateOf(initialName) }
-    var noteRequired by remember { mutableStateOf(initialNoteRequired) }
+    var form by remember { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it.take(60) },
+                    value = form.name,
+                    onValueChange = { form = form.copy(name = it.take(60)) },
                     label = { Text(stringResource(R.string.activities_name)) },
                     singleLine = true,
                     modifier = Modifier.testTag("activity_name"),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(
-                        checked = noteRequired,
-                        onCheckedChange = { noteRequired = it },
+                        checked = form.noteRequired,
+                        onCheckedChange = { form = form.copy(noteRequired = it) },
                         modifier = Modifier.testTag("activity_note_required"),
                     )
                     Text(stringResource(R.string.activities_note_required))
                 }
+                Text(stringResource(R.string.activities_points_title), style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PointsMode.entries.forEach { mode ->
+                        CpaFilterChip(
+                            selected = form.mode == mode,
+                            label = stringResource(mode.label),
+                            onClick = { form = form.copy(mode = mode) },
+                            modifier = Modifier.testTag("activity_mode_${mode.name}"),
+                        )
+                    }
+                }
+                if (form.mode != PointsMode.NONE) {
+                    OutlinedTextField(
+                        value = form.points,
+                        onValueChange = { form = form.copy(points = it.take(8)) },
+                        label = {
+                            Text(
+                                stringResource(
+                                    if (form.mode == PointsMode.FLAT) {
+                                        R.string.activities_points_field
+                                    } else {
+                                        R.string.activities_points_per_hour_field
+                                    },
+                                ),
+                            )
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.testTag("activity_points"),
+                    )
+                }
+                if (form.mode == PointsMode.FLAT) {
+                    OutlinedTextField(
+                        value = form.minHours,
+                        onValueChange = { form = form.copy(minHours = it.take(5)) },
+                        label = { Text(stringResource(R.string.activities_min_hours)) },
+                        supportingText = { Text(stringResource(R.string.activities_min_hours_hint)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.testTag("activity_min_hours"),
+                    )
+                }
+                error?.let {
+                    Text(
+                        stringResource(it),
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.testTag("activity_dialog_error"),
+                    )
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(name, noteRequired) }, modifier = Modifier.testTag("activity_save")) {
+            TextButton(onClick = { onSave(form) }, modifier = Modifier.testTag("activity_save")) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+private val PointsMode.label: Int
+    get() =
+        when (this) {
+            PointsMode.NONE -> R.string.activities_mode_none
+            PointsMode.FLAT -> R.string.activities_mode_flat
+            PointsMode.PER_HOUR -> R.string.activities_mode_per_hour
+        }
+
+@Composable
+private fun RecruitPointsDialog(
+    initial: String,
+    @StringRes error: Int?,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit,
+) {
+    var points by remember { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.activities_recruit_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.activities_recruit_hint), style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(
+                    value = points,
+                    onValueChange = { points = it.take(8) },
+                    label = { Text(stringResource(R.string.activities_points_field)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.testTag("recruit_points"),
+                )
+                error?.let {
+                    Text(stringResource(it), color = MaterialTheme.colorScheme.error)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(points) }, modifier = Modifier.testTag("recruit_save")) {
                 Text(stringResource(R.string.action_save))
             }
         },

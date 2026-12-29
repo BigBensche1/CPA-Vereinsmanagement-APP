@@ -19,7 +19,7 @@ class TokenOverviewTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val mine = TokenOverviewDto(1, 0, 0, 1, emptyList(), 180, 180, emptyList())
+    private val mine = TokenOverviewDto(1, 0, 0, 1, emptyList(), 180, 10.0, emptyList())
 
     @Test
     fun overviewTileOnlyWithPermission() {

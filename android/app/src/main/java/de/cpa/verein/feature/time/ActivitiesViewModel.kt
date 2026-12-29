@@ -8,6 +8,7 @@ import de.cpa.verein.R
 import de.cpa.verein.core.network.ActivityDto
 import de.cpa.verein.core.network.ActivityPatch
 import de.cpa.verein.core.network.ActivityRequest
+import de.cpa.verein.core.network.PointSettingsDto
 import de.cpa.verein.core.network.TimeApi
 import de.cpa.verein.core.network.apiErrorCode
 import kotlinx.coroutines.CancellationException
@@ -24,6 +25,8 @@ object ActivitiesRoute
 
 data class ActivitiesUiState(
     val activities: List<ActivityDto> = emptyList(),
+    /** Points × 1000 per recruited member; null until loaded. */
+    val recruitPointsMilli: Int? = null,
     val loading: Boolean = true,
     val busy: Boolean = false,
     @StringRes val error: Int? = null,
@@ -45,30 +48,58 @@ class ActivitiesViewModel
 
         fun reload() = perform { }
 
-        /** Returns false (and shows why) when the name is empty, so the dialog stays open. */
-        fun add(
-            name: String,
-            noteRequired: Boolean,
-        ): Boolean {
-            if (name.isBlank()) {
-                _state.update { it.copy(error = R.string.activities_error_name) }
-                return false
+        /** Returns false (and shows why) when the input is invalid, so the dialog stays open. */
+        fun add(form: ActivityForm): Boolean {
+            val valid = validate(form) ?: return false
+            perform {
+                api.createActivity(
+                    ActivityRequest(
+                        valid.name,
+                        valid.noteRequired,
+                        valid.mode.name,
+                        valid.pointsMilli,
+                        valid.minMinutes,
+                    ),
+                )
             }
-            perform { api.createActivity(ActivityRequest(name.trim(), noteRequired)) }
             return true
         }
 
         fun edit(
             activity: ActivityDto,
-            name: String,
-            noteRequired: Boolean,
+            form: ActivityForm,
         ): Boolean {
-            if (name.isBlank()) {
-                _state.update { it.copy(error = R.string.activities_error_name) }
+            val valid = validate(form) ?: return false
+            perform {
+                api.updateActivity(
+                    activity.id,
+                    ActivityPatch(
+                        name = valid.name,
+                        noteRequired = valid.noteRequired,
+                        pointsMode = valid.mode.name,
+                        pointsMilli = valid.pointsMilli,
+                        minMinutes = valid.minMinutes,
+                    ),
+                )
+            }
+            return true
+        }
+
+        /** Recruiting points per new member ("Angeworben von"); false keeps the dialog open. */
+        fun setRecruitPoints(text: String): Boolean {
+            val milli = parsePoints(text)
+            if (milli == null) {
+                _state.update { it.copy(error = R.string.activities_error_points) }
                 return false
             }
-            perform { api.updateActivity(activity.id, ActivityPatch(name = name.trim(), noteRequired = noteRequired)) }
+            perform { api.setPointSettings(PointSettingsDto(milli)) }
             return true
+        }
+
+        private fun validate(form: ActivityForm): ValidActivity? {
+            val result = form.validate()
+            result.error?.let { error -> _state.update { it.copy(error = error) } }
+            return result.valid
         }
 
         fun setActive(
@@ -109,7 +140,8 @@ class ActivitiesViewModel
                 }
                 try {
                     val list = api.activities(all = true)
-                    _state.update { it.copy(activities = list) }
+                    val settings = api.pointSettings()
+                    _state.update { it.copy(activities = list, recruitPointsMilli = settings.recruitPointsMilli) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
