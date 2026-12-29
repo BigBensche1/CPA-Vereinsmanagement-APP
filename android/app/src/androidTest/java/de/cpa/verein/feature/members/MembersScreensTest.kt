@@ -57,7 +57,7 @@ class MembersScreensTest {
             MembersContent(
                 state = MembersUiState(members = listOf(anna), loading = false),
                 onBack = {},
-                onInvite = { e, n, r ->
+                onInvite = { e, n, r, _ ->
                     invites += Triple(e, n, r)
                     true
                 },
@@ -85,7 +85,8 @@ class MembersScreensTest {
             MembersContent(
                 state = MembersUiState(members = listOf(anna, gina), loading = false),
                 onBack = {},
-                onInvite = { _, _, r ->
+                onInvite = { _, _, r, recruiter ->
+                    assertEquals(null, recruiter)
                     invites += r
                     true
                 },
@@ -106,7 +107,9 @@ class MembersScreensTest {
         compose.onNodeWithTag("invite_name").performTextInput("Gerd")
         compose.onNodeWithTag("invite_email").performTextInput("gerd@example.org")
         compose.onNodeWithTag("role_VORSTAND").performClick()
+        compose.onNodeWithTag("recruiter_picker").assertExists()
         compose.onNodeWithTag("role_GAST").performClick()
+        compose.onNodeWithTag("recruiter_picker").assertDoesNotExist()
         compose.onNodeWithTag("invite_submit").performClick()
         assertEquals(listOf(setOf("GAST")), invites)
     }
@@ -119,7 +122,7 @@ class MembersScreensTest {
             MembersContent(
                 state = MembersUiState(loading = false, guestCodes = listOf(code)),
                 onBack = {},
-                onInvite = { _, _, _ -> true },
+                onInvite = { _, _, _, _ -> true },
                 onSetRoles = { _, _ -> },
                 onSetActive = { _, _ -> },
                 onResetCode = {},
@@ -152,7 +155,7 @@ class MembersScreensTest {
             MembersContent(
                 state = MembersUiState(members = listOf(anna), loading = false, tokenBalances = mapOf("1" to 7)),
                 onBack = {},
-                onInvite = { _, _, _ -> true },
+                onInvite = { _, _, _, _ -> true },
                 onSetRoles = { _, _ -> },
                 onSetActive = { _, _ -> },
                 onResetCode = {},
@@ -175,7 +178,7 @@ class MembersScreensTest {
             MembersContent(
                 state = MembersUiState(members = listOf(anna), loading = false, tokenBalances = mapOf("1" to 125)),
                 onBack = {},
-                onInvite = { _, _, _ -> true },
+                onInvite = { _, _, _, _ -> true },
                 onSetRoles = { _, _ -> },
                 onSetActive = { m, a -> active += m.id to a },
                 onResetCode = { resets += it.id },
@@ -210,7 +213,7 @@ class MembersScreensTest {
             MembersContent(
                 state = MembersUiState(members = listOf(bob), loading = false),
                 onBack = {},
-                onInvite = { _, _, _ -> true },
+                onInvite = { _, _, _, _ -> true },
                 onSetRoles = { _, _ -> },
                 onSetActive = { m, a -> active += m.id to a },
                 onResetCode = {},
@@ -230,7 +233,7 @@ class MembersScreensTest {
             MembersContent(
                 state = MembersUiState(loading = false, error = R.string.members_error_last_vorstand),
                 onBack = {},
-                onInvite = { _, _, _ -> true },
+                onInvite = { _, _, _, _ -> true },
                 onSetRoles = { _, _ -> },
                 onSetActive = { _, _ -> },
                 onResetCode = {},
@@ -248,7 +251,7 @@ class MembersScreensTest {
             MembersContent(
                 state = MembersUiState(loading = false, shownCode = ShownCode("Bob", "ABCD2345", isReset = false)),
                 onBack = {},
-                onInvite = { _, _, _ -> true },
+                onInvite = { _, _, _, _ -> true },
                 onSetRoles = { _, _ -> },
                 onSetActive = { _, _ -> },
                 onResetCode = {},
@@ -257,5 +260,55 @@ class MembersScreensTest {
         }
         compose.onNodeWithTag("shown_code").assertTextEquals("ABCD2345")
         compose.onNodeWithText("Einladung für Bob").assertIsDisplayed()
+    }
+
+    @Test
+    fun members_recruiterIsPickedOnInvite_shownAndChangeable() {
+        val invites = mutableListOf<String?>()
+        val changes = mutableListOf<Pair<String, String?>>()
+        val anna = MemberDto("1", "anna@cpa.example", "Anna", "active", listOf("MITGLIED"))
+        val bob = MemberDto("2", "bob@cpa.example", "Bob", "active", listOf("MITGLIED"), recruitedBy = "1")
+        val gina = MemberDto("3", "gina@example.org", "Gina", "active", listOf("GAST"))
+        compose.setContent {
+            MembersContent(
+                state = MembersUiState(members = listOf(anna, bob, gina), loading = false),
+                onBack = {},
+                onInvite = { _, _, _, recruiter ->
+                    invites += recruiter
+                    true
+                },
+                onSetRoles = { _, _ -> },
+                onSetActive = { _, _ -> },
+                onResetCode = {},
+                onDismissCode = {},
+                onSetRecruiter = { m, r -> changes += m.id to r },
+            )
+        }
+        compose.onNodeWithTag("member_recruiter_2").assertTextEquals("Angeworben von Anna")
+        compose.onNodeWithTag("member_recruiter_1").assertDoesNotExist()
+
+        compose.onNodeWithTag("members_invite").performClick()
+        compose.onNodeWithTag("invite_name").performTextInput("Carl")
+        compose.onNodeWithTag("invite_email").performTextInput("carl@cpa.example")
+        compose.onNodeWithTag("recruiter_picker").performClick()
+        // Guests can't recruit.
+        compose.onNodeWithTag("recruiter_3").assertDoesNotExist()
+        compose.onNodeWithTag("recruiter_2").performClick()
+        compose.onNodeWithText("Angeworben von: Bob").assertIsDisplayed()
+        compose.onNodeWithTag("invite_submit").performClick()
+        assertEquals(listOf<String?>("2"), invites)
+
+        compose.onNodeWithTag("member_actions_2").performClick()
+        compose.onNodeWithTag("member_recruiter").performClick()
+        compose.onNodeWithTag("recruiter_picker").performClick()
+        // Nobody recruits themselves.
+        compose.onNodeWithTag("recruiter_2").assertDoesNotExist()
+        compose.onNodeWithTag("recruiter_none").performClick()
+        compose.onNodeWithTag("recruiter_save").performClick()
+        assertEquals(listOf<Pair<String, String?>>("2" to null), changes)
+
+        // Guests have no "Angeworben von".
+        compose.onNodeWithTag("member_actions_3").performClick()
+        compose.onNodeWithTag("member_recruiter").assertDoesNotExist()
     }
 }

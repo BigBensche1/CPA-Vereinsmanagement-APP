@@ -230,6 +230,12 @@
     <string name="activities_points_from">%1$s ab %2$s</string>
     <string name="activities_recruit_title">Mitgliederwerbung</string>
     <string name="activities_recruit_hint">So viele Punkte bekommt das Mitglied, das unter „Angeworben von“ eingetragen ist, für jedes neue Mitglied. 10 Punkte = 1 Token.</string>
+    <string name="recruiter_label">Angeworben von: %1$s</string>
+    <string name="recruiter_none">niemand</string>
+    <string name="recruiter_by">Angeworben von %1$s</string>
+    <string name="recruiter_action">Angeworben von</string>
+    <string name="recruiter_title">%1$s angeworben von</string>
+    <string name="recruiter_hint">Das gewählte Mitglied bekommt die Punkte für die Mitgliederwerbung (unter Tätigkeiten einstellbar).</string>
     <string name="points_one">1 Punkt</string>
     <string name="points_many">%1$s Punkte</string>
     <string name="activities_error_in_use">Wird verwendet – bitte deaktivieren statt löschen.</string>

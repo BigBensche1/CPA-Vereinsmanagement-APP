@@ -210,7 +210,7 @@ class ScreenshotTest {
         listOf(
             MemberDto("1", "vorstand@cpa.example", "Benji", "active", listOf("MITGLIED", "VORSTAND")),
             MemberDto("2", "anna@cpa.example", "Anna Berger", "active", listOf("MITGLIED", "KASSENWART")),
-            MemberDto("3", "max@cpa.example", "Max Huber", "invited", listOf("MITGLIED")),
+            MemberDto("3", "max@cpa.example", "Max Huber", "invited", listOf("MITGLIED"), recruitedBy = "2"),
             MemberDto("4", "lea@cpa.example", "Lea Gruber", "disabled", listOf("MITGLIED")),
         )
 
@@ -281,7 +281,7 @@ class ScreenshotTest {
                     tokenBalances = mapOf("1" to 25, "2" to 7, "3" to 0, "4" to 3),
                 ),
                 {},
-                { _, _, _ -> true },
+                { _, _, _, _ -> true },
                 { _, _ -> },
                 { _, _ -> },
                 {},
@@ -301,7 +301,7 @@ class ScreenshotTest {
                     shownCode = ShownCode("Max Huber", "K7M2QX9P", false),
                 ),
                 {},
-                { _, _, _ -> true },
+                { _, _, _, _ -> true },
                 { _, _ -> },
                 { _, _ -> },
                 {},
