@@ -1,7 +1,7 @@
 # Implementation Plan: points for CPA Tokens
 
 Spec: [SPEC-token-points](../docs/specs/SPEC-token-points.md) (APPROVED 2026-12-29)
-Status: DRAFT, waiting for Benji's approval
+Status: DONE 2026-12-29 (PRs 121–123 merged, Benji approved on the phone)
 
 ## Overview
 
