@@ -170,6 +170,17 @@ describe("point setup (SPEC-token-points)", () => {
     );
     expect(await perHour.json()).toMatchObject({ pointsMode: "PER_HOUR", minMinutes: null });
 
+    // A FLAT setup without minMinutes clears the minimum.
+    await app().request(
+      `${BASE}/${a.id}`,
+      patch({ pointsMode: "FLAT", pointsMilli: 1000, minMinutes: 180 }, v),
+    );
+    const noMin = await app().request(
+      `${BASE}/${a.id}`,
+      patch({ pointsMode: "FLAT", pointsMilli: 1000 }, v),
+    );
+    expect(await noMin.json()).toMatchObject({ pointsMode: "FLAT", minMinutes: null });
+
     const created = await app().request(
       BASE,
       json({ name: "Orga", pointsMode: "FLAT", pointsMilli: 2000 }, v),

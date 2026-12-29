@@ -15,9 +15,15 @@ const PointsMode = z.enum(["NONE", "FLAT", "PER_HOUR"]);
 const PointsMilli = z.number().int().min(0).max(1_000_000);
 const MinMinutes = z.number().int().min(15).max(1440).multipleOf(15).nullable();
 
-/** The minimum duration only applies to FLAT; other modes never keep one. */
+/**
+ * A point setup (`pointsMode` given) always replaces the minimum duration: kept only for FLAT and
+ * cleared when left out, since the app doesn't send null fields. Other modes never keep one.
+ */
 function pointSetup<T extends { pointsMode?: string; minMinutes?: number | null }>(v: T): T {
-  return v.pointsMode && v.pointsMode !== "FLAT" ? { ...v, minMinutes: null } : v;
+  if (v.pointsMode === undefined) return v;
+  return v.pointsMode === "FLAT"
+    ? { ...v, minMinutes: v.minMinutes ?? null }
+    : { ...v, minMinutes: null };
 }
 
 const notFound = () => new ApiError(404, "NOT_FOUND", "Tätigkeit nicht gefunden.");
