@@ -6,6 +6,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -31,6 +32,14 @@ interface TimeApi {
     suspend fun deleteActivity(
         @Path("id") id: String,
     )
+
+    @GET("time/activities/settings")
+    suspend fun pointSettings(): PointSettingsDto
+
+    @PUT("time/activities/settings")
+    suspend fun setPointSettings(
+        @Body body: PointSettingsDto,
+    ): PointSettingsDto
 
     @GET("time/entries")
     suspend fun entries(
@@ -77,20 +86,39 @@ data class ActivityDto(
     val sortOrder: Int = 0,
     /** Only in the Vorstand list (`?all=true`). */
     val inUse: Boolean = false,
+    /** Point setup, only in the Vorstand list (SPEC-token-points): NONE, FLAT or PER_HOUR. */
+    val pointsMode: String = "NONE",
+    /** Points × 1000, per entry (FLAT) or per hour (PER_HOUR). */
+    val pointsMilli: Int = 0,
+    /** FLAT only: the points count from this many minutes on. */
+    val minMinutes: Int? = null,
 )
 
 @Serializable
 data class ActivityRequest(
     val name: String,
     val noteRequired: Boolean,
+    val pointsMode: String = "NONE",
+    val pointsMilli: Int = 0,
+    val minMinutes: Int? = null,
 )
 
+/** Only set fields are sent; `minMinutes` is always sent with a point setup (null clears it). */
 @Serializable
 data class ActivityPatch(
     val name: String? = null,
     val noteRequired: Boolean? = null,
     val active: Boolean? = null,
     val sortOrder: Int? = null,
+    val pointsMode: String? = null,
+    val pointsMilli: Int? = null,
+    val minMinutes: Int? = null,
+)
+
+@Serializable
+data class PointSettingsDto(
+    /** Points × 1000 the recruiter gets per new member ("Angeworben von"). */
+    val recruitPointsMilli: Int,
 )
 
 @Serializable

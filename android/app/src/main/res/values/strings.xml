@@ -215,6 +215,23 @@
     <string name="activities_hint">Mitglieder wählen aus den aktiven Tätigkeiten in dieser Reihenfolge. Verwendete Tätigkeiten können nur deaktiviert werden.</string>
     <string name="activities_error_name">Bitte einen Namen eingeben.</string>
     <string name="activities_error_exists">Diese Tätigkeit gibt es bereits.</string>
+    <string name="activities_error_points">Bitte Punkte zwischen 0 und 1000 eingeben, höchstens 3 Nachkommastellen (z. B. 0,1).</string>
+    <string name="activities_error_min_hours">Mindestdauer in Stunden, in 15-Minuten-Schritten (z. B. 3 oder 2,5), oder leer lassen.</string>
+    <string name="activities_points_title">Punkte für Tokens</string>
+    <string name="activities_mode_none">Keine</string>
+    <string name="activities_mode_flat">Pauschal</string>
+    <string name="activities_mode_per_hour">Pro Stunde</string>
+    <string name="activities_points_field">Punkte</string>
+    <string name="activities_points_per_hour_field">Punkte pro Stunde</string>
+    <string name="activities_min_hours">Mindestdauer (Stunden)</string>
+    <string name="activities_min_hours_hint">Leer lassen: zählt immer</string>
+    <string name="activities_points_none">Keine Punkte</string>
+    <string name="activities_points_per_hour">%1$s pro Std</string>
+    <string name="activities_points_from">%1$s ab %2$s</string>
+    <string name="activities_recruit_title">Mitgliederwerbung</string>
+    <string name="activities_recruit_hint">So viele Punkte bekommt das Mitglied, das unter „Angeworben von“ eingetragen ist, für jedes neue Mitglied. 10 Punkte = 1 Token.</string>
+    <string name="points_one">1 Punkt</string>
+    <string name="points_many">%1$s Punkte</string>
     <string name="activities_error_in_use">Wird verwendet – bitte deaktivieren statt löschen.</string>
     <!-- Spielkalender (SPEC-calendar) -->
     <string name="calendar_title">Spielkalender</string>

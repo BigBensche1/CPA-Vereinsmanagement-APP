@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import de.cpa.verein.core.network.ActivityDto
 import de.cpa.verein.ui.components.assertLastItemAboveFab
@@ -20,7 +21,16 @@ class ActivitiesScreenTest {
 
     private val activities =
         listOf(
-            ActivityDto("p", "Platzpflege", noteRequired = false, active = true, sortOrder = 1, inUse = true),
+            ActivityDto(
+                "p",
+                "Platzpflege",
+                noteRequired = false,
+                active = true,
+                sortOrder = 1,
+                inUse = true,
+                pointsMode = "PER_HOUR",
+                pointsMilli = 100,
+            ),
             // Two items only: the CI emulator is small and a LazyColumn doesn't compose off-screen rows.
             ActivityDto("g", "Grillen", noteRequired = true, active = false, sortOrder = 2, inUse = false),
         )
@@ -31,14 +41,18 @@ class ActivitiesScreenTest {
         compose.setContent {
             CpaVereinTheme {
                 ActivitiesContent(
-                    state = ActivitiesUiState(activities, loading = false),
+                    state = ActivitiesUiState(activities, recruitPointsMilli = 5000, loading = false),
                     onBack = {},
-                    onAdd = { name, note ->
-                        calls += "add $name $note"
+                    onAdd = { f ->
+                        calls += "add ${f.name} ${f.noteRequired} ${f.mode} ${f.points} ${f.minHours}"
                         true
                     },
-                    onEdit = { a, name, note ->
-                        calls += "edit ${a.id} $name $note"
+                    onEdit = { a, f ->
+                        calls += "edit ${a.id} ${f.name} ${f.noteRequired} ${f.mode} ${f.points}"
+                        true
+                    },
+                    onSetRecruitPoints = {
+                        calls += "recruit $it"
                         true
                     },
                     onSetActive = { a, active -> calls += "active ${a.id} $active" },
@@ -51,7 +65,8 @@ class ActivitiesScreenTest {
     @Test
     fun showsStatusAndOffersDeleteOnlyForUnusedActivities() {
         show()
-        compose.onNodeWithText("Notiz Pflicht · deaktiviert").assertIsDisplayed()
+        compose.onNodeWithText("Keine Punkte · Notiz Pflicht · deaktiviert").assertIsDisplayed()
+        compose.onNodeWithText("0,1 Punkte pro Std").assertIsDisplayed()
         compose.onNodeWithTag("activity_actions_Grillen").performClick()
         compose.onNodeWithTag("activity_delete_Grillen").performClick()
         compose.onNodeWithText("„Grillen“ löschen?").assertIsDisplayed()
@@ -81,7 +96,7 @@ class ActivitiesScreenTest {
         show()
         compose.onNodeWithTag("activity_Platzpflege").performClick()
         compose.onNodeWithTag("activity_save").performClick()
-        assertEquals(listOf("edit p Platzpflege false"), calls)
+        assertEquals(listOf("edit p Platzpflege false PER_HOUR 0,1"), calls)
     }
 
     @Test
@@ -101,15 +116,15 @@ class ActivitiesScreenTest {
                 ActivitiesContent(
                     state = ActivitiesUiState(many, loading = false),
                     onBack = {},
-                    onAdd = { _, _ -> true },
-                    onEdit = { _, _, _ -> true },
+                    onAdd = { true },
+                    onEdit = { _, _ -> true },
                     onSetActive = { _, _ -> },
                     onMove = { _, _ -> },
                     onDelete = {},
                 )
             }
         }
-        // Index 0 is the hint text.
+        // Index 0 is the hint text (no recruiting tile without settings).
         compose.assertLastItemAboveFab("activities_list", many.size, "activity_Tätigkeit 12", "activities_add")
     }
 
@@ -120,6 +135,30 @@ class ActivitiesScreenTest {
         compose.onNodeWithTag("activity_name").performTextInput("Grillen und Feiern")
         compose.onNodeWithTag("activity_note_required").performClick()
         compose.onNodeWithTag("activity_save").performClick()
-        assertEquals(listOf("add Grillen und Feiern true"), calls)
+        assertEquals(listOf("add Grillen und Feiern true NONE  "), calls)
+    }
+
+    @Test
+    fun setsUpFlatPointsWithAMinimumDuration() {
+        show()
+        compose.onNodeWithTag("activities_add").performClick()
+        compose.onNodeWithTag("activity_name").performTextInput("Spieltag")
+        compose.onNodeWithTag("activity_min_hours").assertDoesNotExist()
+        compose.onNodeWithTag("activity_mode_FLAT").performClick()
+        compose.onNodeWithTag("activity_points").performTextInput("1")
+        compose.onNodeWithTag("activity_min_hours").performTextInput("3")
+        compose.onNodeWithTag("activity_save").performClick()
+        assertEquals(listOf("add Spieltag false FLAT 1 3"), calls)
+    }
+
+    @Test
+    fun editsTheRecruitingPoints() {
+        show()
+        compose.onNodeWithText("5 Punkte").assertIsDisplayed()
+        compose.onNodeWithTag("activities_recruit").performClick()
+        compose.onNodeWithTag("recruit_points").performTextClearance()
+        compose.onNodeWithTag("recruit_points").performTextInput("3")
+        compose.onNodeWithTag("recruit_save").performClick()
+        assertEquals(listOf("recruit 3"), calls)
     }
 }
