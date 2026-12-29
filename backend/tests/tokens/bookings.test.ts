@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createMember, json, testApp } from "../helpers/app.js";
 import { useTestDb } from "../helpers/db.js";
-import { book, logMinutes } from "./helpers.js";
+import { book, earnTokens } from "./helpers.js";
 
 const db = useTestDb();
 
@@ -21,7 +21,7 @@ const post = (path: string, auth: Auth, body?: unknown) =>
 describe("POST /tokens/members/:id/bookings", () => {
   it("lets Vorstand and Kassenwart book a spend that lowers the balance", async () => {
     const { member, auth } = await createMember(db);
-    await logMinutes(db, member.id, 900); // 5 tokens
+    await earnTokens(db, member.id, 5);
     for (const role of ["VORSTAND", "KASSENWART"] as const) {
       const { auth: booker } = await createMember(db, [role]);
       const res = await post(`/members/${member.id}/bookings`, booker, {
@@ -37,7 +37,7 @@ describe("POST /tokens/members/:id/bookings", () => {
   it("rejects a spend or negative correction larger than the balance", async () => {
     const { member } = await createMember(db);
     const { auth: vorstand } = await createMember(db, ["VORSTAND"]);
-    await logMinutes(db, member.id, 360); // 2 tokens
+    await earnTokens(db, member.id, 2);
     for (const body of [
       { kind: "spend", amount: 3, reason: "x" },
       { kind: "correction", amount: -3, reason: "x" },
@@ -62,7 +62,7 @@ describe("POST /tokens/members/:id/bookings", () => {
   it("can't be overdrawn by two spends at the same time", async () => {
     const { member, auth } = await createMember(db);
     const { auth: vorstand } = await createMember(db, ["VORSTAND"]);
-    await logMinutes(db, member.id, 540); // 3 tokens
+    await earnTokens(db, member.id, 3);
     const spend = () =>
       post(`/members/${member.id}/bookings`, vorstand, { kind: "spend", amount: 2, reason: "x" });
     const statuses = (await Promise.all([spend(), spend()])).map((r) => r.status).sort();
@@ -113,7 +113,7 @@ describe("POST /tokens/bookings/:id/cancel", () => {
   it("cancels a booking once; it no longer counts but stays in the history", async () => {
     const { member, auth } = await createMember(db);
     const { auth: kassenwart } = await createMember(db, ["KASSENWART"]);
-    await logMinutes(db, member.id, 360);
+    await earnTokens(db, member.id, 2);
     const spend = await book(db, member.id, "spend", -2);
     expect(await balanceOf(auth)).toBe(0);
     expect((await post(`/bookings/${spend.id}/cancel`, kassenwart)).status).toBe(204);
@@ -147,8 +147,8 @@ describe("GET /tokens/overview and /tokens/members/:id", () => {
       status: "deactivated",
     });
     const { auth: kassenwart } = await createMember(db, ["KASSENWART"], { displayName: "Kasse" });
-    await logMinutes(db, a.id, 180);
-    await logMinutes(db, b.id, 540);
+    await earnTokens(db, a.id, 1);
+    await earnTokens(db, b.id, 3);
     await book(db, b.id, "spend", -1);
     const res = await testApp(db).request("/api/v1/tokens/overview", { headers: kassenwart });
     expect(res.status).toBe(200);
@@ -169,7 +169,7 @@ describe("GET /tokens/overview and /tokens/members/:id", () => {
     const { member } = await createMember(db);
     const { auth: kassenwart } = await createMember(db, ["KASSENWART"]);
     const { auth: vorstand } = await createMember(db, ["VORSTAND"]);
-    await logMinutes(db, member.id, 360);
+    await earnTokens(db, member.id, 2);
     await book(db, member.id, "bonus", 1);
     const get = (auth: Auth, id = member.id) =>
       testApp(db).request(`/api/v1/tokens/members/${id}`, { headers: auth });

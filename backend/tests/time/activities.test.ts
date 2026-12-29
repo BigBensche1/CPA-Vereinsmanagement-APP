@@ -146,3 +146,93 @@ describe("DELETE /time/activities/:id", () => {
     expect(await db.select().from(timeEntries)).toHaveLength(1);
   });
 });
+
+describe("point setup (SPEC-token-points)", () => {
+  it("starts with no points; the Vorstand sets FLAT with a minimum or PER_HOUR", async () => {
+    const v = await vorstand();
+    const a = await create(v, "Spieltag");
+    expect(a).toMatchObject({ pointsMode: "NONE", pointsMilli: 0, minMinutes: null });
+
+    const flat = await app().request(
+      `${BASE}/${a.id}`,
+      patch({ pointsMode: "FLAT", pointsMilli: 1000, minMinutes: 180 }, v),
+    );
+    expect(await flat.json()).toMatchObject({
+      pointsMode: "FLAT",
+      pointsMilli: 1000,
+      minMinutes: 180,
+    });
+
+    // Switching away from FLAT drops the minimum duration.
+    const perHour = await app().request(
+      `${BASE}/${a.id}`,
+      patch({ pointsMode: "PER_HOUR", pointsMilli: 100 }, v),
+    );
+    expect(await perHour.json()).toMatchObject({ pointsMode: "PER_HOUR", minMinutes: null });
+
+    // A FLAT setup without minMinutes clears the minimum.
+    await app().request(
+      `${BASE}/${a.id}`,
+      patch({ pointsMode: "FLAT", pointsMilli: 1000, minMinutes: 180 }, v),
+    );
+    const noMin = await app().request(
+      `${BASE}/${a.id}`,
+      patch({ pointsMode: "FLAT", pointsMilli: 1000 }, v),
+    );
+    expect(await noMin.json()).toMatchObject({ pointsMode: "FLAT", minMinutes: null });
+
+    const created = await app().request(
+      BASE,
+      json({ name: "Orga", pointsMode: "FLAT", pointsMilli: 2000 }, v),
+    );
+    expect(await created.json()).toMatchObject({ pointsMode: "FLAT", pointsMilli: 2000 });
+  });
+
+  it("rejects bad values", async () => {
+    const v = await vorstand();
+    const a = await create(v, "Dienst");
+    for (const body of [
+      { pointsMode: "BOGUS" },
+      { pointsMilli: -1 },
+      { pointsMilli: 1.5 },
+      { pointsMilli: 1_000_001 },
+      { minMinutes: 10 },
+      { minMinutes: 100 },
+    ]) {
+      expect((await app().request(`${BASE}/${a.id}`, patch(body, v))).status).toBe(400);
+    }
+  });
+
+  it("shows the setup only to the Vorstand list (?all=true)", async () => {
+    const v = await vorstand();
+    const a = await create(v, "Stammtisch");
+    await app().request(`${BASE}/${a.id}`, patch({ pointsMode: "FLAT", pointsMilli: 1000 }, v));
+    const { auth } = await createMember(db);
+    const member = (await (await app().request(BASE, { headers: auth })).json()) as Activity[];
+    expect(member.find((x) => x.name === "Stammtisch")).not.toHaveProperty("pointsMilli");
+    const all = (await (
+      await app().request(`${BASE}?all=true`, { headers: v })
+    ).json()) as Activity[];
+    expect(all.find((x) => x.name === "Stammtisch")).toMatchObject({ pointsMilli: 1000 });
+  });
+
+  it("reads and sets the recruiting points (default 5)", async () => {
+    const v = await vorstand();
+    const get = async () =>
+      (await (await app().request(`${BASE}/settings`, { headers: v })).json()) as {
+        recruitPointsMilli: number;
+      };
+    expect(await get()).toEqual({ recruitPointsMilli: 5000 });
+    const put = await app().request(`${BASE}/settings`, {
+      ...json({ recruitPointsMilli: 3000 }, v),
+      method: "PUT",
+    });
+    expect(put.status).toBe(200);
+    expect(await get()).toEqual({ recruitPointsMilli: 3000 });
+    const bad = await app().request(`${BASE}/settings`, {
+      ...json({ recruitPointsMilli: -5 }, v),
+      method: "PUT",
+    });
+    expect(bad.status).toBe(400);
+  });
+});

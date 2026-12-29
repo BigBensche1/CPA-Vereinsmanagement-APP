@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { timeActivities, timeEntries, tokenBookings } from "../../src/db/schema.js";
+import { timeEntries, tokenBookings } from "../../src/db/schema.js";
 import { createMember, testApp } from "../helpers/app.js";
 import { useTestDb } from "../helpers/db.js";
-import { book } from "./helpers.js";
+import { book, pointsActivity } from "./helpers.js";
 
 const db = useTestDb();
 
@@ -12,7 +12,7 @@ interface Overview {
   spent: number;
   adjustments: number;
   totalMinutes: number;
-  minutesToNextToken: number;
+  pointsToNextToken: number;
   months: { month: string; minutes: number }[];
   bookings: {
     kind: string;
@@ -37,7 +37,7 @@ describe("GET /tokens", () => {
       spent: 0,
       adjustments: 0,
       balance: 0,
-      minutesToNextToken: 180,
+      pointsToNextToken: 10,
       months: [],
       bookings: [],
     });
@@ -46,7 +46,7 @@ describe("GET /tokens", () => {
   it("shows totals, hours per month and bookings incl. cancelled ones, matching /me", async () => {
     const { member, auth } = await createMember(db);
     const { member: vorstand } = await createMember(db, ["VORSTAND"]);
-    const [activity] = await db.select().from(timeActivities).limit(1);
+    const activity = await pointsActivity(db, "PER_HOUR", 3_000);
     for (const [workDate, minutes] of [
       ["2026-11-03", 240],
       ["2026-11-20", 60],
@@ -66,7 +66,7 @@ describe("GET /tokens", () => {
       earned: 2,
       spent: 1,
       balance: 1,
-      minutesToNextToken: 120,
+      pointsToNextToken: 9,
       months: [
         { month: "2026-12", minutes: 120 },
         { month: "2026-11", minutes: 300 },

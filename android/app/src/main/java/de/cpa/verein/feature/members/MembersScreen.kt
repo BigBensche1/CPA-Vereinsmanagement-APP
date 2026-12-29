@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -74,6 +76,7 @@ fun MembersScreen(
         onBack = onBack,
         onInvite = viewModel::invite,
         onSetRoles = viewModel::setRoles,
+        onSetRecruiter = viewModel::setRecruiter,
         onSetActive = viewModel::setActive,
         onResetCode = viewModel::createResetCode,
         onDismissCode = viewModel::dismissCode,
@@ -105,7 +108,7 @@ class GuestCodeActions(
 fun MembersContent(
     state: MembersUiState,
     onBack: () -> Unit,
-    onInvite: (email: String, name: String, roles: Set<String>) -> Boolean,
+    onInvite: (email: String, name: String, roles: Set<String>, recruitedBy: String?) -> Boolean,
     onSetRoles: (MemberDto, Set<String>) -> Unit,
     onSetActive: (MemberDto, Boolean) -> Unit,
     onResetCode: (MemberDto) -> Unit,
@@ -114,12 +117,14 @@ fun MembersContent(
     tokens: TokenChipState? = null,
     onOpenTokens: ((MemberDto) -> Unit)? = null,
     guestCodes: GuestCodeActions? = null,
+    onSetRecruiter: (MemberDto, String?) -> Unit = { _, _ -> },
 ) {
     // A wrong invite or guest-code input is shown inside the open dialog; other errors go to the snackbar.
     val inviteError = state.error == R.string.members_error_invite_input
     val guestCodeError = state.error == R.string.guest_codes_error_input
     var inviting by remember { mutableStateOf(false) }
     var editingRoles by remember { mutableStateOf<MemberDto?>(null) }
+    var editingRecruiter by remember { mutableStateOf<MemberDto?>(null) }
     var showingCodes by remember { mutableStateOf(false) }
     var filter by remember { mutableStateOf(MemberFilter.ALL) }
     val shown =
@@ -178,6 +183,8 @@ fun MembersContent(
                         member = member,
                         enabled = !state.busy,
                         onEditRoles = { editingRoles = member },
+                        onEditRecruiter = { editingRecruiter = member },
+                        recruiter = recruiterName(member, state.members),
                         onSetActive = { onSetActive(member, it) },
                         onResetCode = { onResetCode(member) },
                         tokenBalance = state.tokenBalances?.get(member.id),
@@ -190,12 +197,15 @@ fun MembersContent(
 
     if (inviting) {
         InviteDialog(
+            candidates = recruiterCandidates(state.members, null),
             error = if (inviteError) stringResource(R.string.members_error_invite_input) else null,
             onDismiss = {
                 inviting = false
                 if (inviteError) onDismissError()
             },
-            onInvite = { email, name, roles -> if (onInvite(email, name, roles)) inviting = false },
+            onInvite = { email, name, roles, recruiter ->
+                if (onInvite(email, name, roles, recruiter)) inviting = false
+            },
         )
     }
     editingRoles?.let { member ->
@@ -205,6 +215,17 @@ fun MembersContent(
             onSave = { roles ->
                 onSetRoles(member, roles)
                 editingRoles = null
+            },
+        )
+    }
+    editingRecruiter?.let { member ->
+        RecruiterDialog(
+            member = member,
+            members = state.members,
+            onDismiss = { editingRecruiter = null },
+            onSave = { recruiter ->
+                onSetRecruiter(member, recruiter)
+                editingRecruiter = null
             },
         )
     }
@@ -262,8 +283,10 @@ private fun MemberTile(
     onResetCode: () -> Unit,
     tokenBalance: Int? = null,
     onOpenTokens: (() -> Unit)? = null,
+    onEditRecruiter: () -> Unit = {},
+    recruiter: String? = null,
 ) {
-    val actions = memberActions(member, onEditRoles, onSetActive, onResetCode)
+    val actions = memberActions(member, onEditRoles, onSetActive, onResetCode, onEditRecruiter)
     CpaListTile(
         title = member.displayName,
         modifier = Modifier.testTag("member_${member.email}"),
@@ -289,6 +312,16 @@ private fun MemberTile(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        if (recruiter != null) {
+            Text(
+                stringResource(R.string.recruiter_by, recruiter),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag("member_recruiter_${member.id}"),
+            )
+        }
     }
 }
 
@@ -299,16 +332,23 @@ private fun memberActions(
     onEditRoles: () -> Unit,
     onSetActive: (Boolean) -> Unit,
     onResetCode: () -> Unit,
+    onEditRecruiter: () -> Unit,
 ): List<CpaAction> {
     val roles = CpaAction(stringResource(R.string.members_roles), "member_roles", onClick = onEditRoles)
+    // Guests can't be "angeworben" (SPEC-token-points).
+    val recruiter =
+        CpaAction(stringResource(R.string.recruiter_action), "member_recruiter", onClick = onEditRecruiter)
+            .takeUnless { member.isGuest() }
     if (member.status == "deactivated") {
-        return listOf(
+        return listOfNotNull(
             roles,
+            recruiter,
             CpaAction(stringResource(R.string.members_activate), "member_activate") { onSetActive(true) },
         )
     }
-    return listOf(
+    return listOfNotNull(
         roles,
+        recruiter,
         CpaAction(stringResource(R.string.members_reset_code), "member_reset_code", onClick = onResetCode),
         CpaAction(
             label = stringResource(R.string.members_deactivate),
@@ -373,18 +413,23 @@ private fun RoleCheckboxes(
 
 @Composable
 private fun InviteDialog(
+    candidates: List<MemberDto>,
     error: String?,
     onDismiss: () -> Unit,
-    onInvite: (String, String, Set<String>) -> Unit,
+    onInvite: (String, String, Set<String>, String?) -> Unit,
 ) {
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var roles by remember { mutableStateOf(emptySet<String>()) }
+    var recruiter by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.members_invite)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
@@ -401,13 +446,17 @@ private fun InviteDialog(
                 )
                 Text(stringResource(R.string.members_extra_roles))
                 RoleCheckboxes(roles) { roles = it }
+                if (ROLE_GAST !in roles) RecruiterPicker(recruiter, candidates) { recruiter = it }
                 if (error != null) {
                     Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("members_error"))
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onInvite(email, name, roles) }, modifier = Modifier.testTag("invite_submit")) {
+            TextButton(
+                onClick = { onInvite(email, name, roles, recruiter.takeUnless { ROLE_GAST in roles }) },
+                modifier = Modifier.testTag("invite_submit"),
+            ) {
                 Text(stringResource(R.string.members_create_invite))
             }
         },

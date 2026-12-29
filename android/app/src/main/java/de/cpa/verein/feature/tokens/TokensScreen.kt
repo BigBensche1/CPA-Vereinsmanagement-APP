@@ -33,6 +33,7 @@ import de.cpa.verein.core.network.MonthMinutesDto
 import de.cpa.verein.core.network.TokenOverviewDto
 import de.cpa.verein.feature.time.formatMinutes
 import de.cpa.verein.feature.time.formatMonth
+import de.cpa.verein.feature.time.pointsLabel
 import de.cpa.verein.ui.components.CpaListTile
 import de.cpa.verein.ui.components.CpaScaffold
 import de.cpa.verein.ui.components.EmptyState
@@ -42,6 +43,7 @@ import de.cpa.verein.ui.components.PokerChip
 import de.cpa.verein.ui.components.Tile
 import de.cpa.verein.ui.components.TokenChipState
 import de.cpa.verein.ui.theme.CpaDimens
+import kotlin.math.roundToInt
 
 @Composable
 fun TokensScreen(
@@ -189,9 +191,9 @@ private fun BalanceHeader(overview: TokenOverviewDto) {
             modifier = Modifier.testTag("tokens_balance"),
         )
         Text(stringResource(R.string.tokens_unit), style = MaterialTheme.typography.titleMedium)
-        overview.minutesToNextToken?.let {
+        overview.pointsToNextToken?.let {
             Text(
-                stringResource(R.string.tokens_next, formatMinutes(it)),
+                stringResource(R.string.tokens_next, pointsLabel((it * 1000).roundToInt())),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = 4.dp).testTag("tokens_next"),
