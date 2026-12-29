@@ -1,6 +1,6 @@
 # Spec: Informationen per role (module `announcements`)
 
-Status: APPROVED 2026-12-22 via Benji's answers (see "Decisions").
+Status: DONE 2026-12-29 (merged 2026-12-26 in PRs 115–118; phone check OK). Approved 2026-12-22 via Benji's answers (see "Decisions").
 Module `announcements` in [CAPABILITY-MAP.md](CAPABILITY-MAP.md), with to-do 24: the Vorstand chooses, per entry, which roles see it.
 Builds on [SPEC-identity-roles](SPEC-identity-roles.md), [SPEC-app-shell](SPEC-app-shell.md) and [SPEC-guest-role](SPEC-guest-role.md).
 This replaces the unused 2026-12 draft (/mnt/project-files/vereinsapp/SPEC-announcements-draft.md).

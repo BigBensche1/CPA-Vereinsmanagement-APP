@@ -1,7 +1,7 @@
 # Implementation Plan: Informationen per role
 
 Spec: [SPEC-announcements](../docs/specs/SPEC-announcements.md) (APPROVED 2026-12-22)
-Status: APPROVED 2026-12-22 (Benji: "Start")
+Status: DONE 2026-12-29 (all tasks merged 2026-12-26; phone check OK)
 
 ## Overview
 
