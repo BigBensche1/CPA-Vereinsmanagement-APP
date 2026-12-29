@@ -1,6 +1,6 @@
 # Spec: points for CPA Tokens (module `cpa-tokens`, new earning rule)
 
-Status: DRAFT 2026-12-29, waiting for Benji's answers (see "Open questions").
+Status: DRAFT 2026-12-29. Benji answered questions 1, 2, 3 and 5 (see "Decisions"); question 4 is on a decision card.
 This changes how tokens are earned in [SPEC-cpa-tokens](SPEC-cpa-tokens.md), which says "1 token per 3 hours on the total" (decision 4).
 Hours are still logged as in [SPEC-time-tracking](SPEC-time-tracking.md). The to-do is in tasks/todo-cpa-tokens.md (Benji 2026-12-13).
 
@@ -16,8 +16,8 @@ Members therefore collect **points**, and **10 points = 1 token**. How many poin
 | Spieltag, at least 3 hours | 1 point |
 | Stammtisch | 1 point |
 | Orga (organising an event) | 2 points (flat) |
-| Dienst (regular work) | 1 point, or 0.1 points per hour (question 1) |
-| Recruiting a new member | 5 points |
+| Dienst (regular work) | set by the Vorstand, e.g. 0.1 points per hour (decision 1) |
+| Recruiting a new member | 5 points, set by the Vorstand, booked automatically (decision 3) |
 
 ### User stories
 
@@ -29,7 +29,11 @@ Members therefore collect **points**, and **10 points = 1 token**. How many poin
    - **Pro Stunde**: points per hour, for example Dienst 0.1. The minutes count exactly: 90 minutes at 0.1 per hour is 0.15 points.
    - **Keine Punkte**: the entry is only logged, for hours that shouldn't earn anything.
 3. As **any member or the Vorstand**, I see tokens as before: balance, earned, spent, bookings. "Earned" now comes from points.
-4. When the Vorstand changes an activity's points, the change applies to all entries of that activity, including old ones (question 4).
+4. When the Vorstand changes an activity's points, the change applies to all counted entries of that activity.
+5. As **Vorstand**, when I invite a new Mitglied, I can pick **"Angeworben von"**, the member who recruited them. That member gets the recruiting points (5 by default, set by the Vorstand under Tätigkeiten).
+   - The field is also shown and can be changed on the member under Mitglieder. If it changes, the points move to the new recruiter.
+   - Guests (Gast) can't be "angeworben", and nobody can recruit themselves.
+6. **Fresh start** (decision 4, assumed until Benji picks on the card): only entries and token bookings dated on or after **1 January 2027** count. Older ones stay visible in the history but give no points, and nothing is deleted. Everyone starts at 0 tokens.
 
 ### Rules
 
@@ -41,8 +45,10 @@ Members therefore collect **points**, and **10 points = 1 token**. How many poin
 ## Structure (sketch)
 
 - **Backend:**
-  - `time_activities` gets `points_mode` (NONE | FLAT | PER_HOUR), `points_milli` (points × 1000) and `min_minutes` (nullable). Migration 0018.
-  - Seed the activities from the table above (question 2).
+  - `time_activities` gets `points_mode` (NONE | FLAT | PER_HOUR, default NONE), `points_milli` (points × 1000) and `min_minutes` (nullable). Migration 0018.
+  - Existing activities stay as they are (decision 2) and start with "Keine Punkte" until the Vorstand sets them up.
+  - `members.recruited_by` (nullable FK, not self, not for GAST). A one-row `token_settings` table holds `recruit_points_milli` (default 5000) and `counting_from` (default 2027-01-01).
+  - Earned points = points from entries since `counting_from` + recruiting points for each active or invited member I recruited since then.
   - `tokens/service.ts`: earned = floor(sum of points per entry / 10 000 milli-points); `pointsToNext` replaces `minutesToNext`.
   - `GET /time/activities` returns the point settings to the Vorstand only.
 - **App:**
@@ -68,12 +74,10 @@ Members therefore collect **points**, and **10 points = 1 token**. How many poin
 - Ask first: anything that turns tokens into money, or changes the balance of a member without a booking.
 - Never: show points per entry to members (Benji: points are hidden).
 
-## Open questions
+## Decisions (Benji, 2026-12-29)
 
-1. **Dienst**: you wrote both "Dienst = 1 point" and "Regular work = 0.1 points per hour". Which is it, 1 point per entry, or 0.1 points per hour (so 10 hours = 1 point)?
-2. **Activities**: today the list is Platzpflege, Aufbau/Abbau Spieltag, Spieltag-Orga, Material/Reparatur, Verwaltung/Orga, Sonstiges. Should I rename it to your list?
-   - My suggestion: Spieltag (1 flat, from 3 h), Stammtisch (1 flat), Orga (2 flat), Dienst (question 1), Mitgliederwerbung (5 flat).
-   - Which points should the existing ones give? Or should they move into these, for example Platzpflege and Material/Reparatur into Dienst?
-3. **Recruiting**: who books the 5 points? Can a member log "Mitgliederwerbung" themselves, or does only the Vorstand book it for them, for example when the new member's invite is created?
-4. **Past entries**: should the new rule recount everything already logged, which changes today's balances? Or should it start on 1 January 2027, with today's earned tokens kept as they are?
-5. **Spieltag**: is a time entry with activity "Spieltag" OK? Or should the point come automatically from the game sign-up, or from being checked in on the game day?
+1. Point amounts, including Dienst, are set up per activity by the Vorstand; nothing is fixed in code.
+2. Activities stay as they are for now; the point setup is added to the Tätigkeiten list.
+3. Recruiting points go to the member named in a new **"Angeworben von"** field on the Mitglied, set when the new member is added.
+4. Fresh start: "Flush current postings and let's start fresh". Assumed: counting starts on 1 January 2027 and nothing is deleted. Benji picks the exact meaning on a decision card.
+5. Spieltag stays a regular time entry for now.
