@@ -1,22 +1,60 @@
 import { notGuest } from "../members/queries.js";
-import { aliasedTable, and, desc, eq, isNull, sql } from "drizzle-orm";
+import { aliasedTable, and, desc, eq, isNull, type SQL, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
-import { members, timeEntries, tokenBookings } from "../db/schema.js";
+import { members, timeEntries, tokenBookings, tokenSettings } from "../db/schema.js";
 import { ApiError } from "../errors.js";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
-/** 1 token per 3 logged hours, on the member's all-time total (SPEC-cpa-tokens, decision 4). */
-export const MINUTES_PER_TOKEN = 180;
+/** 10 points = 1 token, on the member's all-time total (SPEC-token-points). Points in thousandths. */
+export const MILLI_PER_TOKEN = 10_000;
 
-export const earnedTokens = (totalMinutes: number) => Math.floor(totalMinutes / MINUTES_PER_TOKEN);
+export const earnedTokens = (pointsMilli: number) => Math.floor(pointsMilli / MILLI_PER_TOKEN);
 
-/** Minutes still needed for the next token (180 when the total is an exact multiple). */
-export const minutesToNextToken = (totalMinutes: number) =>
-  MINUTES_PER_TOKEN - (totalMinutes % MINUTES_PER_TOKEN);
+/** Points still needed for the next token, rounded up to one decimal (10 at an exact multiple). */
+export const pointsToNextToken = (pointsMilli: number) =>
+  Math.ceil((MILLI_PER_TOKEN - (pointsMilli % MILLI_PER_TOKEN)) / 100) / 10;
+
+export const DEFAULT_RECRUIT_POINTS_MILLI = 5000;
+
+/**
+ * Milli-points of one time entry ("te") from its activity ("ta"): FLAT gives the points if the
+ * entry reaches the minimum duration, PER_HOUR pro rata (rounded down), NONE nothing.
+ */
+const entryPoints = sql.raw(`case ta."points_mode"
+  when 'FLAT' then case when ta."min_minutes" is null or te."minutes" >= ta."min_minutes" then ta."points_milli" else 0 end
+  when 'PER_HOUR' then (ta."points_milli" * te."minutes") / 60
+  else 0 end`);
+
+const recruitPoints = sql.raw(
+  `coalesce((select ts."recruit_points_milli" from "token_settings" ts), ${DEFAULT_RECRUIT_POINTS_MILLI})`,
+);
+
+/** Total milli-points of the member whose id is `memberId` (an SQL expression). */
+const pointsOf = (memberId: SQL) => sql<number>`(
+  coalesce((select sum(${entryPoints}) from "time_entries" te
+    join "time_activities" ta on ta."id" = te."activity_id"
+    where te."member_id" = ${memberId}), 0)
+  + ${recruitPoints} * (select count(*) from "members" r
+    where r."recruited_by" = ${memberId}
+    and not exists (select 1 from "member_roles" mr where mr."member_id" = r."id" and mr."role" = 'GAST'))
+)::int`;
+
+export async function recruitPointsMilli(db: Db | Tx) {
+  const [row] = await db.select().from(tokenSettings);
+  return row?.recruitPointsMilli ?? DEFAULT_RECRUIT_POINTS_MILLI;
+}
+
+export async function setRecruitPointsMilli(db: Db, value: number) {
+  await db
+    .insert(tokenSettings)
+    .values({ id: true, recruitPointsMilli: value })
+    .onConflictDoUpdate({ target: tokenSettings.id, set: { recruitPointsMilli: value } });
+}
 
 export interface TokenTotals {
   totalMinutes: number;
+  pointsMilli: number;
   earned: number;
   /** Sum of active spends, as a positive number. */
   spent: number;
@@ -25,15 +63,30 @@ export interface TokenTotals {
   balance: number;
 }
 
-export function totalsFrom(totalMinutes: number, spent: number, adjustments: number): TokenTotals {
-  const earned = earnedTokens(totalMinutes);
-  return { totalMinutes, earned, spent, adjustments, balance: earned - spent + adjustments };
+export function totalsFrom(
+  totalMinutes: number,
+  pointsMilli: number,
+  spent: number,
+  adjustments: number,
+): TokenTotals {
+  const earned = earnedTokens(pointsMilli);
+  return {
+    totalMinutes,
+    pointsMilli,
+    earned,
+    spent,
+    adjustments,
+    balance: earned - spent + adjustments,
+  };
 }
 
-/** Token totals of one member, computed from the hours and the active bookings. */
+/** Token totals of one member, computed from points (hours, recruits) and the active bookings. */
 export async function tokenTotals(db: Db | Tx, memberId: string): Promise<TokenTotals> {
-  const [minutes] = await db
-    .select({ total: sql<number>`coalesce(sum(${timeEntries.minutes}), 0)::int` })
+  const [earned] = await db
+    .select({
+      minutes: sql<number>`coalesce(sum(${timeEntries.minutes}), 0)::int`,
+      points: pointsOf(sql`${memberId}::uuid`),
+    })
     .from(timeEntries)
     .where(eq(timeEntries.memberId, memberId));
   const [bookings] = await db
@@ -43,7 +96,12 @@ export async function tokenTotals(db: Db | Tx, memberId: string): Promise<TokenT
     })
     .from(tokenBookings)
     .where(and(eq(tokenBookings.memberId, memberId), isNull(tokenBookings.cancelledAt)));
-  return totalsFrom(minutes?.total ?? 0, bookings?.spent ?? 0, bookings?.adjustments ?? 0);
+  return totalsFrom(
+    earned?.minutes ?? 0,
+    earned?.points ?? 0,
+    bookings?.spent ?? 0,
+    bookings?.adjustments ?? 0,
+  );
 }
 
 const booker = aliasedTable(members, "booker");
@@ -92,9 +150,11 @@ export async function tokenOverview(db: Db, memberId: string) {
     minutesPerMonth(db, memberId),
     listBookings(db, memberId),
   ]);
+  // Points themselves stay hidden; members only see what's missing for the next token.
+  const { pointsMilli, ...rest } = totals;
   return {
-    ...totals,
-    minutesToNextToken: minutesToNextToken(totals.totalMinutes),
+    ...rest,
+    pointsToNextToken: pointsToNextToken(pointsMilli),
     months,
     bookings,
   };
@@ -110,15 +170,15 @@ export async function allBalances(db: Db) {
       memberId: members.id,
       displayName: members.displayName,
       status: members.status,
-      totalMinutes: sql<number>`coalesce((select sum(te."minutes") from "time_entries" te where te."member_id" = "members"."id"), 0)::int`,
+      pointsMilli: pointsOf(sql`"members"."id"`),
       spent: sql<number>`coalesce((select -sum(tb."amount") from "token_bookings" tb where tb."member_id" = "members"."id" and tb."cancelled_at" is null and tb."kind" = 'spend'), 0)::int`,
       adjustments: sql<number>`coalesce((select sum(tb."amount") from "token_bookings" tb where tb."member_id" = "members"."id" and tb."cancelled_at" is null and tb."kind" <> 'spend'), 0)::int`,
     })
     .from(members)
     .where(notGuest);
   const list = rows
-    .map(({ totalMinutes, spent, adjustments, ...member }) => {
-      const { earned, balance } = totalsFrom(totalMinutes, spent, adjustments);
+    .map(({ pointsMilli, spent, adjustments, ...member }) => {
+      const { earned, balance } = totalsFrom(0, pointsMilli, spent, adjustments);
       return { ...member, earned, spent, adjustments, balance };
     })
     .sort((a, b) => b.balance - a.balance || a.displayName.localeCompare(b.displayName, "de"));

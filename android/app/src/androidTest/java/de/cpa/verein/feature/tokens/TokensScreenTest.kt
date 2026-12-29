@@ -56,7 +56,7 @@ class TokensScreenTest {
                     ),
                 ),
             totalMinutes = 600,
-            minutesToNextToken = 120,
+            pointsToNextToken = 7.5,
             months = listOf(MonthMinutesDto("2026-12", 420), MonthMinutesDto("2026-11", 180)),
         )
 
@@ -75,7 +75,7 @@ class TokensScreenTest {
         compose.onNodeWithTag("tokens_balance").assertTextEquals("1")
         compose.onNodeWithTag("tokens_earned").assertTextEquals("3")
         compose.onNodeWithTag("tokens_spent").assertTextEquals("2")
-        compose.onNodeWithTag("tokens_next").assertTextEquals("Noch 2 Std bis zum nächsten Token")
+        compose.onNodeWithTag("tokens_next").assertTextEquals("Noch 7,5 Punkte bis zum nächsten Token")
         compose.onNodeWithTag("tokens_booking_b1").assertIsDisplayed()
         compose.onNodeWithTag("tokens_cancelled_b2", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("tokens_list").performScrollToNode(hasTestTag("tokens_month_2026-11"))
@@ -86,7 +86,7 @@ class TokensScreenTest {
 
     @Test
     fun tokenScreenWithoutHoursShowsHint() {
-        val empty = TokenOverviewDto(0, 0, 0, 0, emptyList(), 0, 180, emptyList())
+        val empty = TokenOverviewDto(0, 0, 0, 0, emptyList(), 0, 10.0, emptyList())
         compose.setContent {
             CpaVereinTheme {
                 TokensContent(
@@ -98,6 +98,6 @@ class TokensScreenTest {
         }
         compose.onNodeWithTag("tokens_balance").assertTextEquals("0")
         compose.onNodeWithTag("tokens_bookings_empty").assertExists()
-        compose.onNodeWithText("Noch 3 Std bis zum nächsten Token").assertExists()
+        compose.onNodeWithText("Noch 10 Punkte bis zum nächsten Token").assertExists()
     }
 }

@@ -2,7 +2,14 @@ import { z } from "zod";
 import { requirePermission } from "../permissions.js";
 import { securedRouter } from "../router.js";
 import { validate } from "../validation.js";
-import { createResetCode, inviteMember, listMembers, setRoles, setStatus } from "./service.js";
+import {
+  createResetCode,
+  inviteMember,
+  listMembers,
+  setRecruiter,
+  setRoles,
+  setStatus,
+} from "./service.js";
 
 /** Extra roles; `["GAST"]` alone makes a guest (checked in fullRoles). */
 const ExtraRoles = z.array(z.enum(["KASSENWART", "VORSTAND", "GAST"])).max(2);
@@ -20,6 +27,7 @@ export const memberRoutes = securedRouter()
         email: z.email(),
         displayName: z.string().trim().min(1).max(100),
         roles: ExtraRoles.default([]),
+        recruitedBy: z.uuid().nullable().optional(),
       }),
     ),
     async (c) => {
@@ -53,6 +61,20 @@ export const memberRoutes = securedRouter()
         c.var.config.now(),
       );
       return c.json({ status });
+    },
+  )
+  .put(
+    "/:id/recruiter",
+    validate("param", IdParam),
+    // Missing or null clears it (the app leaves null fields out).
+    validate("json", z.object({ recruitedBy: z.uuid().nullable().optional() })),
+    async (c) => {
+      const recruitedBy = await setRecruiter(
+        c.var.db,
+        c.req.valid("param").id,
+        c.req.valid("json").recruitedBy ?? null,
+      );
+      return c.json({ recruitedBy });
     },
   )
   .post("/:id/reset-code", validate("param", IdParam), async (c) => {
