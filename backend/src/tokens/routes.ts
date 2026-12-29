@@ -55,11 +55,9 @@ export const tokenRoutes = securedRouter()
         .from(members)
         .where(eq(members.id, id));
       if (!member) throw memberNotFound();
-      const { totalMinutes, minutesToNextToken, months, ...tokens } = await tokenOverview(db, id);
+      const { totalMinutes, months, ...tokens } = await tokenOverview(db, id);
       // Hours only for those who may see everyone's hours (Vorstand), not for the Kassenwart.
-      const hours = permissions.includes("time.all.read")
-        ? { totalMinutes, minutesToNextToken, months }
-        : {};
+      const hours = permissions.includes("time.all.read") ? { totalMinutes, months } : {};
       return c.json({ member, ...tokens, ...hours });
     },
   )

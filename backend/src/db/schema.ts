@@ -10,6 +10,7 @@ import {
   pgEnum,
   pgTable,
   primaryKey,
+  type AnyPgColumn,
   text,
   timestamp,
   unique,
@@ -21,6 +22,7 @@ const citext = customType<{ data: string }>({ dataType: () => "citext" });
 export const roleEnum = pgEnum("role", ["MITGLIED", "KASSENWART", "VORSTAND", "GAST"]);
 export const memberStatusEnum = pgEnum("member_status", ["invited", "active", "deactivated"]);
 export const accessCodeKindEnum = pgEnum("access_code_kind", ["invite", "reset"]);
+export const pointsModeEnum = pgEnum("points_mode", ["NONE", "FLAT", "PER_HOUR"]);
 export const tokenBookingKindEnum = pgEnum("token_booking_kind", ["spend", "bonus", "correction"]);
 export const financeCategoryTypeEnum = pgEnum("finance_category_type", ["INCOME", "EXPENSE"]);
 export const clubEventKindEnum = pgEnum("club_event_kind", [
@@ -58,14 +60,22 @@ const timestamps = {
     .$onUpdate(() => new Date()),
 };
 
-export const members = pgTable("members", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  email: citext("email").notNull().unique(),
-  displayName: text("display_name").notNull(),
-  passwordHash: text("password_hash"),
-  status: memberStatusEnum("status").notNull().default("invited"),
-  ...timestamps,
-});
+export const members = pgTable(
+  "members",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    email: citext("email").notNull().unique(),
+    displayName: text("display_name").notNull(),
+    passwordHash: text("password_hash"),
+    status: memberStatusEnum("status").notNull().default("invited"),
+    /** "Angeworben von": the member who gets the recruiting points (SPEC-token-points). */
+    recruitedBy: uuid("recruited_by").references((): AnyPgColumn => members.id, {
+      onDelete: "set null",
+    }),
+    ...timestamps,
+  },
+  (t) => [check("members_recruited_by_check", sql`${t.recruitedBy} <> ${t.id}`)],
+);
 
 export const memberRoles = pgTable(
   "member_roles",
@@ -148,14 +158,39 @@ export const loginAttempts = pgTable(
 );
 
 /** Activities members can pick for a time entry; maintained by the Vorstand (SPEC-time-tracking). */
-export const timeActivities = pgTable("time_activities", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  name: citext("name").notNull().unique(),
-  noteRequired: boolean("note_required").notNull().default(false),
-  active: boolean("active").notNull().default(true),
-  sortOrder: integer("sort_order").notNull(),
-  ...timestamps,
-});
+export const timeActivities = pgTable(
+  "time_activities",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: citext("name").notNull().unique(),
+    noteRequired: boolean("note_required").notNull().default(false),
+    active: boolean("active").notNull().default(true),
+    sortOrder: integer("sort_order").notNull(),
+    /** Points per entry (FLAT) or per hour (PER_HOUR), in thousandths (SPEC-token-points). */
+    pointsMode: pointsModeEnum("points_mode").notNull().default("NONE"),
+    pointsMilli: integer("points_milli").notNull().default(0),
+    /** FLAT only: an entry gives the points only from this many minutes on. */
+    minMinutes: integer("min_minutes"),
+    ...timestamps,
+  },
+  (t) => [
+    check("time_activities_points_check", sql`${t.pointsMilli} between 0 and 1000000`),
+    check("time_activities_min_minutes_check", sql`${t.minMinutes} between 15 and 1440`),
+  ],
+);
+
+/** One-row settings for earning tokens (SPEC-token-points). */
+export const tokenSettings = pgTable(
+  "token_settings",
+  {
+    id: boolean("id").primaryKey().default(true),
+    recruitPointsMilli: integer("recruit_points_milli").notNull().default(5000),
+  },
+  (t) => [
+    check("token_settings_single_row", sql`${t.id}`),
+    check("token_settings_recruit_check", sql`${t.recruitPointsMilli} between 0 and 1000000`),
+  ],
+);
 
 export const timeEntries = pgTable(
   "time_entries",

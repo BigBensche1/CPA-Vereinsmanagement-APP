@@ -16,6 +16,8 @@ export interface InviteInput {
   displayName: string;
   /** Extra roles; MITGLIED is always added. `["GAST"]` invites a guest (no other role). */
   roles: readonly Role[];
+  /** "Angeworben von" (SPEC-token-points); not for guests. */
+  recruitedBy?: string | null;
   createdBy: string | null;
   now?: Date;
 }
@@ -33,10 +35,12 @@ export async function inviteMember(db: Db, input: InviteInput) {
       .from(members)
       .where(eq(members.email, email));
     if (existing.length > 0) throw new DuplicateEmailError(email);
+    const recruitedBy = input.recruitedBy ?? null;
+    if (recruitedBy) await assertRecruiter(tx, roles, recruitedBy);
 
     const [member] = await tx
       .insert(members)
-      .values({ email, displayName: input.displayName.trim(), status: "invited" })
+      .values({ email, displayName: input.displayName.trim(), status: "invited", recruitedBy })
       .returning({ id: members.id });
     if (!member) throw new Error("Insert returned no row");
 
@@ -83,6 +87,46 @@ async function assertNotLastVorstand(tx: Tx, memberId: string) {
   if (isVorstand && vorstaende.length === 1) throw lastVorstand();
 }
 
+const badRecruiter = (message: string) => new ApiError(400, "INVALID_RECRUITER", message);
+
+/** A guest can't be recruited, and only an existing non-guest member can recruit. */
+async function assertRecruiter(tx: Tx, roles: readonly Role[], recruitedBy: string) {
+  if (roles.includes("GAST")) throw badRecruiter("Gäste können nicht angeworben werden.");
+  const rows = await tx
+    .select({ role: memberRoles.role })
+    .from(members)
+    .leftJoin(memberRoles, eq(memberRoles.memberId, members.id))
+    .where(eq(members.id, recruitedBy));
+  if (rows.length === 0) throw badRecruiter("Das werbende Mitglied gibt es nicht.");
+  if (rows.some((r) => r.role === "GAST")) {
+    throw badRecruiter("Ein Gast kann keine Mitglieder anwerben.");
+  }
+}
+
+/** Sets or clears "Angeworben von"; the recruiting points move with it. */
+export async function setRecruiter(db: Db, memberId: string, recruitedBy: string | null) {
+  await db.transaction(async (tx) => {
+    const member = await tx
+      .select({ role: memberRoles.role })
+      .from(members)
+      .leftJoin(memberRoles, eq(memberRoles.memberId, members.id))
+      .where(eq(members.id, memberId));
+    if (member.length === 0) throw notFound();
+    if (recruitedBy) {
+      if (recruitedBy === memberId) {
+        throw badRecruiter("Ein Mitglied kann sich nicht selbst anwerben.");
+      }
+      await assertRecruiter(
+        tx,
+        member.flatMap((r) => (r.role ? [r.role] : [])),
+        recruitedBy,
+      );
+    }
+    await tx.update(members).set({ recruitedBy }).where(eq(members.id, memberId));
+  });
+  return recruitedBy;
+}
+
 export async function listMembers(db: Db) {
   const rows = await db
     .select({
@@ -91,6 +135,7 @@ export async function listMembers(db: Db) {
       displayName: members.displayName,
       status: members.status,
       createdAt: members.createdAt,
+      recruitedBy: members.recruitedBy,
       role: memberRoles.role,
     })
     .from(members)

@@ -32,8 +32,9 @@ interface TokensApi {
 }
 
 /**
- * One member's tokens. Hours ([totalMinutes], [minutesToNextToken], [months]) are missing when the
- * caller may not see that member's hours (Kassenwart looking at someone else).
+ * One member's tokens. Hours ([totalMinutes], [months]) are missing when the caller may not see
+ * that member's hours (Kassenwart looking at someone else). [pointsToNextToken] is all members see
+ * of their points (SPEC-token-points), e.g. 7.5.
  */
 @Serializable
 data class TokenOverviewDto(
@@ -43,7 +44,7 @@ data class TokenOverviewDto(
     val balance: Int,
     val bookings: List<BookingDto>,
     val totalMinutes: Int? = null,
-    val minutesToNextToken: Int? = null,
+    val pointsToNextToken: Double? = null,
     val months: List<MonthMinutesDto>? = null,
     val member: TokenMemberDto? = null,
 )
