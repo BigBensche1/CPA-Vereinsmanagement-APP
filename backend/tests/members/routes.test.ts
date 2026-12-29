@@ -168,3 +168,67 @@ describe("member management (Vorstand)", () => {
     expect((await call("PUT", "/nope/roles", vorstand.auth, { roles: [] })).status).toBe(400);
   });
 });
+
+describe("Angeworben von (SPEC-token-points)", () => {
+  it("sets the recruiter on invite and lists it", async () => {
+    const vorstand = await createMember(db, ["VORSTAND"]);
+    const { member: recruiter } = await createMember(db);
+    const res = await call("POST", "", vorstand.auth, {
+      email: "neu@cpa.example",
+      displayName: "Neu",
+      recruitedBy: recruiter.id,
+    });
+    expect(res.status).toBe(201);
+    const { id } = (await res.json()) as { id: string };
+    const list = (await (await call("GET", "", vorstand.auth)).json()) as {
+      id: string;
+      recruitedBy: string | null;
+    }[];
+    expect(list.find((m) => m.id === id)?.recruitedBy).toBe(recruiter.id);
+    expect(list.find((m) => m.id === recruiter.id)?.recruitedBy).toBeNull();
+  });
+
+  it("refuses guests on either side, unknown and self recruiters", async () => {
+    const vorstand = await createMember(db, ["VORSTAND"]);
+    const { member: guest } = await createMember(db, ["GAST"]);
+    const { member: m } = await createMember(db);
+    const invite = (body: object) =>
+      call("POST", "", vorstand.auth, {
+        email: `x${Math.random()}@cpa.example`,
+        displayName: "X",
+        ...body,
+      });
+    expect((await invite({ recruitedBy: guest.id })).status).toBe(400);
+    expect((await invite({ recruitedBy: m.id, roles: ["GAST"] })).status).toBe(400);
+    expect((await invite({ recruitedBy: "00000000-0000-4000-8000-000000000000" })).status).toBe(
+      400,
+    );
+    const set = (id: string, recruitedBy: string | null) =>
+      call("PUT", `/${id}/recruiter`, vorstand.auth, { recruitedBy });
+    expect((await set(m.id, m.id)).status).toBe(400);
+    expect((await set(guest.id, m.id)).status).toBe(400);
+    expect((await set(m.id, guest.id)).status).toBe(400);
+    expect((await set("00000000-0000-4000-8000-000000000000", null)).status).toBe(404);
+  });
+
+  it("changes and clears the recruiter; the points move with it", async () => {
+    const vorstand = await createMember(db, ["VORSTAND"]);
+    const { member: a, auth: authA } = await createMember(db);
+    const { member: b } = await createMember(db);
+    const { member: recruit } = await createMember(db, [], { recruitedBy: a.id });
+    const nextFor = async (auth: Record<string, string>) =>
+      (
+        (await (await testApp(db).request("/api/v1/tokens", { headers: auth })).json()) as {
+          pointsToNextToken: number;
+        }
+      ).pointsToNextToken;
+    expect(await nextFor(authA)).toBe(5);
+
+    const res = await call("PUT", `/${recruit.id}/recruiter`, vorstand.auth, { recruitedBy: b.id });
+    expect(await res.json()).toEqual({ recruitedBy: b.id });
+    expect(await nextFor(authA)).toBe(10);
+    await call("PUT", `/${recruit.id}/recruiter`, vorstand.auth, { recruitedBy: null });
+    const [row] = await db.select().from(members).where(eq(members.id, recruit.id));
+    expect(row?.recruitedBy).toBeNull();
+  });
+});

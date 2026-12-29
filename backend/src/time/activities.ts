@@ -2,6 +2,7 @@ import { asc, eq, max, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "../db/client.js";
 import { timeActivities } from "../db/schema.js";
+import { recruitPointsMilli, setRecruitPointsMilli } from "../tokens/service.js";
 import { ApiError } from "../errors.js";
 import { requirePermission } from "../permissions.js";
 import { securedRouter } from "../router.js";
@@ -9,6 +10,15 @@ import { validate } from "../validation.js";
 
 const Name = z.string().trim().min(1).max(60);
 const IdParam = z.object({ id: z.uuid() });
+const PointsMode = z.enum(["NONE", "FLAT", "PER_HOUR"]);
+/** Points in thousandths: 0.1 points = 100, max 1000 points. */
+const PointsMilli = z.number().int().min(0).max(1_000_000);
+const MinMinutes = z.number().int().min(15).max(1440).multipleOf(15).nullable();
+
+/** The minimum duration only applies to FLAT; other modes never keep one. */
+function pointSetup<T extends { pointsMode?: string; minMinutes?: number | null }>(v: T): T {
+  return v.pointsMode && v.pointsMode !== "FLAT" ? { ...v, minMinutes: null } : v;
+}
 
 const notFound = () => new ApiError(404, "NOT_FOUND", "Tätigkeit nicht gefunden.");
 const duplicate = (name: string) =>
@@ -34,6 +44,9 @@ export async function listActivities(db: Db, includeInactive: boolean) {
       noteRequired: timeActivities.noteRequired,
       active: timeActivities.active,
       sortOrder: timeActivities.sortOrder,
+      pointsMode: timeActivities.pointsMode,
+      pointsMilli: timeActivities.pointsMilli,
+      minMinutes: timeActivities.minMinutes,
       inUse,
     })
     .from(timeActivities)
@@ -55,8 +68,24 @@ export async function findActivity(db: Db, id: string) {
   return row;
 }
 
-/** Activity list (SPEC-time-tracking): everyone reads the active ones, the Vorstand maintains it. */
+/**
+ * Activity list (SPEC-time-tracking): everyone reads the active ones, the Vorstand maintains it,
+ * incl. the point setup (SPEC-token-points), which only the Vorstand sees (`?all=true`).
+ */
 export const activityRoutes = securedRouter()
+  .get("/settings", requirePermission("time.all.write"), async (c) =>
+    c.json({ recruitPointsMilli: await recruitPointsMilli(c.var.db) }),
+  )
+  .put(
+    "/settings",
+    requirePermission("time.all.write"),
+    validate("json", z.object({ recruitPointsMilli: PointsMilli })),
+    async (c) => {
+      const { recruitPointsMilli: value } = c.req.valid("json");
+      await setRecruitPointsMilli(c.var.db, value);
+      return c.json({ recruitPointsMilli: value });
+    },
+  )
   .get(
     "/",
     requirePermission("time.own.read"),
@@ -72,16 +101,25 @@ export const activityRoutes = securedRouter()
   .post(
     "/",
     requirePermission("time.all.write"),
-    validate("json", z.object({ name: Name, noteRequired: z.boolean().default(false) })),
+    validate(
+      "json",
+      z.object({
+        name: Name,
+        noteRequired: z.boolean().default(false),
+        pointsMode: PointsMode.default("NONE"),
+        pointsMilli: PointsMilli.default(0),
+        minMinutes: MinMinutes.default(null),
+      }),
+    ),
     async (c) => {
-      const { name, noteRequired } = c.req.valid("json");
+      const { name, ...rest } = pointSetup(c.req.valid("json"));
       const db = c.var.db;
       try {
         const [created] = await db.transaction(async (tx) => {
           const [last] = await tx.select({ n: max(timeActivities.sortOrder) }).from(timeActivities);
           return tx
             .insert(timeActivities)
-            .values({ name, noteRequired, sortOrder: (last?.n ?? 0) + 1 })
+            .values({ name, ...rest, sortOrder: (last?.n ?? 0) + 1 })
             .returning();
         });
         return c.json(created, 201);
@@ -103,13 +141,16 @@ export const activityRoutes = securedRouter()
           noteRequired: z.boolean().optional(),
           active: z.boolean().optional(),
           sortOrder: z.number().int().min(1).max(10_000).optional(),
+          pointsMode: PointsMode.optional(),
+          pointsMilli: PointsMilli.optional(),
+          minMinutes: MinMinutes.optional(),
         })
         .refine((v) => Object.values(v).some((x) => x !== undefined), {
           message: "Nichts zu ändern.",
         }),
     ),
     async (c) => {
-      const changes = c.req.valid("json");
+      const changes = pointSetup(c.req.valid("json"));
       try {
         const [updated] = await c.var.db
           .update(timeActivities)
