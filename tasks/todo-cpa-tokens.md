@@ -16,7 +16,7 @@ Plan: [plan-cpa-tokens.md](plan-cpa-tokens.md)
 - [x] New token earning logic (Benji 2026-12-13, now SPEC-token-points): replace today's rule (1 token per 3 hours on the member's total, floor(total minutes / 180)). The new logic is still to be defined by Benji; needs a short spec before building (open: does the change apply to past hours too, or only from a start date?).
 
 ## Points (SPEC-token-points, plan-token-points.md)
-- [ ] T1 Backend: point setup per activity, recruiting points, token settings, migration 0018 (deletes all hours and token bookings)
-- [ ] T2 App: point setup on Tätigkeiten, "noch X Punkte bis zum nächsten Token"
-- [ ] T3 App: "Angeworben von" on invite and member
+- [x] T1 Backend: point setup per activity, recruiting points, token settings, migration 0018 (deletes all hours and token bookings)
+- [x] T2 App: point setup on Tätigkeiten, "noch X Punkte bis zum nächsten Token"
+- [x] T3 App: "Angeworben von" on invite and member
 - [ ] Checkpoint: Complete

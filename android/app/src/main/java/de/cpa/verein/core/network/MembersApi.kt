@@ -23,6 +23,12 @@ interface MembersApi {
         @Body body: RolesRequest,
     ): RolesResponse
 
+    @PUT("members/{id}/recruiter")
+    suspend fun setRecruiter(
+        @Path("id") id: String,
+        @Body body: RecruiterRequest,
+    )
+
     @PUT("members/{id}/status")
     suspend fun setStatus(
         @Path("id") id: String,
@@ -42,6 +48,8 @@ data class MemberDto(
     val displayName: String,
     val status: String,
     val roles: List<String>,
+    /** "Angeworben von": id of the member who gets the recruiting points (SPEC-token-points). */
+    val recruitedBy: String? = null,
 )
 
 @Serializable
@@ -49,6 +57,13 @@ data class InviteRequest(
     val email: String,
     val displayName: String,
     val roles: List<String>,
+    val recruitedBy: String? = null,
+)
+
+/** A missing [recruitedBy] clears it (nulls aren't sent). */
+@Serializable
+data class RecruiterRequest(
+    val recruitedBy: String? = null,
 )
 
 @Serializable

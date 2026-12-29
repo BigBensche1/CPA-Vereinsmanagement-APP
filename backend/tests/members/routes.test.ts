@@ -230,5 +230,11 @@ describe("Angeworben von (SPEC-token-points)", () => {
     await call("PUT", `/${recruit.id}/recruiter`, vorstand.auth, { recruitedBy: null });
     const [row] = await db.select().from(members).where(eq(members.id, recruit.id));
     expect(row?.recruitedBy).toBeNull();
+
+    // An empty body clears it too.
+    await call("PUT", `/${recruit.id}/recruiter`, vorstand.auth, { recruitedBy: a.id });
+    expect((await call("PUT", `/${recruit.id}/recruiter`, vorstand.auth, {})).status).toBe(200);
+    const [cleared] = await db.select().from(members).where(eq(members.id, recruit.id));
+    expect(cleared?.recruitedBy).toBeNull();
   });
 });

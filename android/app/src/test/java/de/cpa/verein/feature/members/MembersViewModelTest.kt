@@ -11,6 +11,7 @@ import de.cpa.verein.core.network.InviteRequest
 import de.cpa.verein.core.network.MemberDto
 import de.cpa.verein.core.network.MemberTokensDto
 import de.cpa.verein.core.network.MembersApi
+import de.cpa.verein.core.network.RecruiterRequest
 import de.cpa.verein.core.network.RolesRequest
 import de.cpa.verein.core.network.RolesResponse
 import de.cpa.verein.core.network.StatusRequest
@@ -80,6 +81,17 @@ class MembersViewModelTest {
     }
 
     @Test
+    fun invitesWithARecruiterExceptForGuestsAndChangesIt() {
+        val api = FakeApi(listOf(anna))
+        val vm = MembersViewModel(api, FakeTokens(), FakeGuestCodes())
+        assertTrue(vm.invite("bob@cpa.example", "Bob", emptySet(), recruitedBy = "1"))
+        assertTrue(vm.invite("gina@example.org", "Gina", setOf(ROLE_GAST), recruitedBy = "1"))
+        assertEquals(listOf("1", null), api.invites.map { it.recruitedBy })
+        vm.setRecruiter(anna, null)
+        assertEquals(listOf<Pair<String, String?>>("1" to null), api.recruiterChanges)
+    }
+
+    @Test
     fun membersStillLoadWhenBalancesFail() {
         val vm = MembersViewModel(FakeApi(listOf(anna)), FakeTokens(fail = true), FakeGuestCodes())
         assertNull(vm.state.value.tokenBalances)
@@ -94,6 +106,7 @@ class MembersViewModelTest {
         val invites = mutableListOf<InviteRequest>()
         val roleChanges = mutableListOf<Pair<String, RolesRequest>>()
         val statusChanges = mutableListOf<Pair<String, StatusRequest>>()
+        val recruiterChanges = mutableListOf<Pair<String, String?>>()
 
         private fun maybeFail() = failWith?.let { throw it }
 
@@ -121,6 +134,14 @@ class MembersViewModelTest {
             maybeFail()
             statusChanges += id to body
             return StatusResponse(body.status)
+        }
+
+        override suspend fun setRecruiter(
+            id: String,
+            body: RecruiterRequest,
+        ) {
+            maybeFail()
+            recruiterChanges += id to body.recruitedBy
         }
 
         override suspend fun resetCode(id: String): CodeResponse {

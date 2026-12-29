@@ -11,6 +11,7 @@ import de.cpa.verein.core.network.GuestCodesApi
 import de.cpa.verein.core.network.InviteRequest
 import de.cpa.verein.core.network.MemberDto
 import de.cpa.verein.core.network.MembersApi
+import de.cpa.verein.core.network.RecruiterRequest
 import de.cpa.verein.core.network.RolesRequest
 import de.cpa.verein.core.network.StatusRequest
 import de.cpa.verein.core.network.TokensApi
@@ -89,13 +90,16 @@ class MembersViewModel
             email: String,
             displayName: String,
             extraRoles: Set<String>,
+            recruitedBy: String? = null,
         ): Boolean {
             if (displayName.isBlank() || !EMAIL.matches(email.trim())) {
                 _state.update { it.copy(error = R.string.members_error_invite_input) }
                 return false
             }
             run {
-                val code = api.invite(InviteRequest(email.trim(), displayName.trim(), extraRoles.sorted()))
+                // Guests can't be "angeworben" (SPEC-token-points).
+                val recruiter = recruitedBy.takeUnless { ROLE_GAST in extraRoles }
+                val code = api.invite(InviteRequest(email.trim(), displayName.trim(), extraRoles.sorted(), recruiter))
                 _state.update { it.copy(shownCode = ShownCode(displayName.trim(), code.code, isReset = false)) }
                 refreshList()
             }
@@ -107,6 +111,14 @@ class MembersViewModel
             extraRoles: Set<String>,
         ) = run {
             api.setRoles(member.id, RolesRequest(extraRoles.sorted()))
+            refreshList()
+        }
+
+        fun setRecruiter(
+            member: MemberDto,
+            recruitedBy: String?,
+        ) = run {
+            api.setRecruiter(member.id, RecruiterRequest(recruitedBy))
             refreshList()
         }
 

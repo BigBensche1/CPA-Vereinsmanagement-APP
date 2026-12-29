@@ -66,12 +66,13 @@ export const memberRoutes = securedRouter()
   .put(
     "/:id/recruiter",
     validate("param", IdParam),
-    validate("json", z.object({ recruitedBy: z.uuid().nullable() })),
+    // Missing or null clears it (the app leaves null fields out).
+    validate("json", z.object({ recruitedBy: z.uuid().nullable().optional() })),
     async (c) => {
       const recruitedBy = await setRecruiter(
         c.var.db,
         c.req.valid("param").id,
-        c.req.valid("json").recruitedBy,
+        c.req.valid("json").recruitedBy ?? null,
       );
       return c.json({ recruitedBy });
     },
