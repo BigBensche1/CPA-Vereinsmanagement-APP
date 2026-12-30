@@ -15,7 +15,7 @@ pnpm lint
 pnpm typecheck
 pnpm test                 # about 2 minutes; one file: pnpm test tests/tokens/own.test.ts
 
-# android/ (JDK 17 or newer, Android SDK in ANDROID_HOME)
+# android/ (JDK 17 or newer, Android SDK in ANDROID_HOME; about 4 minutes)
 ./gradlew assembleDebug testDebugUnitTest lintDebug ktlintCheck
 ./gradlew ktlintFormat    # fixes formatting
 ```
@@ -31,8 +31,9 @@ pnpm test                 # about 2 minutes; one file: pnpm test tests/tokens/ow
 - `backend/src/db/schema.ts` and `backend/src/db/migrations/`: schema. Create migrations with `pnpm db:generate`.
 - `android/app/src/main/java/de/cpa/verein/`: `core/` (network, login), `feature/<module>/`, `ui/`.
 - `docs/specs/CAPABILITY-MAP.md`: modules and decisions. `docs/specs/SPEC-*.md`: what to build.
-- `tasks/plan-*.md` and `tasks/todo-*.md`: how, and what is open. `tasks/BACKLOG.md`: everything not started.
+- `tasks/plan-*.md` and `tasks/todo-*.md`: how, and what is open. `tasks/BACKLOG.md`: later work and open checks.
   Work starts from an approved spec and plan. The status line at the top says whether Benji approved it.
+  Current plan: `tasks/plan-pr-gate.md`, open tasks in `tasks/todo-pr-gate.md`. Update this line when a new plan starts.
 
 ## Conventions
 
