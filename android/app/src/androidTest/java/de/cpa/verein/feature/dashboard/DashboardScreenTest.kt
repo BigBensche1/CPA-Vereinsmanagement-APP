@@ -1,5 +1,9 @@
 package de.cpa.verein.feature.dashboard
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
@@ -36,6 +40,7 @@ class DashboardScreenTest {
 
     private fun show(data: DashboardDto) =
         compose.setContent {
+            var hidden by remember { mutableStateOf(emptySet<String>()) }
             CpaVereinTheme {
                 DashboardContent(
                     state = YearUiState(2026, 2026, data = data, loading = false),
@@ -43,6 +48,8 @@ class DashboardScreenTest {
                     onYear = { years += it },
                     onRetry = {},
                     onOpen = { opened += it },
+                    hidden = hidden,
+                    onSetHidden = { section, hide -> hidden = if (hide) hidden + section.id else hidden - section.id },
                 )
             }
         }
@@ -94,6 +101,21 @@ class DashboardScreenTest {
         compose.onNodeWithTag("dashboard_time_failed").assertTextContains("Konnte nicht geladen werden")
         scrollTo("dashboard_members_new")
         compose.onNodeWithTag("dashboard_members_new").assertIsDisplayed()
+    }
+
+    @Test
+    fun hidesASectionAndShowsItAgainFromTheTopMenu() {
+        show(sampleDashboard())
+        compose.onNodeWithTag("dashboard_hidden_menu").assertDoesNotExist()
+        compose.onNodeWithTag("dashboard_chart").assertIsDisplayed()
+        compose.onNodeWithTag("dashboard_menu_finances").performClick()
+        compose.onNodeWithTag("dashboard_hide_finances").performClick()
+        compose.onNodeWithTag("dashboard_finances").assertDoesNotExist()
+        compose.onNodeWithTag("dashboard_hidden_menu").performClick()
+        compose.onNodeWithText("Ausgeblendet").assertIsDisplayed()
+        compose.onNodeWithTag("dashboard_show_finances").performClick()
+        compose.onNodeWithTag("dashboard_finances").assertIsDisplayed()
+        compose.onNodeWithTag("dashboard_hidden_menu").assertDoesNotExist()
     }
 
     @Test

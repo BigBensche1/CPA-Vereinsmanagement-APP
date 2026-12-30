@@ -9,9 +9,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -98,6 +101,8 @@ import de.cpa.verein.feature.calendar.RolesUi
 import de.cpa.verein.feature.calendar.RolesUiState
 import de.cpa.verein.feature.calendar.SignupAdmin
 import de.cpa.verein.feature.calendar.toInput
+import de.cpa.verein.feature.dashboard.DashboardContent
+import de.cpa.verein.feature.dashboard.sampleDashboard
 import de.cpa.verein.feature.finances.BookingFormContent
 import de.cpa.verein.feature.finances.BookingFormUiState
 import de.cpa.verein.feature.finances.BookingInput
@@ -1615,4 +1620,35 @@ class ScreenshotTest {
                 onDelete = {},
             )
         }
+
+    @Test
+    fun dashboard() =
+        shoot("68-dashboard") {
+            DashboardContent(
+                state = YearUiState(2026, 2026, data = sampleDashboard(), loading = false),
+                onBack = {},
+                onYear = {},
+                onRetry = {},
+                onOpen = {},
+            )
+        }
+
+    @Test
+    fun dashboardBelow() {
+        compose.setContent {
+            CpaVereinTheme {
+                DashboardContent(
+                    state = YearUiState(2026, 2026, data = sampleDashboard(), loading = false),
+                    onBack = {},
+                    onYear = {},
+                    onRetry = {},
+                    onOpen = {},
+                    hidden = setOf("finances"),
+                )
+            }
+        }
+        compose.onNodeWithTag("dashboard_list").performScrollToNode(hasTestTag("dashboard_members"))
+        compose.waitForIdle()
+        save("69-dashboard-unten", compose.onRoot().captureToImage().asAndroidBitmap())
+    }
 }

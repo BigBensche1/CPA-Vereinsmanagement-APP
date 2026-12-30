@@ -3,6 +3,7 @@ package de.cpa.verein.feature.dashboard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,16 +14,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,7 +56,10 @@ import de.cpa.verein.feature.time.YearSwitch
 import de.cpa.verein.feature.time.YearUiState
 import de.cpa.verein.feature.time.formatMinutes
 import de.cpa.verein.feature.time.formatMonth
+import de.cpa.verein.ui.components.CpaAction
+import de.cpa.verein.ui.components.CpaActionMenu
 import de.cpa.verein.ui.components.CpaScaffold
+import de.cpa.verein.ui.components.EmptyState
 import de.cpa.verein.ui.components.ErrorState
 import de.cpa.verein.ui.components.LoadingState
 import de.cpa.verein.ui.components.TokenChipState
@@ -63,8 +75,18 @@ fun DashboardScreen(
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val hidden by viewModel.hidden.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.reload() }
-    DashboardContent(state, onBack, viewModel::showYear, viewModel::reload, onOpen, tokens)
+    DashboardContent(
+        state = state,
+        onBack = onBack,
+        onYear = viewModel::showYear,
+        onRetry = viewModel::reload,
+        onOpen = onOpen,
+        tokens = tokens,
+        hidden = hidden,
+        onSetHidden = viewModel::setHidden,
+    )
 }
 
 /** Vorstand: the club's important numbers on one screen (SPEC-vorstand-dashboard). */
@@ -76,15 +98,22 @@ fun DashboardContent(
     onRetry: () -> Unit,
     onOpen: (DashboardLink) -> Unit,
     tokens: TokenChipState? = null,
+    hidden: Set<String> = emptySet(),
+    onSetHidden: (DashboardSection, Boolean) -> Unit = { _, _ -> },
 ) {
-    CpaScaffold(title = stringResource(R.string.dashboard_title), tokens = tokens, onBack = onBack) { padding ->
+    CpaScaffold(
+        title = stringResource(R.string.dashboard_title),
+        tokens = tokens,
+        onBack = onBack,
+        actions = { HiddenSectionsMenu(hidden, onShow = { onSetHidden(it, false) }) },
+    ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (state.loading && state.data != null) LinearProgressIndicator(Modifier.fillMaxWidth())
             val data = state.data
             when {
                 data == null && state.error != null -> ErrorState(stringResource(state.error), onRetry = onRetry)
                 data == null -> LoadingState()
-                else -> DashboardList(data, state, onYear, onOpen)
+                else -> DashboardList(data, state, onYear, onOpen, hidden, onSetHidden)
             }
         }
     }
@@ -96,14 +125,21 @@ private fun DashboardList(
     state: YearUiState<DashboardDto>,
     onYear: (Int) -> Unit,
     onOpen: (DashboardLink) -> Unit,
+    hidden: Set<String>,
+    onSetHidden: (DashboardSection, Boolean) -> Unit,
 ) {
+    val hideLabel = stringResource(R.string.dashboard_hide)
     LazyColumn(
         contentPadding = PaddingValues(CpaDimens.ScreenPadding),
         verticalArrangement = Arrangement.spacedBy(CpaDimens.TileGap),
         modifier = Modifier.testTag("dashboard_list"),
     ) {
         item { YearSwitch(state.year, state.currentYear, onYear) }
+        if (DashboardSection.entries.all { it.id in hidden }) {
+            item { EmptyState(stringResource(R.string.dashboard_all_hidden)) }
+        }
         for (section in DashboardSection.entries) {
+            if (section.id in hidden) continue
             // "Offene Punkte" hides when nothing is open; a failed section still shows its error.
             if (section == DashboardSection.OPEN && data.open?.isEmpty == true) continue
             item(key = section.id) {
@@ -111,9 +147,20 @@ private fun DashboardList(
                     section,
                     failed = data.failed(section),
                     onClick = sectionLink(section, data)?.let { { onOpen(it) } },
+                    menu = {
+                        CpaActionMenu(
+                            listOf(
+                                CpaAction(
+                                    hideLabel,
+                                    tag = "dashboard_hide_${section.id}",
+                                ) { onSetHidden(section, true) },
+                            ),
+                            tag = "dashboard_menu_${section.id}",
+                        )
+                    },
                 ) {
                     when (section) {
-                        DashboardSection.FINANCES -> data.finances?.let { FinancesBody(it) }
+                        DashboardSection.FINANCES -> data.finances?.let { FinancesBody(it, data.year) }
                         DashboardSection.OPEN -> data.open?.let { OpenBody(it, onOpen) }
                         DashboardSection.NEXT_GAME -> NextGameBody(data.nextGame)
                         DashboardSection.TIME -> data.time?.let { TimeBody(it, data.year, onOpen) }
@@ -228,6 +275,39 @@ private fun ValueLine(
     }
 }
 
+/** The top-bar ⋮ with the hidden sections under "Ausgeblendet"; a tap shows a section again. */
+@Composable
+private fun HiddenSectionsMenu(
+    hidden: Set<String>,
+    onShow: (DashboardSection) -> Unit,
+) {
+    val sections = DashboardSection.entries.filter { it.id in hidden }
+    if (sections.isEmpty()) return
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }, modifier = Modifier.testTag("dashboard_hidden_menu")) {
+            Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.action_more))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.dashboard_hidden), style = MaterialTheme.typography.labelLarge) },
+                onClick = {},
+                enabled = false,
+            )
+            for (section in sections) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(sectionTitle(section))) },
+                    onClick = {
+                        open = false
+                        onShow(section)
+                    },
+                    modifier = Modifier.testTag("dashboard_show_${section.id}"),
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun SubHeader(text: String) {
     Text(text, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
@@ -237,7 +317,10 @@ private fun SubHeader(text: String) {
 private fun moneyColor(cents: Long): Color = if (cents < 0) MaterialTheme.colorScheme.error else Color.Unspecified
 
 @Composable
-internal fun ColumnScope.FinancesBody(finances: DashboardFinancesDto) {
+internal fun ColumnScope.FinancesBody(
+    finances: DashboardFinancesDto,
+    year: Int,
+) {
     val b = finances.balances
     ValueLine(
         stringResource(R.string.finance_vereinskonto),
@@ -260,6 +343,8 @@ internal fun ColumnScope.FinancesBody(finances: DashboardFinancesDto) {
     SubHeader(formatMonth(YearMonth.parse(month.month)))
     ValueLine(stringResource(R.string.finance_kind_income), "+${formatMoney(month.incomeCents)}")
     ValueLine(stringResource(R.string.finance_kind_expense), formatMoney(-month.expenseCents))
+    SubHeader(stringResource(R.string.dashboard_chart_title, year))
+    MonthBars(finances.months)
     if (finances.topExpenses.isNotEmpty()) {
         SubHeader(stringResource(R.string.dashboard_top_expenses))
         for (category in finances.topExpenses) ValueLine(category.name, formatMoney(category.cents))
