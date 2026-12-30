@@ -749,4 +749,8 @@
     <string name="dashboard_members_invited">Eingeladen</string>
     <string name="dashboard_members_guests">Gäste</string>
     <string name="dashboard_members_new">Neu %1$d</string>
+    <string name="dashboard_chart_title">Einnahmen &amp; Ausgaben %1$d</string>
+    <string name="dashboard_hide">Ausblenden</string>
+    <string name="dashboard_hidden">Ausgeblendet</string>
+    <string name="dashboard_all_hidden">Alle Bereiche sind ausgeblendet. Über ⋮ oben blendest du sie wieder ein.</string>
 </resources>

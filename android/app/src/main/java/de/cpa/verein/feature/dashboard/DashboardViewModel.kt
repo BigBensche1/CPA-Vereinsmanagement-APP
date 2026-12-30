@@ -1,9 +1,14 @@
 package de.cpa.verein.feature.dashboard
 
+import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.cpa.verein.core.network.DashboardApi
 import de.cpa.verein.core.network.DashboardDto
 import de.cpa.verein.feature.time.YearViewModel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import javax.inject.Inject
 
@@ -50,4 +55,15 @@ class DashboardViewModel
     @Inject
     constructor(
         api: DashboardApi,
-    ) : YearViewModel<DashboardDto>({ year -> api.dashboard(year) })
+        private val prefs: DashboardPrefs,
+    ) : YearViewModel<DashboardDto>({ year -> api.dashboard(year) }) {
+        /** Hidden sections, by [DashboardSection.id]. */
+        val hidden: StateFlow<Set<String>> = prefs.hidden.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+        fun setHidden(
+            section: DashboardSection,
+            hidden: Boolean,
+        ) {
+            viewModelScope.launch { prefs.setHidden(section, hidden) }
+        }
+    }
