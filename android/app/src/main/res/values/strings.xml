@@ -721,4 +721,32 @@
     <string name="info_form_error_gone">Diese Information gibt es nicht mehr.</string>
     <string name="info_form_delete_title">Information löschen?</string>
     <string name="info_form_delete_text">Die Information wird für alle entfernt. Das lässt sich nicht rückgängig machen.</string>
+    <!-- Vorstand dashboard (SPEC-vorstand-dashboard) -->
+    <string name="dashboard_title">Dashboard</string>
+    <string name="dashboard_finances">Finanzen</string>
+    <string name="dashboard_open">Offene Punkte</string>
+    <string name="dashboard_next_game">Nächstes Spiel</string>
+    <string name="dashboard_time">Stunden &amp; Tokens</string>
+    <string name="dashboard_members">Mitglieder</string>
+    <string name="dashboard_section_failed">Konnte nicht geladen werden</string>
+    <string name="dashboard_total">Gesamt</string>
+    <string name="dashboard_top_expenses">Größte Ausgaben im Jahr</string>
+    <string name="dashboard_pieces">%1$d Stk</string>
+    <string name="dashboard_open_unbooked">Einnahmen nicht gebucht · %1$s, %2$s</string>
+    <string name="dashboard_open_gear_out">Ausrüstung noch draußen · %1$s, %2$s</string>
+    <string name="dashboard_open_unpaid">Nicht bezahlt · %1$s, %2$s</string>
+    <string name="dashboard_open_repair">In Reparatur (%1$d Artikel)</string>
+    <string name="dashboard_no_next_game">Kein Spiel geplant.</string>
+    <string name="dashboard_signups">Anmeldungen</string>
+    <string name="dashboard_reserved">Reservierte Ausrüstung</string>
+    <string name="dashboard_hours_month">Stunden diesen Monat</string>
+    <string name="dashboard_hours_year">Stunden %1$d</string>
+    <string name="dashboard_top_hours">Meiste Stunden</string>
+    <string name="dashboard_tokens">Tokens im Verein</string>
+    <string name="dashboard_tokens_line">%1$d verdient · %2$d ausgegeben</string>
+    <string name="dashboard_tokens_open">%1$d offen</string>
+    <string name="dashboard_members_active">Aktiv</string>
+    <string name="dashboard_members_invited">Eingeladen</string>
+    <string name="dashboard_members_guests">Gäste</string>
+    <string name="dashboard_members_new">Neu %1$d</string>
 </resources>

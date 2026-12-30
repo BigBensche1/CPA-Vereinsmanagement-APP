@@ -58,6 +58,9 @@ import de.cpa.verein.feature.calendar.GameDetailScreen
 import de.cpa.verein.feature.calendar.GameFormRoute
 import de.cpa.verein.feature.calendar.GameFormScreen
 import de.cpa.verein.feature.calendar.MonthCalendarViewModel
+import de.cpa.verein.feature.dashboard.DashboardLink
+import de.cpa.verein.feature.dashboard.DashboardRoute
+import de.cpa.verein.feature.dashboard.DashboardScreen
 import de.cpa.verein.feature.finances.BookingFormRoute
 import de.cpa.verein.feature.finances.BookingFormScreen
 import de.cpa.verein.feature.finances.FinanceCategoriesRoute
@@ -240,6 +243,7 @@ private fun LoggedInNavigation(
                         HomeDestination.MEMBERS -> nav.navigate(MembersRoute)
                         HomeDestination.PROFILE -> nav.navigate(ProfileRoute)
                         HomeDestination.MY_GEAR -> nav.navigate(MyReservationsRoute)
+                        HomeDestination.DASHBOARD -> nav.navigate(DashboardRoute)
                     }
                 },
             )
@@ -509,6 +513,25 @@ private fun LoggedInNavigation(
                         null
                     },
             )
+        }
+        composable<DashboardRoute> {
+            if (session.can("dashboard.view")) {
+                DashboardScreen(
+                    onBack = { nav.popBackStack() },
+                    tokens = tokens,
+                    onOpen = { link ->
+                        when (link) {
+                            DashboardLink.Finances -> nav.navigate(FinancesRoute)
+                            DashboardLink.Stock -> nav.navigate(StockListRoute)
+                            DashboardLink.Hours -> nav.navigate(TimeOverviewRoute)
+                            DashboardLink.Tokens -> nav.navigate(TokenOverviewRoute)
+                            DashboardLink.Members -> nav.navigate(MembersRoute)
+                            is DashboardLink.Game -> nav.navigate(GameDetailRoute(link.id))
+                            is DashboardLink.GameDay -> nav.navigate(GameDayRoute(link.gameId))
+                        }
+                    },
+                )
+            }
         }
         composable<TokenOverviewRoute> {
             if (session.can("tokens.all.read")) {
