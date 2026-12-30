@@ -125,6 +125,10 @@ object ApiModule {
 
     @Provides
     @Singleton
+    fun dashboardApi(retrofit: Retrofit): DashboardApi = retrofit.create(DashboardApi::class.java)
+
+    @Provides
+    @Singleton
     fun calendarApi(retrofit: Retrofit): CalendarApi = retrofit.create(CalendarApi::class.java)
 
     @Provides

@@ -64,13 +64,15 @@ class HomeScreenTest {
         val opened = mutableListOf<HomeDestination>()
         show(listOf("MITGLIED", "VORSTAND"), vorstand) { opened += it }
         compose.onNodeWithTag("tile_calendar").assertIsDisplayed()
-        scrollTo("tile_dashboard")
-        compose.onNodeWithTag("tile_dashboard").assertIsDisplayed().assertIsNotEnabled()
+        scrollTo("tile_helpbox")
+        compose.onNodeWithTag("tile_helpbox").assertIsDisplayed().assertIsNotEnabled()
         scrollTo("tile_members")
         compose.onNodeWithTag("tile_members").performClick()
         scrollTo("tile_profile")
         compose.onNodeWithTag("tile_profile").performClick()
-        assertEquals(listOf(HomeDestination.MEMBERS, HomeDestination.PROFILE), opened)
+        scrollTo("tile_dashboard")
+        compose.onNodeWithTag("tile_dashboard").performClick()
+        assertEquals(listOf(HomeDestination.MEMBERS, HomeDestination.PROFILE, HomeDestination.DASHBOARD), opened)
     }
 
     @Test
