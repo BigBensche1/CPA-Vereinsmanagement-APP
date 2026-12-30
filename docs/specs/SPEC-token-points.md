@@ -1,6 +1,6 @@
 # Spec: points for CPA Tokens (module `cpa-tokens`, new earning rule)
 
-Status: DRAFT 2026-12-29. APPROVED via Benji's answers and decision card (see "Decisions").
+Status: DONE 2026-12-29. Merged (PRs 120–123), live, fresh start ran, checked on the phone by Benji.
 This changes how tokens are earned in [SPEC-cpa-tokens](SPEC-cpa-tokens.md), which says "1 token per 3 hours on the total" (decision 4).
 Hours are still logged as in [SPEC-time-tracking](SPEC-time-tracking.md). The to-do is in tasks/todo-cpa-tokens.md (Benji 2026-12-13).
 

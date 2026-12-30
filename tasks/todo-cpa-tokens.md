@@ -19,4 +19,4 @@ Plan: [plan-cpa-tokens.md](plan-cpa-tokens.md)
 - [x] T1 Backend: point setup per activity, recruiting points, token settings, migration 0018 (deletes all hours and token bookings)
 - [x] T2 App: point setup on Tätigkeiten, "noch X Punkte bis zum nächsten Token"
 - [x] T3 App: "Angeworben von" on invite and member
-- [ ] Checkpoint: Complete
+- [x] Checkpoint: Complete
