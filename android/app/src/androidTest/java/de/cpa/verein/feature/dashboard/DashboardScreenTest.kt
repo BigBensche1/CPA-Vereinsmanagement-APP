@@ -107,8 +107,8 @@ class DashboardScreenTest {
     fun hidesASectionAndShowsItAgainFromTheTopMenu() {
         show(sampleDashboard())
         compose.onNodeWithTag("dashboard_hidden_menu").assertDoesNotExist()
-        // The chart sits below the fold on the small CI emulator: it only has to be there.
-        compose.onNodeWithTag("dashboard_chart").assertExists()
+        // Below the fold on the small CI emulator, and merged into the clickable Finanzen tile.
+        compose.onNodeWithTag("dashboard_chart", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("dashboard_menu_finances").performClick()
         compose.onNodeWithTag("dashboard_hide_finances").performClick()
         compose.onNodeWithTag("dashboard_finances").assertDoesNotExist()
